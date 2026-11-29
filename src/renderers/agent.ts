@@ -10,7 +10,7 @@ import type {
   RunState,
   Severity,
 } from "../types.ts";
-import { countsText, verdictWord } from "../verdict.ts";
+import { countsText, verdictWord, withFlag } from "../verdict.ts";
 
 type Kind = "next" | Severity | "log" | "answer";
 
@@ -70,7 +70,7 @@ function footer(hidden: ReadonlyMap<Kind, number>, rerun: string): string {
     const n = hidden.get(kind) ?? 0;
     return n > 0 ? [label(kind, n)] : [];
   });
-  return `hidden: ${parts.join(", ")}. rerun: ${rerun} --full, or ${rerun} --format json`;
+  return `hidden: ${parts.join(", ")}. rerun: ${withFlag(rerun, "--full")}, or ${withFlag(rerun, "--format json")}`;
 }
 
 function title(run: RunState): string {
@@ -165,14 +165,40 @@ function missingLine(m: Missing): string {
   return `missing: ${m.flag ?? m.field}${env}${choices}`;
 }
 
-function failureReport(run: RunState, failure: Failure, full: boolean): string {
+/**
+ * The verdict, then why, fix, missing, rerun and docs. Over the budget, docs, why and then fix go
+ * first; the verdict, the missing inputs and the rerun always stay, since the agent needs them to act.
+ */
+function failureReport(run: RunState, failure: Failure, profile: Profile): string {
   const { error } = failure;
-  const lines = [`${title(run)}: ${verdictWord(failure.status)}. ${stop(oneLine(error.message))}`];
-  if (full && error.why !== undefined) lines.push(`why: ${oneLine(error.why)}`);
-  if (error.fix !== undefined) lines.push(`fix: ${oneLine(error.fix)}`);
-  for (const m of failure.missing ?? []) lines.push(missingLine(m));
-  if (failure.rerun !== undefined) lines.push(`rerun: ${failure.rerun}`);
-  if (full && error.docs !== undefined) lines.push(`docs: ${error.docs}`);
+  const { full, budget } = profile;
+  const verdictText = `${title(run)}: ${verdictWord(failure.status)}. ${stop(oneLine(error.message))}`;
+  const optional = {
+    why: full && error.why !== undefined ? `why: ${oneLine(error.why)}` : undefined,
+    fix: error.fix === undefined ? undefined : `fix: ${oneLine(error.fix)}`,
+    docs: full && error.docs !== undefined ? `docs: ${error.docs}` : undefined,
+  };
+  const build = (hidden: readonly string[]): string[] => {
+    const lines = [verdictText];
+    if (optional.why !== undefined && !hidden.includes("why")) lines.push(optional.why);
+    if (optional.fix !== undefined && !hidden.includes("fix")) lines.push(optional.fix);
+    for (const m of failure.missing ?? []) lines.push(missingLine(m));
+    if (failure.rerun !== undefined) lines.push(`rerun: ${failure.rerun}`);
+    if (optional.docs !== undefined && !hidden.includes("docs")) lines.push(optional.docs);
+    if (hidden.length > 0)
+      lines.push(`hidden: ${hidden.join(", ")}. rerun: ${withFlag(run.rerun, "--full")}`);
+    return lines;
+  };
+  const size = (lines: readonly string[]): number =>
+    lines.reduce((sum, line) => sum + line.length + 1, 0);
+  const hidden: string[] = [];
+  let lines = build(hidden);
+  for (const kind of ["docs", "why", "fix"] as const) {
+    if (size(lines) <= budget) break;
+    if (optional[kind] === undefined) continue;
+    hidden.push(kind);
+    lines = build(hidden);
+  }
   return `${lines.join("\n")}\n`;
 }
 
@@ -180,7 +206,7 @@ function failureReport(run: RunState, failure: Failure, full: boolean): string {
 export const agentRenderer: Renderer = {
   render(run, ctx): Chunk {
     if (run.failure !== undefined) {
-      return { stdout: failureReport(run, run.failure, ctx.profile.full) };
+      return { stdout: failureReport(run, run.failure, ctx.profile) };
     }
     const stdout = report(run, ctx.profile);
     return stdout === "" ? {} : { stdout };

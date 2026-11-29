@@ -9,7 +9,13 @@ function version(run: RunState): string {
 }
 
 function record(entry: Entry): string {
-  if (entry.type === "diagnostic") return line({ type: "diagnostic", ...entry.diagnostic });
+  if (entry.type === "diagnostic") {
+    // `type` is the record's kind; a diagnostic's own `type` field must not replace it.
+    const { type: _, ...diagnostic } = entry.diagnostic as typeof entry.diagnostic & {
+      type?: unknown;
+    };
+    return line({ type: "diagnostic", ...diagnostic });
+  }
   if (entry.type === "log") return line({ type: "log", message: entry.message });
   return line({ type: "next", message: entry.command, reason: entry.reason });
 }

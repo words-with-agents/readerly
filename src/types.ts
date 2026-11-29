@@ -206,10 +206,12 @@ export interface RunState<Result extends object = object> {
   summary?: string;
   /** Set by `out.fail` and by a bad reader flag. */
   failure?: Failure;
-  /** Text the tool rendered itself with `out.write`. */
+  /** Text the tool rendered itself with `out.write`. In a `tail` part, only when written since the `head`. */
   answer?: string;
   /** `whole` at `end()`. Before a prompt the core renders `head`, and at `end()` the `tail`. */
   part: "whole" | "head" | "tail";
+  /** In a `tail` part, what the `head` showed, so a renderer can repeat a verdict that changed. */
+  before?: { counts: Counts; status: Status; summary?: string; answer?: string };
 }
 
 export interface RenderContext {

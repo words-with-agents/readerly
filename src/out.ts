@@ -12,6 +12,7 @@ import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
 import { jsonlRenderer } from "./renderers/jsonl.ts";
 import { textRenderer } from "./renderers/text.ts";
+import { withFlag } from "./verdict.ts";
 import type {
   Chunk,
   Counts,
@@ -199,6 +200,8 @@ export function createOut<Result extends object = object>(
   let failure = resolved.failure;
   let answer: string | undefined;
   let head: number | undefined;
+  /** What the head showed, so the tail can tell what changed. */
+  let before: RunState["before"];
   let finished = false;
   let explained = false;
   let input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
@@ -219,22 +222,27 @@ export function createOut<Result extends object = object>(
     if (chunk.stderr) io.stderr.write(chunk.stderr);
   };
 
-  const run = (part: RunState["part"], verdict?: Verdict): RunState<Result> => {
-    const status = verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
-    const summary = verdict?.summary ?? options.summary?.(result, { ...counts });
+  /** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
+  const run = (part: RunState["part"], verdict?: Verdict, live = false): RunState<Result> => {
+    const status = failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
+    const summary = live
+      ? undefined
+      : (verdict?.summary ?? options.summary?.(result, { ...counts }));
+    const shownAnswer = part === "tail" && answer === before?.answer ? undefined : answer;
     return {
       tool: options.tool,
       ...(options.command === undefined ? {} : { command: options.command }),
       ...(options.version === undefined ? {} : { version: options.version }),
       schema,
       rerun,
-      entries: part === "tail" ? entries.slice(head) : entries.slice(),
+      entries: part === "tail" ? entries.slice(head) : live ? entries : entries.slice(),
       counts: { ...counts },
       result: { ...result },
       status,
       ...(summary === undefined ? {} : { summary }),
       ...(failure === undefined ? {} : { failure }),
-      ...(answer === undefined ? {} : { answer }),
+      ...(shownAnswer === undefined ? {} : { answer: shownAnswer }),
+      ...(part === "tail" && before !== undefined ? { before } : {}),
       part,
     };
   };
@@ -246,7 +254,7 @@ export function createOut<Result extends object = object>(
     if (quietText && muted) return;
     entries.push(entry);
     if (renderer.entry)
-      emit(renderer.entry(entry, run(head === undefined ? "whole" : "tail"), ctx));
+      emit(renderer.entry(entry, run(head === undefined ? "whole" : "tail", undefined, true), ctx));
   };
 
   const sugar =
@@ -265,23 +273,36 @@ export function createOut<Result extends object = object>(
   const flush = (): void => {
     if (head !== undefined) return;
     head = entries.length;
-    emit(renderer.render(run("head"), ctx));
+    const state = run("head");
+    before = {
+      counts: state.counts,
+      status: state.status,
+      ...(state.summary === undefined ? {} : { summary: state.summary }),
+      ...(state.answer === undefined ? {} : { answer: state.answer }),
+    };
+    emit(renderer.render(state, ctx));
   };
 
   const finish = (verdict?: Verdict): number => {
     if (finished) throw new Error("out.end or out.fail was already called.");
-    finished = true;
     const state = run(head === undefined ? "whole" : "tail", verdict);
-    emit(renderer.render(state, ctx));
+    const chunk = renderer.render(state, ctx);
+    // Only a render that succeeded finishes the run, so a throwing `end` can still `fail`.
+    finished = true;
+    emit(chunk);
     return failure ? failure.exitCode : exitFor[state.status];
   };
 
-  const prompted = async (): Promise<Pick<ConfirmSpec, "profile" | "input" | "io" | "flush">> => ({
-    profile,
-    input: await (input ??= readInput(flags.input, io)),
-    io,
-    flush,
-  });
+  /** The context a prompt needs; `--input` is read only when the caller has no flag value. */
+  const prompted = async (
+    question: ConfirmQuestion | AskQuestion,
+  ): Promise<Pick<ConfirmSpec, "profile" | "input" | "io" | "flush">> => {
+    // A rejected reader flag ends the run with exit 2; nothing may be confirmed before that.
+    if (resolved.failure) throw new FailureError(resolved.failure);
+    const given =
+      question.value === undefined ? await (input ??= readInput(flags.input, io)) : undefined;
+    return { profile, ...(given === undefined ? {} : { input: given }), io, flush };
+  };
 
   return {
     profile,
@@ -309,23 +330,32 @@ export function createOut<Result extends object = object>(
       return createProgress(label, { stderr: io.stderr, now: () => io.now() });
     },
     async confirm(question) {
+      const { flag, requireExact } = question;
+      const step =
+        flag === undefined
+          ? undefined
+          : withFlag(rerun, requireExact === undefined ? flag : `${flag} ${quote(requireExact)}`);
       return confirm({
+        ...(step === undefined ? {} : { rerun: step }),
         ...question,
-        ...(await prompted()),
-        onDefault: (flag) => {
+        ...(await prompted(question)),
+        onDefault: () => {
           // A default of yes already did what the flag would; only a default of no leaves a step.
-          if (flag !== undefined && question.default !== true) {
-            next(`${rerun} ${flag}`, question.reason);
-          }
+          if (step !== undefined && question.default !== true) next(step, question.reason);
         },
       });
     },
     async ask(question) {
+      const step =
+        question.flag === undefined
+          ? undefined
+          : withFlag(rerun, `${question.flag} <${question.name}>`);
       return ask({
+        ...(step === undefined ? {} : { rerun: step }),
         ...question,
-        ...(await prompted()),
-        onDefault: (flag) => {
-          if (flag !== undefined) next(`${rerun} ${flag} <${question.name}>`);
+        ...(await prompted(question)),
+        onDefault: () => {
+          if (step !== undefined) next(step);
         },
       });
     },

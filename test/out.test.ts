@@ -369,3 +369,107 @@ describe("createOut prompts", () => {
     ]);
   });
 });
+
+/** A TTY io whose prompts get `answers` in turn. */
+function ttyIo(answers: string[]): FakeIo {
+  const stdin = Object.assign(new PassThrough(), { isTTY: true });
+  return {
+    env: { TERM: "xterm-256color", NO_COLOR: "1" },
+    stdout: sink(true),
+    stderr: sink(true, (c) => {
+      if (c.startsWith("? ")) {
+        const answer = answers.shift();
+        setImmediate(() => (answer === undefined ? stdin.end() : stdin.write(`${answer}\n`)));
+      }
+    }),
+    stdin,
+    now: () => 0,
+  };
+}
+
+describe("createOut, Sol phase 3 round 1", () => {
+  it("rejects a confirm after a bad reader flag, before prompting", async () => {
+    const io = ttyIo(["y"]);
+    const out = createOut({ tool: "acme", argv: ["--format", "nope"], io, detection: terminal });
+    const error = await out
+      .confirm({ name: "fix", flag: "--fix", message: "Fix?" })
+      .catch((e: unknown) => e);
+    expect(error).toMatchObject({ failure: { exitCode: 2 } });
+    expect(io.stderr.text).not.toContain("?");
+    expect(out.fail(error)).toBe(2);
+  });
+
+  it("uses the flag value without reading --input", async () => {
+    const out = createOut({ tool: "acme", argv: ["--json", "--input", "{bad"], io: pipeIo() });
+    expect(await out.ask({ name: "account", value: "team", message: "Account" })).toBe("team");
+    expect(await out.confirm({ name: "fix", value: true, message: "Fix?" })).toBe(true);
+  });
+
+  it("gives a custom renderer the failure's status", () => {
+    const { calls, render } = recorder();
+    const out = createOut({ tool: "acme", argv: [], io: pipeIo(), render });
+    expect(out.fail(new Error("boom"))).toBe(1);
+    const usage = createOut({ tool: "acme", argv: ["--max-chars", "x"], io: pipeIo(), render });
+    expect(usage.end()).toBe(2);
+    expect(calls.map((c) => c.run.status)).toEqual(["failed", calls[1]!.run.failure!.status]);
+    expect(calls[1]!.run.status).not.toBe("ok");
+  });
+
+  it("puts a required ask's rerun on the failure", async () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", command: "deploy", argv: ["--prod", "--json"], io });
+    const error = await out
+      .ask({ name: "account", flag: "--account", message: "Account" })
+      .catch((e: unknown) => e);
+    out.fail(error);
+    expect(JSON.parse(io.stdout.text).rerun).toBe("acme deploy --prod --account <account>");
+  });
+
+  it("adds generated flags before --, and the exact name for requireExact", async () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", command: "rm", argv: ["--json", "--", "--literal"], io });
+    await out.confirm({ name: "fix", flag: "--fix", default: false, message: "Fix?" });
+    await out.confirm({
+      name: "drop",
+      flag: "--drop",
+      requireExact: "my db",
+      default: false,
+      message: "Drop?",
+    });
+    out.end();
+    expect(JSON.parse(io.stdout.text).next).toEqual([
+      { command: "acme rm --fix -- --literal" },
+      { command: "acme rm --drop 'my db' -- --literal" },
+    ]);
+  });
+
+  it("prints next lines and an answer from before a prompt, and a verdict that changed after it", async () => {
+    const io = ttyIo(["n"]);
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal });
+    out.next("acme explain <code>");
+    out.write("Report.\n");
+    await out.confirm({ name: "fix", flag: "--fix", message: "Fix?" });
+    out.error("late");
+    expect(out.end()).toBe(1);
+    expect(io.stdout.text).toBe(
+      "✔ no problems\n\nReport.\n\nnext: acme explain <code>\n\nerror  late\n\n✖ 1 error\n",
+    );
+  });
+
+  it("can fail after an end whose render threw", () => {
+    const io = pipeIo();
+    const out = createOut<{ n: bigint }>({ tool: "acme", argv: ["--json"], io });
+    out.set({ n: 1n });
+    expect(() => out.end()).toThrow();
+    expect(out.fail(new Error("Result is not JSON."))).toBe(1);
+    expect(JSON.parse(io.stdout.text)).toMatchObject({ status: "failed" });
+  });
+
+  it("keeps jsonl's diagnostic type over a diagnostic's own type field", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--format", "jsonl"], io });
+    out.diagnostic({ severity: "warn", message: "m", type: "finding" } as never);
+    out.end();
+    expect(JSON.parse(io.stdout.text.split("\n")[1]!).type).toBe("diagnostic");
+  });
+});

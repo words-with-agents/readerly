@@ -1,5 +1,5 @@
 // Shared wording for the verdict line, so text, agent and jsonl say the same thing.
-import type { Counts, DiagnosticRecord, Status } from "./types.ts";
+import type { Counts, Status } from "./types.ts";
 
 const nouns = {
   error: ["error", "errors"],
@@ -22,8 +22,11 @@ export function verdictWord(status: Status): string {
   return status === "ok" ? "ok" : status === "failed" ? "failed" : "action required";
 }
 
-export function countDiagnostics(list: readonly DiagnosticRecord[]): Counts {
-  const counts: Counts = { error: 0, warn: 0, info: 0 };
-  for (const d of list) counts[d.severity]++;
-  return counts;
+/** `rerun` with `flags` added before a `--`, so a parser still reads them as options. */
+export function withFlag(rerun: string, flags: string): string {
+  // Tokens as `createOut` quotes them: bare shell-safe words or single-quoted strings.
+  const tokens: readonly string[] = rerun.match(/(?:'[^']*'|\\'|[^\s'\\])+/g) ?? [];
+  const end = tokens.indexOf("--");
+  if (end === -1) return `${rerun} ${flags}`;
+  return [...tokens.slice(0, end), flags, ...tokens.slice(end)].join(" ");
 }

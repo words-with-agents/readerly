@@ -6,6 +6,7 @@ import { actionRequired, failure } from "../src/envelope.ts";
 import { resolveProfile } from "../src/profile.ts";
 import { agentRenderer } from "../src/renderers/agent.ts";
 import type {
+  Counts,
   DiagnosticRecord,
   Entry,
   RenderContext,
@@ -13,8 +14,13 @@ import type {
   Severity,
   Status,
 } from "../src/types.ts";
-import { countDiagnostics } from "../src/verdict.ts";
 import { findings } from "./golden/check.ts";
+
+function countDiagnostics(list: readonly DiagnosticRecord[]): Counts {
+  const counts: Counts = { error: 0, warn: 0, info: 0 };
+  for (const d of list) counts[d.severity]++;
+  return counts;
+}
 
 const golden = readFileSync(new URL("golden/agent.stdout.txt", import.meta.url), "utf8");
 
@@ -332,5 +338,25 @@ describe("property: the budget", () => {
     }
     expect(cut).toBeGreaterThan(50);
     expect(cut).toBeLessThan(150);
+  });
+});
+
+describe("agent failures under the budget", () => {
+  it("drops fix before the verdict, missing and rerun, and says so", () => {
+    const { failure: f } = actionRequired(
+      "Account is required.",
+      [{ field: "account", flag: "--account" }],
+      { fix: "x".repeat(200), rerun: "acme deploy --account <account>" },
+    );
+    const state = run([], { status: "action_required", failure: f });
+    expect(agentRenderer.render(state, context(["--max-chars", "200"])).stdout).toBe(
+      [
+        "acme check: action required. Account is required.",
+        "missing: --account",
+        "rerun: acme deploy --account <account>",
+        "hidden: fix. rerun: acme check --full",
+        "",
+      ].join("\n"),
+    );
   });
 });

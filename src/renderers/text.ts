@@ -12,7 +12,7 @@ import type {
   Style,
   StyleFormat,
 } from "../types.ts";
-import { countsText } from "../verdict.ts";
+import { countsText, withFlag } from "../verdict.ts";
 
 const ORDER: readonly Severity[] = ["error", "warn", "info"];
 const COLORS: Record<Severity, StyleFormat> = { error: "red", warn: "yellow", info: "cyan" };
@@ -29,15 +29,19 @@ export const textRenderer: Renderer = {
       entry.type === "diagnostic" ? [entry.diagnostic] : [],
     );
     const sections: string[] = [];
-    if (run.part !== "tail") sections.push(verdictLine(run, ctx.style));
+    const verdict = verdictLine(run, ctx.style);
+    if (run.part !== "tail") sections.push(verdict);
     const rows = rowsBlock(diagnostics, run.rerun, ctx);
     if (rows) sections.push(rows);
-    if (run.part !== "head") {
-      if (run.answer) sections.push(run.answer.replace(/\n$/, ""));
-      const next = run.entries.flatMap((entry) =>
-        entry.type === "next" ? [nextLine(entry.command, entry.reason)] : [],
-      );
-      if (next.length > 0) sections.push(next.join("\n"));
+    // A tail holds only what came after the head, so each part prints all it has.
+    if (run.answer) sections.push(run.answer.replace(/\n$/, ""));
+    const next = run.entries.flatMap((entry) =>
+      entry.type === "next" ? [nextLine(entry.command, entry.reason)] : [],
+    );
+    if (next.length > 0) sections.push(next.join("\n"));
+    // The head's verdict went out before the prompt; repeat it when what came after changed it.
+    if (run.part === "tail" && run.before && verdictLine(run.before, ctx.style) !== verdict) {
+      sections.push(verdict);
     }
     const chunk: Chunk = {};
     if (sections.length > 0) {
@@ -54,7 +58,7 @@ export const textRenderer: Renderer = {
   },
 };
 
-function verdictLine(run: RunState, style: Style): string {
+function verdictLine(run: Pick<RunState, "counts" | "status" | "summary">, style: Style): string {
   const { counts, status, summary } = run;
   const [glyph, color]: [string, StyleFormat] =
     status === "failed" || counts.error > 0
@@ -76,7 +80,8 @@ function rowsBlock(
   const shown = sorted.slice(0, Math.max(0, ctx.maxRows));
   const lines = shown.map((d) => row(d, ctx));
   const hidden = sorted.length - shown.length;
-  if (hidden > 0) lines.push(ctx.style("dim", `… ${hidden} more (rerun: ${rerun} --full)`));
+  if (hidden > 0)
+    lines.push(ctx.style("dim", `… ${hidden} more (rerun: ${withFlag(rerun, "--full")})`));
   return lines.join("\n");
 }
 
