@@ -1,8 +1,13 @@
-# readerly
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/logo-dark.svg" />
+    <img alt="readerly" src="assets/logo.svg" height="56" />
+  </picture>
+</h1>
 
 Reader-aware output for CLIs. `readerly` works out who is reading a command's output: a person at a terminal, a coding agent, CI, a pipe, or a program that asked for JSON. It then shapes the output, and the input the command accepts, for that reader.
 
-It is private while in development and not published to npm. The design is in [docs/design/design.md](docs/design/design.md).
+It is private while in development and not published to npm. The design is in [docs/design/design.md](docs/design/design.md), and the logo, colors and glyphs are in [DESIGN.md](DESIGN.md).
 
 ## Use
 
