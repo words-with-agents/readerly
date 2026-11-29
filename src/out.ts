@@ -1,14 +1,32 @@
 // Layer 3: the console a command writes to. It collects what the command says and renders it once
 // for the reader `resolveProfile` picked; renderers are pure, and only this module writes.
-import type { AskSpec, ConfirmSpec } from "./prompt.ts";
+import { createStyle } from "./color.ts";
+import { detect } from "./detect.ts";
+import { FailureError, toFailure } from "./envelope.ts";
+import { readerFlags } from "./flags.ts";
+import { processIo } from "./io.ts";
+import { resolveProfile } from "./profile.ts";
+import { createProgress } from "./progress.ts";
+import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
+import { agentRenderer } from "./renderers/agent.ts";
+import { jsonRenderer } from "./renderers/json.ts";
+import { jsonlRenderer } from "./renderers/jsonl.ts";
+import { textRenderer } from "./renderers/text.ts";
 import type {
+  Chunk,
   Counts,
   Detection,
   DiagnosticRecord,
+  Entry,
+  Failure,
   Io,
   Profile,
   Progress,
+  ReaderFlags,
+  RenderContext,
   Renderer,
+  RunState,
+  Severity,
   Status,
 } from "./types.ts";
 
@@ -77,8 +95,249 @@ export interface Out<Result extends object = object> {
   end(verdict?: Verdict): number;
 }
 
+const builtins: Record<string, Renderer> = {
+  text: textRenderer,
+  agent: agentRenderer,
+  json: jsonRenderer,
+  jsonl: jsonlRenderer,
+};
+
+const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 };
+
+/** The streams and clock from `partial`, falling back to the process when each is first read. */
+function resolveIo(partial: Partial<Io> = {}): Io {
+  const real = processIo();
+  return {
+    get env() {
+      return partial.env ?? real.env;
+    },
+    get stdout() {
+      return partial.stdout ?? real.stdout;
+    },
+    get stderr() {
+      return partial.stderr ?? real.stderr;
+    },
+    get stdin() {
+      return partial.stdin ?? real.stdin;
+    },
+    now: () => (partial.now ? partial.now() : real.now()),
+  };
+}
+
+const shellSafe = /^[\w@%+=:,./-]+$/;
+
+function quote(arg: string): string {
+  return shellSafe.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`;
+}
+
+/** Resolves the profile; a bad reader flag becomes a stored failure and a profile without that flag. */
+function profileFor(
+  base: Omit<Parameters<typeof resolveProfile>[0], "flags">,
+  flags: ReaderFlags,
+): { profile: Profile; failure?: Failure } {
+  try {
+    return { profile: resolveProfile({ ...base, flags }) };
+  } catch (error) {
+    if (!(error instanceof FailureError)) throw error;
+    for (const drop of [["maxChars"], ["format"], ["format", "maxChars"]] as const) {
+      const fallback: ReaderFlags = { ...flags };
+      for (const key of drop) delete fallback[key];
+      try {
+        return { profile: resolveProfile({ ...base, flags: fallback }), failure: error.failure };
+      } catch {
+        // That flag was fine; the next fallback drops the other.
+      }
+    }
+    throw error;
+  }
+}
+
+const noProgress: Progress = { update() {}, stop() {} };
+
+/** The console a command writes to: collects what it says and renders it once for the reader. */
 export function createOut<Result extends object = object>(
-  _options: OutOptions<Result>,
+  options: OutOptions<Result>,
 ): Out<Result> {
-  throw new Error("createOut is not implemented yet.");
+  const io = resolveIo(options.io);
+  const flags = readerFlags(options.argv ?? []);
+  const detection =
+    options.detection ??
+    detect({ env: io.env, stdout: io.stdout, stderr: io.stderr, stdin: io.stdin });
+  const resolved = profileFor(
+    {
+      tool: options.tool,
+      detection,
+      env: io.env,
+      ...(options.formats === undefined ? {} : { formats: options.formats }),
+    },
+    flags,
+  );
+  const { profile } = resolved;
+  const { format } = profile;
+  const renderer: Renderer<Result> | undefined = options.render
+    ? { render: options.render }
+    : (options.renderers?.[format] ?? builtins[format]);
+  if (!renderer) throw new Error(`No renderer for format ${format}.`);
+
+  const command = [options.tool, ...(options.command === undefined ? [] : [options.command])];
+  const rerun = [...command, ...flags.rest.map(quote)].join(" ");
+  const schema = options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`;
+  const ctx: RenderContext = {
+    profile,
+    style: createStyle(profile.color),
+    maxRows:
+      detection.reader === "terminal" && format === "text" && !profile.full
+        ? (options.maxRows ?? 50)
+        : Infinity,
+  };
+  const verbose = profile.verbosity === "verbose";
+  const quietText = profile.verbosity === "quiet" && format === "text";
+
+  const entries: Entry[] = [];
+  const counts: Counts = { error: 0, warn: 0, info: 0 };
+  const result: Partial<Result> = {};
+  let failure = resolved.failure;
+  let answer: string | undefined;
+  let head: number | undefined;
+  let finished = false;
+  let explained = false;
+  let input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
+
+  const explain = (): void => {
+    if (!verbose || explained) return;
+    explained = true;
+    const lines = (["format", "color", "interactive", "budget"] as const).map(
+      (key) => `${key}: ${String(profile[key])} (${profile.why[key]})\n`,
+    );
+    io.stderr.write(lines.join(""));
+  };
+
+  const emit = (chunk: Chunk | undefined): void => {
+    if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
+    explain();
+    if (chunk.stdout) io.stdout.write(chunk.stdout);
+    if (chunk.stderr) io.stderr.write(chunk.stderr);
+  };
+
+  const run = (part: RunState["part"], verdict?: Verdict): RunState<Result> => {
+    const status = verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
+    const summary = verdict?.summary ?? options.summary?.(result, { ...counts });
+    return {
+      tool: options.tool,
+      ...(options.command === undefined ? {} : { command: options.command }),
+      ...(options.version === undefined ? {} : { version: options.version }),
+      schema,
+      rerun,
+      entries: part === "tail" ? entries.slice(head) : entries.slice(),
+      counts: { ...counts },
+      result: { ...result },
+      status,
+      ...(summary === undefined ? {} : { summary }),
+      ...(failure === undefined ? {} : { failure }),
+      ...(answer === undefined ? {} : { answer }),
+      part,
+    };
+  };
+
+  const add = (entry: Entry): void => {
+    if (entry.type === "diagnostic") counts[entry.diagnostic.severity]++;
+    const muted =
+      entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
+    if (quietText && muted) return;
+    entries.push(entry);
+    if (renderer.entry)
+      emit(renderer.entry(entry, run(head === undefined ? "whole" : "tail"), ctx));
+  };
+
+  const sugar =
+    (severity: Severity) =>
+    (d: string | DiagnosticInput): void =>
+      add({
+        type: "diagnostic",
+        diagnostic: Object.assign({ severity }, typeof d === "string" ? { message: d } : d, {
+          severity,
+        }),
+      });
+
+  const next = (command: string, reason?: string): void =>
+    add({ type: "next", command, ...(reason === undefined ? {} : { reason }) });
+
+  const flush = (): void => {
+    if (head !== undefined) return;
+    head = entries.length;
+    emit(renderer.render(run("head"), ctx));
+  };
+
+  const finish = (verdict?: Verdict): number => {
+    if (finished) throw new Error("out.end or out.fail was already called.");
+    finished = true;
+    const state = run(head === undefined ? "whole" : "tail", verdict);
+    emit(renderer.render(state, ctx));
+    return failure ? failure.exitCode : exitFor[state.status];
+  };
+
+  const prompted = async (): Promise<Pick<ConfirmSpec, "profile" | "input" | "io" | "flush">> => ({
+    profile,
+    input: await (input ??= readInput(flags.input, io)),
+    io,
+    flush,
+  });
+
+  return {
+    profile,
+    log(text) {
+      add({ type: "log", message: text });
+    },
+    debug(text) {
+      if (!verbose) return;
+      explain();
+      io.stderr.write(`${text}\n`);
+    },
+    error: sugar("error"),
+    warn: sugar("warn"),
+    info: sugar("info"),
+    diagnostic(d) {
+      add({ type: "diagnostic", diagnostic: d });
+    },
+    set(fields) {
+      Object.assign(result, fields);
+    },
+    next,
+    progress(label) {
+      if (format !== "text" || profile.verbosity === "quiet") return noProgress;
+      explain();
+      return createProgress(label, { stderr: io.stderr, now: () => io.now() });
+    },
+    async confirm(question) {
+      return confirm({
+        ...question,
+        ...(await prompted()),
+        onDefault: (flag) => {
+          // A default of yes already did what the flag would; only a default of no leaves a step.
+          if (flag !== undefined && question.default !== true) {
+            next(`${rerun} ${flag}`, question.reason);
+          }
+        },
+      });
+    },
+    async ask(question) {
+      return ask({
+        ...question,
+        ...(await prompted()),
+        onDefault: (flag) => {
+          if (flag !== undefined) next(`${rerun} ${flag} <${question.name}>`);
+        },
+      });
+    },
+    write(text) {
+      answer = text;
+    },
+    fail(error) {
+      failure ??= toFailure(error);
+      return finish();
+    },
+    end(verdict) {
+      return finish(verdict);
+    },
+  };
 }
