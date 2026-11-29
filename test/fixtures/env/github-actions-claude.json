@@ -1,0 +1,15 @@
+{
+  "source": "Claude Code 2.1.332 running in a GitHub Actions job",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/runner",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "CI": "true",
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_REPOSITORY": "owner/repo",
+    "RUNNER_OS": "Linux",
+    "AI_AGENT": "claude-code_2-1-332_agent",
+    "CLAUDECODE": "1",
+    "CLAUDE_CODE_SESSION_ID": "5e0d7a1c-2f3b-4c4d-8e9f-a0b1c2d3e4f5"
+  }
+}

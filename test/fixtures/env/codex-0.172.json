@@ -1,0 +1,14 @@
+{
+  "source": "Codex 0.172 exec shell, variables from findings.md R1 (full env not dumped)",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "CODEX_CI": "1",
+    "CODEX_THREAD_ID": "019a7c3e-5d2b-7f10-9c4e-2b8d1a6f0e33",
+    "CODEX_SANDBOX": "seccomp",
+    "CODEX_SANDBOX_NETWORK_DISABLED": "1",
+    "NO_COLOR": "1",
+    "TERM": "dumb"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "source": "Codex 0.172 started from a Cursor terminal: detect-agent reports cursor here",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "TERM_PROGRAM": "vscode",
+    "CURSOR_TRACE_ID": "8b1f6c2a9e7d4c3b",
+    "CODEX_CI": "1",
+    "CODEX_THREAD_ID": "019a7c3e-5d2b-7f10-9c4e-2b8d1a6f0e33",
+    "CODEX_SANDBOX": "seccomp",
+    "NO_COLOR": "1",
+    "TERM": "dumb"
+  }
+}

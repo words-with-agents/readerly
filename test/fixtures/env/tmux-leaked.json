@@ -1,0 +1,13 @@
+{
+  "source": "A person attached to a tmux session Claude Code opened, opting out with AI_AGENT=0",
+  "stdout": { "isTTY": true, "columns": 200 },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "TERM": "tmux-256color",
+    "TMUX": "/tmp/tmux-1000/default,12345,0",
+    "AI_AGENT": "0",
+    "CLAUDECODE": "1",
+    "CLAUDE_CODE_SESSION_ID": "7a3e9b10-4c2d-4e8f-9a1b-2c3d4e5f6a7b"
+  }
+}

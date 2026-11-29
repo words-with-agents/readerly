@@ -1,0 +1,11 @@
+{
+  "source": "OpenCode bash tool, variables from findings.md R1 (AI_AGENT left out: its value was not recorded)",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "AGENT": "1",
+    "OPENCODE": "1",
+    "OPENCODE_SESSION_ID": "ses_4f2a9c1e7b3d"
+  }
+}

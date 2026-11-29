@@ -1,0 +1,19 @@
+{
+  "source": "Claude Code 2.1.332 under T3 Code on Linux, live env 2026-11-29 (values anonymized)",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "AI_AGENT": "claude-code_2-1-332_agent",
+    "CLAUDECODE": "1",
+    "CLAUDE_PID": "424242",
+    "CLAUDE_CODE_SESSION_ID": "7a3e9b10-4c2d-4e8f-9a1b-2c3d4e5f6a7b",
+    "CLAUDE_CODE_CHILD_SESSION": "1",
+    "CLAUDE_CODE_SESSION_ATTENDED": "0",
+    "CLAUDE_CODE_ENTRYPOINT": "t3-code",
+    "CLAUDE_EFFORT": "high",
+    "CLAUDE_AGENT_SDK_VERSION": "0.3.321",
+    "T3CODE_THREAD_ID": "mcp:1d2e3f4a-5b6c-4d7e-8f90-a1b2c3d4e5f6",
+    "T3CODE_HOME": "/home/user/.t3"
+  }
+}

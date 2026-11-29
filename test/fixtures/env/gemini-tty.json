@@ -1,0 +1,11 @@
+{
+  "source": "Gemini CLI shell tool (node-pty), from source: runs commands in a real TTY",
+  "stdout": { "isTTY": true, "columns": 120 },
+  "env": {
+    "HOME": "/home/user",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "GEMINI_CLI": "1",
+    "GEMINI_CLI_IN_SHELL": "1",
+    "TERM": "xterm-256color"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "source": "GitHub Actions ubuntu-latest run step",
+  "stdout": { "isTTY": false },
+  "env": {
+    "HOME": "/home/runner",
+    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "CI": "true",
+    "GITHUB_ACTIONS": "true",
+    "GITHUB_REPOSITORY": "owner/repo",
+    "GITHUB_RUN_ID": "1234567890",
+    "RUNNER_OS": "Linux"
+  }
+}
