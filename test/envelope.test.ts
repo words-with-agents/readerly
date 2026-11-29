@@ -15,6 +15,14 @@ describe("exitCodes", () => {
 });
 
 describe("actionRequired", () => {
+  it("keeps its status and exit code against a wider extra", () => {
+    const extra = { code: "X1", status: "failed" as const, exitCode: 7 };
+    const { failure: f } = actionRequired("Account is required.", [], extra);
+    expect(f.status).toBe("action_required");
+    expect(f.exitCode).toBe(2);
+    expect(f.error.code).toBe("X1");
+  });
+
   it("is a FailureError of kind action_required that exits 2", () => {
     const error = actionRequired("Account is required.", [{ field: "account" }]);
     expect(error).toBeInstanceOf(FailureError);

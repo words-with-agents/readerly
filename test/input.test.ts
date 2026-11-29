@@ -84,7 +84,12 @@ describe("readInput", () => {
   it("does not echo the input in a JSON error", async () => {
     const error = await usageFailure(readInput('{"token": secret123}', { stdin: untouchable }));
     expect(error.message).not.toContain("secret123");
-    expect(error.message).toMatch(/^--input is not valid JSON( at position \d+)?\.$/);
+    expect(error.message).toBe("--input is not valid JSON.");
+  });
+
+  it("does not echo digits from the input as a position", async () => {
+    const error = await usageFailure(readInput("position 482931", { stdin: untouchable }));
+    expect(error.message).toBe("--input is not valid JSON.");
   });
 
   it("fails when the JSON is not an object", async () => {

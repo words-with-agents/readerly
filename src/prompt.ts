@@ -108,13 +108,26 @@ interface Session {
   close(): void;
 }
 
+type OpenStream = NodeJS.ReadableStream & { readableEnded?: boolean; destroyed?: boolean };
+
+/** True for a stream readline can read: the methods it calls, and not ended or destroyed. */
+function isOpenStream(stdin: unknown): stdin is OpenStream {
+  const s = stdin as Partial<OpenStream>;
+  return (
+    typeof s.on === "function" &&
+    typeof s.resume === "function" &&
+    typeof s.pause === "function" &&
+    typeof s.removeListener === "function" &&
+    !s.readableEnded &&
+    !s.destroyed
+  );
+}
+
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
 function session(spec: PromptSpec): Session {
-  const stdin = (spec.io?.stdin ?? processIo().stdin) as Partial<NodeJS.ReadableStream> & {
-    readableEnded?: boolean;
-  };
+  const stdin = spec.io?.stdin ?? processIo().stdin;
   const stderr = spec.io?.stderr ?? processIo().stderr;
-  if (typeof stdin.on !== "function" || stdin.readableEnded) {
+  if (!isOpenStream(stdin)) {
     return {
       question: (text) => {
         spec.flush?.();
@@ -124,7 +137,7 @@ function session(spec: PromptSpec): Session {
       close: () => {},
     };
   }
-  const rl = createInterface({ input: stdin as NodeJS.ReadableStream, terminal: false });
+  const rl = createInterface({ input: stdin, terminal: false });
   const lines: string[] = [];
   let ended = false;
   let waiting: ((line: string | undefined) => void) | undefined;
@@ -134,11 +147,15 @@ function session(spec: PromptSpec): Session {
     waiting = undefined;
     resolve(line);
   });
-  rl.on("close", () => {
+  const finish = (): void => {
     ended = true;
     waiting?.(undefined);
     waiting = undefined;
-  });
+  };
+  rl.on("close", finish);
+  // A destroyed stream emits `close` without `end`, and readline then never closes.
+  const onClose = (): void => rl.close();
+  stdin.on("close", onClose);
   return {
     question: (text) => {
       spec.flush?.();
@@ -147,7 +164,10 @@ function session(spec: PromptSpec): Session {
       if (ended) return Promise.resolve(undefined);
       return new Promise((resolve) => (waiting = resolve));
     },
-    close: () => rl.close(),
+    close: () => {
+      stdin.removeListener("close", onClose);
+      rl.close();
+    },
   };
 }
 
@@ -229,7 +249,8 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
     try {
       if (exact !== undefined) {
         const answer = await prompt.question(`${spec.message}${reason} Type ${exact} to confirm: `);
-        if (answer !== undefined) return answer.trim() === exact;
+        // Literal, like a flag, `--input` or env value.
+        if (answer !== undefined) return answer === exact;
       } else {
         const hint = spec.default === true ? "Y/n" : "y/N";
         for (;;) {
@@ -290,11 +311,9 @@ export async function readInput<T = Record<string, unknown>>(
   let value: unknown;
   try {
     value = JSON.parse(text);
-  } catch (error) {
-    // Node's message quotes the input, which may hold secrets; keep only the position.
-    const position = /position (\d+)/.exec(error instanceof Error ? error.message : "")?.[1];
-    const at = position === undefined ? "" : ` at position ${position}`;
-    throw usage(`${from} is not valid JSON${at}.`, inputFix);
+  } catch {
+    // Node's message quotes the input, which may hold secrets, so none of it is kept.
+    throw usage(`${from} is not valid JSON.`, inputFix);
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw usage(`${from} must be a JSON object.`, inputFix);

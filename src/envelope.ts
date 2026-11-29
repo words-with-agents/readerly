@@ -48,7 +48,15 @@ export function actionRequired(
   missing: Missing[],
   extra: Omit<FailureExtra, "missing" | "status" | "exitCode"> = {},
 ): FailureError {
-  return new FailureError(failure("action_required", message, { ...extra, missing }));
+  // Spread first, so an `extra` typed wider than the Omit can't change the status or exit code.
+  return new FailureError(
+    failure("action_required", message, {
+      ...extra,
+      missing,
+      status: "action_required",
+      exitCode: exitCodes.usage,
+    }),
+  );
 }
 
 /** Turns anything thrown into a failure: a `FailureError` keeps its own, the rest are `runtime`. */

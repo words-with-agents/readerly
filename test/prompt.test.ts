@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vite-plus/test";
 import { FailureError } from "../src/envelope.ts";
@@ -420,6 +421,12 @@ describe("confirm with requireExact", () => {
     expect(io.events).toEqual(["stderr:Delete the database? Type prod-db to confirm: "]);
     expect(await confirm({ ...base, profile: terminal, io: tty(["yes"]) })).toBe(false);
   });
+
+  it("compares the typed answer literally, like a flag value", async () => {
+    expect(await confirm({ ...base, profile: terminal, io: tty(["prod-db "]) })).toBe(false);
+    const spaced = { ...base, requireExact: "prod-db " };
+    expect(await confirm({ ...spaced, profile: terminal, io: tty(["prod-db "]) })).toBe(true);
+  });
 });
 
 describe("prompt input edge cases", () => {
@@ -460,6 +467,38 @@ describe("prompt input edge cases", () => {
 
   it("treats a stdin without a stream interface as no answer", async () => {
     const stdin: StdinLike = { isTTY: true, async *[Symbol.asyncIterator]() {} };
+    const io = { env: {}, stderr, stdin };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("does not wait on a stdin destroyed before the prompt", async () => {
+    const stdin = typed("");
+    stdin.destroy();
+    const io = { env: {}, stderr, stdin };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("stops waiting when stdin is destroyed during the prompt", async () => {
+    const stdin = typed("");
+    const io = {
+      env: {},
+      stdin,
+      stderr: { isTTY: true, write: () => (setImmediate(() => stdin.destroy()), true) },
+    };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("treats an emitter that isn't a readable stream as no answer", async () => {
+    const stdin = Object.assign(new EventEmitter(), {
+      isTTY: true,
+      async *[Symbol.asyncIterator]() {},
+    }) as unknown as StdinLike;
     const io = { env: {}, stderr, stdin };
     expect(
       await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
