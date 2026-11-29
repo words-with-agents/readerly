@@ -60,10 +60,11 @@ export const textRenderer: Renderer = {
 
 function verdictLine(run: Pick<RunState, "counts" | "status" | "summary">, style: Style): string {
   const { counts, status, summary } = run;
+  // The status picks the glyph, so a tool's `end({ status: "ok" })` never shows ✖; the counts stay in the words.
   const [glyph, color]: [string, StyleFormat] =
-    status === "failed" || counts.error > 0
+    status === "failed"
       ? ["✖", "red"]
-      : status === "action_required" || counts.warn > 0
+      : status === "action_required" || counts.error > 0 || counts.warn > 0
         ? ["⚠", "yellow"]
         : ["✔", "green"];
   const text = summary ? `${countsText(counts)} ${summary}` : countsText(counts);

@@ -92,7 +92,7 @@ function run(entries: readonly Entry[], overrides: Partial<RunState> = {}): RunS
 function headThenTail(ctx: RenderContext): [Chunk, Chunk] {
   const counts = countDiagnostics(records);
   const head = textRenderer.render(
-    run(diagnosticEntries, { part: "head", status: "ok", counts }),
+    run(diagnosticEntries, { part: "head", status: "failed", counts }),
     ctx,
   );
   const tail = textRenderer.render(run([explain], { part: "tail", status: "failed", counts }), ctx);

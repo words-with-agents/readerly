@@ -199,8 +199,11 @@ export function createOut<Result extends object = object>(
   const result: Partial<Result> = {};
   let failure = resolved.failure;
   let answer: string | undefined;
+  /** Entries already printed before a prompt; undefined until the first prompt. */
   let head: number | undefined;
-  /** What the head showed, so the tail can tell what changed. */
+  /** Whether `write` was called since the last prompt's flush. */
+  let answered = false;
+  /** What the last flush showed, so the tail can tell what changed. */
   let before: RunState["before"];
   let finished = false;
   let explained = false;
@@ -217,18 +220,18 @@ export function createOut<Result extends object = object>(
 
   const emit = (chunk: Chunk | undefined): void => {
     if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
-    explain();
     if (chunk.stdout) io.stdout.write(chunk.stdout);
+    explain();
     if (chunk.stderr) io.stderr.write(chunk.stderr);
   };
 
   /** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
   const run = (part: RunState["part"], verdict?: Verdict, live = false): RunState<Result> => {
     const status = failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
-    const summary = live
-      ? undefined
-      : (verdict?.summary ?? options.summary?.(result, { ...counts }));
-    const shownAnswer = part === "tail" && answer === before?.answer ? undefined : answer;
+    // A failure has no verdict line, and a summary that threw must not stop `fail` reporting it.
+    const summary =
+      live || failure ? undefined : (verdict?.summary ?? options.summary?.(result, { ...counts }));
+    const shownAnswer = part === "tail" && !answered ? undefined : answer;
     return {
       tool: options.tool,
       ...(options.command === undefined ? {} : { command: options.command }),
@@ -253,8 +256,21 @@ export function createOut<Result extends object = object>(
       entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
     if (quietText && muted) return;
     entries.push(entry);
-    if (renderer.entry)
-      emit(renderer.entry(entry, run(head === undefined ? "whole" : "tail", undefined, true), ctx));
+    if (!renderer.entry) return;
+    let chunk: Chunk | undefined;
+    try {
+      chunk = renderer.entry(
+        entry,
+        run(head === undefined ? "whole" : "tail", undefined, true),
+        ctx,
+      );
+    } catch (error) {
+      // An entry that can't be rendered was never said: take it back so `fail` starts clean.
+      entries.pop();
+      if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
+      throw error;
+    }
+    emit(chunk);
   };
 
   const sugar =
@@ -270,17 +286,19 @@ export function createOut<Result extends object = object>(
   const next = (command: string, reason?: string): void =>
     add({ type: "next", command, ...(reason === undefined ? {} : { reason }) });
 
+  /** Before each prompt: prints what is new since the last one, the first time as the `head`. */
   const flush = (): void => {
-    if (head !== undefined) return;
+    if (head !== undefined && entries.length === head && !answered) return;
+    const state = run(head === undefined ? "head" : "tail");
+    const chunk = renderer.render(state, ctx);
     head = entries.length;
-    const state = run("head");
+    answered = false;
     before = {
       counts: state.counts,
       status: state.status,
       ...(state.summary === undefined ? {} : { summary: state.summary }),
-      ...(state.answer === undefined ? {} : { answer: state.answer }),
     };
-    emit(renderer.render(state, ctx));
+    emit(chunk);
   };
 
   const finish = (verdict?: Verdict): number => {
@@ -361,6 +379,7 @@ export function createOut<Result extends object = object>(
     },
     write(text) {
       answer = text;
+      answered = true;
     },
     fail(error) {
       failure ??= toFailure(error);

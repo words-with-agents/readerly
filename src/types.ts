@@ -196,7 +196,7 @@ export interface RunState<Result extends object = object> {
   schema: string;
   /** The invocation without reader flags, such as `acme check`, for footers and `rerun`. */
   rerun: string;
-  /** In call order. In a `tail` part, only the entries added since the `head`. */
+  /** In call order. In a `tail` part, only the entries added since the last flush. */
   entries: readonly Entry[];
   /** Counts over every diagnostic so far, in any part. */
   counts: Counts;
@@ -206,12 +206,15 @@ export interface RunState<Result extends object = object> {
   summary?: string;
   /** Set by `out.fail` and by a bad reader flag. */
   failure?: Failure;
-  /** Text the tool rendered itself with `out.write`. In a `tail` part, only when written since the `head`. */
+  /** Text the tool rendered itself with `out.write`. In a `tail` part, only when written since the last flush. */
   answer?: string;
-  /** `whole` at `end()`. Before a prompt the core renders `head`, and at `end()` the `tail`. */
+  /**
+   * `whole` at `end()` when nothing was printed early. Before the first prompt the core renders
+   * the `head`; before each later prompt with something new, and at `end()`, a `tail`.
+   */
   part: "whole" | "head" | "tail";
-  /** In a `tail` part, what the `head` showed, so a renderer can repeat a verdict that changed. */
-  before?: { counts: Counts; status: Status; summary?: string; answer?: string };
+  /** In a `tail` part, what the last flush showed, so a renderer can repeat a verdict that changed. */
+  before?: { counts: Counts; status: Status; summary?: string };
 }
 
 export interface RenderContext {

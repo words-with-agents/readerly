@@ -473,3 +473,143 @@ describe("createOut, Sol phase 3 round 1", () => {
     expect(JSON.parse(io.stdout.text.split("\n")[1]!).type).toBe("diagnostic");
   });
 });
+
+describe("createOut, Sol phase 3 round 2", () => {
+  it("prints findings added between two prompts before the second, and earlier ones once", async () => {
+    const io = ttyIo(["n", "n"]);
+    const events: string[] = [];
+    const prompts = io.stderr;
+    io.stdout = sink(true, (c) => events.push(`out:${c}`));
+    io.stderr = sink(true, (c) => {
+      events.push(`err:${c}`);
+      prompts.write(c);
+    });
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal });
+    out.warn("first");
+    await out.confirm({ name: "a", flag: "--a", message: "A?" });
+    out.error("second");
+    await out.confirm({ name: "b", flag: "--b", message: "B?" });
+    expect(out.end()).toBe(1);
+    expect(events).toEqual([
+      "out:⚠ 1 warning\n\nwarn   first\n",
+      "err:? A? (y/N) ",
+      "out:\nerror  second\n\n✖ 1 error, 1 warning\n",
+      "err:? B? (y/N) ",
+    ]);
+  });
+
+  it("lets end({ status: ok }) after a prompt replace the ✖ it printed", async () => {
+    const io = ttyIo(["n"]);
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal });
+    out.error("tolerated");
+    await out.confirm({ name: "fix", message: "Fix?" });
+    expect(out.end({ status: "ok" })).toBe(0);
+    expect(io.stdout.text).toBe("✖ 1 error\n\nerror  tolerated\n\n⚠ 1 error\n");
+  });
+
+  it("still writes jsonl's error and result records when the result can't be serialized", () => {
+    const io = pipeIo();
+    const out = createOut<{ n: bigint }>({ tool: "acme", argv: ["--format", "jsonl"], io });
+    out.set({ n: 1n });
+    expect(() => out.end()).toThrow();
+    expect(out.fail(new Error("Result is not JSON."))).toBe(1);
+    const records = io.stdout.text
+      .trimEnd()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    expect(records.map((r) => r.type)).toEqual(["version", "error", "result"]);
+    expect(records[2].data).toEqual({});
+  });
+
+  it("reports a failure when the summary callback threw", () => {
+    const io = pipeIo();
+    const out = createOut({
+      tool: "acme",
+      argv: ["--json"],
+      io,
+      summary: () => {
+        throw new Error("summary broke");
+      },
+    });
+    let error: unknown;
+    try {
+      out.end();
+    } catch (e) {
+      error = e;
+    }
+    expect(out.fail(error)).toBe(1);
+    expect(JSON.parse(io.stdout.text).error.message).toBe("summary broke");
+  });
+
+  it("takes back an entry jsonl could not stream, so fail starts with the version record", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--format", "jsonl"], io });
+    let error: unknown;
+    try {
+      out.diagnostic({ severity: "error", message: "m", data: { n: 1n } });
+    } catch (e) {
+      error = e;
+    }
+    expect(error).toBeInstanceOf(TypeError);
+    expect(out.fail(error)).toBe(1);
+    const records = io.stdout.text
+      .trimEnd()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    expect(records.map((r) => r.type)).toEqual(["version", "error", "result"]);
+  });
+
+  it("keeps everything for fail when a head render threw", async () => {
+    const io = ttyIo(["n"]);
+    const parts: [string, number][] = [];
+    const out = createOut({
+      tool: "acme",
+      argv: [],
+      io,
+      detection: terminal,
+      render: (run) => {
+        parts.push([run.part, run.entries.length]);
+        if (run.part === "head") throw new Error("head broke");
+        return {};
+      },
+    });
+    out.warn("w");
+    const error = await out.confirm({ name: "fix", message: "Fix?" }).catch((e: unknown) => e);
+    out.fail(error);
+    expect(parts).toEqual([
+      ["head", 1],
+      ["whole", 1],
+    ]);
+  });
+
+  it("prints an answer written again after a prompt, even when it is the same", async () => {
+    const io = ttyIo(["n"]);
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal });
+    out.write("Same.\n");
+    await out.confirm({ name: "fix", message: "Fix?" });
+    out.write("Same.\n");
+    out.end();
+    expect(io.stdout.text).toBe("✔ no problems\n\nSame.\n\nSame.\n");
+  });
+
+  it("keeps jsonl's error tag over a failure's own type field", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--format", "jsonl"], io });
+    out.fail({
+      status: "failed",
+      exitCode: 1,
+      error: { message: "m", type: "custom" },
+    } as never);
+    expect(JSON.parse(io.stdout.text.split("\n")[1]!).type).toBe("error");
+  });
+
+  it("with --verbose writes a chunk's stdout before the profile's reasons", () => {
+    const events: string[] = [];
+    const io = pipeIo();
+    io.stdout = sink(false, () => events.push("out"));
+    io.stderr = sink(false, () => events.push("err"));
+    const out = createOut({ tool: "acme", argv: ["--verbose"], io });
+    out.log("hi");
+    expect(events[0]).toBe("out");
+  });
+});
