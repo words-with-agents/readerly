@@ -9,6 +9,7 @@
     "dev": "nuxt dev --port 4823",
     "build": "nuxt build",
     "preview": "nuxt preview",
+    "deploy": "wrangler d1 migrations apply DB --remote -c .output/server/wrangler.json && wrangler deploy -c .output/server/wrangler.json",
     "postinstall": "nuxt prepare"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "vue": "^3.5.44"
   },
   "devDependencies": {
-    "drizzle-kit": "1.0.0-rc.6"
+    "drizzle-kit": "1.0.0-rc.6",
+    "wrangler": "^4.50.0"
   }
 }

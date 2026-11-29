@@ -1,5 +1,10 @@
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { detectHost } from 'vite-hub'
+
+// Local builds and CI run on Node with SQLite. Cloudflare Workers Builds deploys main: it sets WORKERS_CI, so its build
+// targets Cloudflare with the D1 database pinned below, and `pnpm run deploy` applies D1 migrations and uploads the Worker.
+const host = detectHost() ?? 'node'
 
 const root = new URL('./', import.meta.url)
 const repo = new URL('../', root)
@@ -58,6 +63,21 @@ export default defineNuxtConfig({
   },
   vitehub: {
     name: 'readerly-docs',
+    // The ID is pinned because Workers Builds builds from a clean checkout without app/.vitehub/provision.json.
+    database: host === 'cloudflare'
+      ? { driver: 'cloudflare', databaseName: 'readerly-docs', databaseId: '69efac29-1416-42c2-af32-d4e65a4b65ba', migrateOnDeploy: true }
+      : true,
+    console: true,
+  },
+  nitro: {
+    cloudflare: {
+      wrangler: {
+        routes: [{ pattern: 'readerly.loadsheet.dev', custom_domain: true }],
+        workers_dev: false,
+        // The public key of the ViteHub Console link (app 8a22e94f), so the Console's signed requests verify.
+        vars: { VITEHUB_CONSOLE_KEY_CONSOLE_8A22E94F: 'Z1eDEPq8gLZAt36SHMJMu6g1ROPiZV-XQINN8SFVDiU' },
+      },
+    },
   },
   vite: {
     plugins: [{
