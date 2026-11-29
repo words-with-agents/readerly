@@ -122,7 +122,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
 /* The audience switch and its snippet share one frame, drawn like the docs' code frames: the switch is the frame's
    header, and the code block or install tabs inside drop their own frame. */
 .rh-tabs {
-  --rh-frame-border: color-mix(in oklab, var(--ui-primary) 20%, var(--ui-border));
+  --rh-frame-border: var(--ui-border-accented);
   position: relative;
   max-width: 36rem;
   margin-top: 1.75rem;
@@ -130,7 +130,6 @@ function onTabKey(event: KeyboardEvent, index: number) {
   border: 1px solid var(--rh-frame-border);
   border-radius: calc(var(--ui-radius) * 2);
   background: var(--ui-bg-muted);
-  box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--ui-primary) 45%, transparent);
 }
 
 .rh-tablist {
@@ -159,7 +158,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
 .rh-tab[aria-selected="true"] {
   background: var(--ui-bg);
   color: var(--ui-text-highlighted);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-primary) 35%, var(--ui-border)), 0 0 14px -6px color-mix(in oklab, var(--ui-primary) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rh-frame-border);
 }
 
 .rh-tabs .rh-panel > :deep(*) {

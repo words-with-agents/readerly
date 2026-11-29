@@ -120,24 +120,23 @@ onMounted(() => show(current.value))
           <button type="button" class="rd-key" @click="answer('n')">N</button>
         </span>
       </div>
-      <figcaption class="rd-why">
+      <p class="rd-why">
         <span>reader <b>{{ decision.reader }}</b></span>
         <span>because <code>{{ decision.reason }}</code></span>
         <span v-if="exitCode !== undefined">exit <b>{{ exitCode }}</b></span>
-      </figcaption>
+      </p>
     </div>
   </figure>
 </template>
 
 <style scoped>
 .rd {
-  --rd-border: color-mix(in oklab, var(--ui-primary) 22%, var(--ui-border));
+  --rd-border: var(--ui-border-accented);
   margin: 0;
   overflow: hidden;
   border: 1px solid var(--rd-border);
   border-radius: calc(var(--ui-radius) * 2);
   background: var(--ui-bg-muted);
-  box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--ui-primary) 45%, transparent);
 }
 
 .rd-tabs {
@@ -169,7 +168,7 @@ onMounted(() => show(current.value))
 .rd-tab[aria-selected="true"] {
   background: var(--ui-bg);
   color: var(--ui-text-highlighted);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ui-primary) 35%, var(--ui-border)), 0 0 14px -6px color-mix(in oklab, var(--ui-primary) 70%, transparent);
+  box-shadow: inset 0 0 0 1px var(--rd-border);
 }
 
 .rd-tab:focus-visible {
@@ -223,23 +222,20 @@ onMounted(() => show(current.value))
 .rd-key {
   min-width: 1.75rem;
   padding: 0 0.375rem;
-  border: 1px solid color-mix(in oklab, var(--ui-primary) 45%, var(--ui-border));
+  border: 1px solid var(--rd-border);
   border-radius: 0.3125rem;
   background: var(--ui-bg);
   color: var(--ui-text-highlighted);
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 0 12px -4px color-mix(in oklab, var(--ui-primary) 80%, transparent);
+  transition: border-color 0.15s, color 0.15s;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .rd-key {
-    animation: rd-blink 1.1s steps(2, jump-none) infinite alternate;
+@media (hover: hover) {
+  .rd-key:hover {
+    border-color: var(--ui-primary);
+    color: var(--ui-primary);
   }
-}
-
-@keyframes rd-blink {
-  to { box-shadow: 0 0 0 0 transparent; }
 }
 
 .rd-why {
@@ -262,13 +258,12 @@ onMounted(() => show(current.value))
   color: var(--ui-primary);
 }
 
-/* The SGR colors readerly uses, on the neon palette. */
+/* The styles readerly prints, in the terminal colors DESIGN.md gives for docs. */
 .rd-output :deep(.ansi-bold) { font-weight: 700; color: var(--ui-text-highlighted); }
-.rd-output :deep(.ansi-dim) { opacity: 0.6; }
-.rd-output :deep(.ansi-red) { color: var(--ui-error); }
-.rd-output :deep(.ansi-yellow) { color: var(--ui-warning); }
-.rd-output :deep(.ansi-green) { color: var(--ui-success); }
-.rd-output :deep(.ansi-cyan) { color: var(--ui-primary); }
-.rd-output :deep(.ansi-blue) { color: var(--ui-info); }
-.rd-output :deep(.ansi-gray) { color: var(--ui-text-dimmed); }
+.rd-output :deep(.ansi-dim) { color: var(--readerly-dim); }
+.rd-output :deep(.ansi-red) { color: var(--readerly-red); }
+.rd-output :deep(.ansi-yellow) { color: var(--readerly-yellow); }
+.rd-output :deep(.ansi-green) { color: var(--readerly-green); }
+.rd-output :deep(.ansi-cyan) { color: var(--readerly-signal); }
+.rd-output :deep(.ansi-gray) { color: var(--readerly-dim); }
 </style>

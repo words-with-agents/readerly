@@ -19,11 +19,11 @@ const nodeShim = (id: string) => shims[id] ? fileURLToPath(new URL(`app/demo/${s
 
 export default defineNuxtConfig({
   modules: ['vite-hub/nuxt', 'vite-hub/docs/nuxt'],
-  // Neon on the ViteHub Docs tokens, as on glosslint's site. ViteHub puts its own stylesheet first, so this one wins.
-  css: ['~/assets/css/neon.css'],
+  // readerly's identity from DESIGN.md on the ViteHub Docs tokens. ViteHub puts its own stylesheet first, so this one wins.
+  css: ['~/assets/css/readerly.css'],
   app: {
     head: {
-      link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
+      link: [{ rel: 'icon', href: '/brand/favicon.svg', type: 'image/svg+xml' }],
     },
   },
   docs: {
@@ -31,7 +31,9 @@ export default defineNuxtConfig({
       name: 'readerly',
       url: 'https://readerly.loadsheet.dev',
       description: 'Reader-aware output for CLIs: one command, shaped for a person, CI, a coding agent or a pipe.',
-      logo: { light: '/logo.svg' },
+      // The mark redrawn for 24px and smaller, the sizes the header and the sidebar show it at. readerly.css draws the
+      // wordmark in place of the typed name.
+      logo: { light: '/brand/logo-mark-small.svg', dark: '/brand/logo-mark-small-dark.svg' },
     },
     // The header links beside the logo. ViteHub Docs names the first one "Docs" and the rest by their labels.
     start: {
@@ -64,22 +66,13 @@ export default defineNuxtConfig({
     console: true,
   },
   nitro: {
+    // The logo files live in the repository's assets/, which scripts/brand.ts writes. The site serves them at /brand.
+    publicAssets: [{ dir: fileURLToPath(new URL('../assets', root)), baseURL: '/brand', maxAge: 60 * 60 * 24 }],
     cloudflare: {
       wrangler: {
         workers_dev: false,
       },
     },
-  },
-  fonts: {
-    // The ViteHub theme names Geist only in --font-sans and --font-mono, which @nuxt/fonts 1.x doesn't scan.
-    families: ['Geist', 'Geist Mono'].map(name => ({
-      name,
-      provider: 'google',
-      weights: ['400 700'],
-      styles: ['normal'],
-      subsets: ['latin', 'latin-ext'],
-      global: true,
-    })),
   },
   vite: {
     plugins: [{
