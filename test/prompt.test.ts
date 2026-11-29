@@ -1,0 +1,407 @@
+import { PassThrough } from "node:stream";
+import { describe, expect, it } from "vite-plus/test";
+import { FailureError } from "../src/envelope.ts";
+import { resolveProfile } from "../src/profile.ts";
+import { ask, canPrompt, confirm } from "../src/prompt.ts";
+import type { Detection, Env, Io, Profile, StdinLike } from "../src/types.ts";
+
+function detection(extra: Partial<Detection> & Pick<Detection, "reader">): Detection {
+  return {
+    reason: "test",
+    stdout: { isTTY: true, columns: 120 },
+    stderr: { isTTY: true },
+    stdin: { isTTY: true },
+    ...extra,
+  };
+}
+
+function profile(argv: string[] = [], d: Detection = detection({ reader: "terminal" })): Profile {
+  return resolveProfile({ tool: "acme", argv, detection: d, env: { TERM: "xterm-256color" } });
+}
+
+const terminal = profile();
+const gemini = detection({
+  reader: "agent",
+  reason: "marker:GEMINI_CLI",
+  agent: { id: "gemini", strength: "strong" },
+  stdout: { isTTY: true, columns: 120 },
+  stderr: { isTTY: true },
+  stdin: { isTTY: true },
+});
+
+const untouchable: StdinLike = new Proxy({} as StdinLike, {
+  get() {
+    throw new Error("stdin was touched");
+  },
+});
+
+/** A TTY on both ends: each prompt written to stderr gets the next scripted answer on stdin. */
+function tty(answers: string[], events: string[] = []): Partial<Io> & { events: string[] } {
+  const stdin = Object.assign(new PassThrough(), { isTTY: true });
+  return {
+    events,
+    env: {},
+    stdin,
+    stderr: {
+      isTTY: true,
+      write(chunk: string) {
+        events.push(`stderr:${chunk}`);
+        const answer = answers.shift();
+        if (answer !== undefined) setImmediate(() => stdin.write(`${answer}\n`));
+        else setImmediate(() => stdin.end());
+        return true;
+      },
+    },
+  };
+}
+
+const quiet: Partial<Io> = { env: {}, stdin: untouchable };
+
+async function rejection(run: Promise<unknown>): Promise<FailureError> {
+  const error = await run.then(
+    () => undefined,
+    (thrown: unknown) => thrown,
+  );
+  expect(error).toBeInstanceOf(FailureError);
+  return error as FailureError;
+}
+
+describe("canPrompt", () => {
+  it("is true for a terminal reader on text with stdin and stderr TTYs", () => {
+    expect(canPrompt(terminal)).toBe(true);
+  });
+
+  it("is false with --no-input, a non-text format, or a stream off the TTY", () => {
+    expect(canPrompt(profile(["--no-input"]))).toBe(false);
+    expect(canPrompt(profile(["--json"]))).toBe(false);
+    expect(canPrompt(profile([], detection({ reader: "terminal", stdin: { isTTY: false } })))).toBe(
+      false,
+    );
+    expect(
+      canPrompt(profile([], detection({ reader: "terminal", stderr: { isTTY: false } }))),
+    ).toBe(false);
+  });
+
+  it("is false for every reader but terminal, even on TTYs", () => {
+    for (const reader of ["agent", "ci", "pipe"] as const) {
+      expect(canPrompt(profile([], detection({ reader })))).toBe(false);
+    }
+  });
+});
+
+describe("ask resolution order", () => {
+  const base = {
+    name: "account",
+    message: "Account",
+    flag: "--account",
+    env: "ACME_ACCOUNT",
+    default: "personal",
+  };
+  const env: Env = { ACME_ACCOUNT: "from-env" };
+
+  it("takes the flag over --input, env, prompt and default", async () => {
+    const io = tty(["from-prompt"]);
+    io.env = env;
+    const value = await ask({
+      ...base,
+      profile: terminal,
+      value: "from-flag",
+      input: { account: "from-input" },
+      io,
+    });
+    expect(value).toBe("from-flag");
+    expect(io.events).toEqual([]);
+  });
+
+  it("takes --input over env, prompt and default", async () => {
+    const io = tty(["from-prompt"]);
+    io.env = env;
+    expect(await ask({ ...base, profile: terminal, input: { account: "from-input" }, io })).toBe(
+      "from-input",
+    );
+    expect(io.events).toEqual([]);
+  });
+
+  it("takes env over prompt and default", async () => {
+    const io = tty(["from-prompt"]);
+    io.env = env;
+    expect(await ask({ ...base, profile: terminal, input: {}, io })).toBe("from-env");
+    expect(io.events).toEqual([]);
+  });
+
+  it("prompts over the default when it can", async () => {
+    const onDefault: string[] = [];
+    const value = await ask({
+      ...base,
+      profile: terminal,
+      io: tty(["from-prompt"]),
+      onDefault: (flag) => onDefault.push(String(flag)),
+    });
+    expect(value).toBe("from-prompt");
+    expect(onDefault).toEqual([]);
+  });
+
+  it("uses the default and calls onDefault with the flag when it can't prompt", async () => {
+    const onDefault: (string | undefined)[] = [];
+    const value = await ask({
+      ...base,
+      profile: profile(["--no-input"]),
+      io: quiet,
+      onDefault: (flag) => onDefault.push(flag),
+    });
+    expect(value).toBe("personal");
+    expect(onDefault).toEqual(["--account"]);
+  });
+
+  it("rejects with action_required naming field, flag, env, choices and rerun", async () => {
+    const error = await rejection(
+      ask({
+        name: "account",
+        message: "Account",
+        required: "Account is required.",
+        code: "ACME_INPUT",
+        flag: "--account",
+        env: "ACME_ACCOUNT",
+        choices: ["personal", "team"],
+        rerun: "acme deploy --account <account>",
+        profile: profile(["--no-input"]),
+        io: quiet,
+      }),
+    );
+    expect(error.failure.exitCode).toBe(2);
+    expect(JSON.parse(JSON.stringify(error.failure))).toMatchObject({
+      status: "action_required",
+      error: { code: "ACME_INPUT", message: "Account is required." },
+      missing: [
+        {
+          field: "account",
+          flag: "--account",
+          env: "ACME_ACCOUNT",
+          choices: ["personal", "team"],
+        },
+      ],
+      rerun: "acme deploy --account <account>",
+    });
+  });
+});
+
+describe("ask choices", () => {
+  const spec = {
+    name: "account",
+    message: "Account",
+    flag: "--account",
+    env: "ACME_ACCOUNT",
+    choices: ["personal", "team"],
+    profile: terminal,
+  };
+
+  it("fails with usage naming the choices when a flag, input or env value isn't one", async () => {
+    const cases = [
+      { value: "other" },
+      { input: { account: "other" } },
+      { io: { env: { ACME_ACCOUNT: "other" }, stdin: untouchable } },
+    ];
+    for (const extra of cases) {
+      const error = await rejection(ask({ io: quiet, ...spec, ...extra }));
+      expect(error.failure.kind).toBe("usage");
+      expect(error.message).toContain("personal, team");
+    }
+  });
+
+  it("asks again until the answer is one of the choices", async () => {
+    const io = tty(["other", "team"]);
+    expect(await ask({ ...spec, io })).toBe("team");
+    expect(io.events.filter((e) => e.startsWith("stderr:"))).toHaveLength(2);
+  });
+});
+
+describe("the prompt", () => {
+  it("calls flush before it writes anything", async () => {
+    const events: string[] = [];
+    const io = tty(["team"], events);
+    await ask({
+      name: "account",
+      message: "Account",
+      profile: terminal,
+      flush: () => events.push("flush"),
+      io,
+    });
+    expect(events).toEqual(["flush", "stderr:Account: "]);
+  });
+
+  it("reads the answer from a TTY stdin and writes the question on stderr", async () => {
+    const io = tty(["  team  "]);
+    expect(await ask({ name: "account", message: "Account", profile: terminal, io })).toBe("team");
+    expect(io.events).toEqual(["stderr:Account: "]);
+  });
+
+  it("rejects with action_required when stdin ends without an answer", async () => {
+    const error = await rejection(
+      ask({
+        name: "account",
+        message: "Account",
+        flag: "--account",
+        profile: terminal,
+        io: tty([]),
+      }),
+    );
+    expect(error.failure.kind).toBe("action_required");
+  });
+});
+
+describe("Gemini in a TTY", () => {
+  const geminiProfile = profile([], gemini);
+
+  it("can't prompt", () => {
+    expect(canPrompt(geminiProfile)).toBe(false);
+  });
+
+  it("rejects ask with action_required and never touches stdin", async () => {
+    let flushed = false;
+    const error = await rejection(
+      ask({
+        name: "account",
+        message: "Account",
+        flag: "--account",
+        env: "ACME_ACCOUNT",
+        profile: geminiProfile,
+        flush: () => (flushed = true),
+        io: quiet,
+      }),
+    );
+    expect(error.failure).toMatchObject({
+      kind: "action_required",
+      exitCode: 2,
+      missing: [{ field: "account", flag: "--account", env: "ACME_ACCOUNT" }],
+    });
+    expect(flushed).toBe(false);
+  });
+
+  it("rejects confirm the same way", async () => {
+    const error = await rejection(
+      confirm({ name: "fix", message: "Apply?", flag: "--fix", profile: geminiProfile, io: quiet }),
+    );
+    expect(error.failure.kind).toBe("action_required");
+  });
+});
+
+describe("confirm", () => {
+  const base = { name: "fix", message: "Apply 2 fixes?", flag: "--fix", env: "ACME_FIX" };
+
+  it("takes the flag, then --input, then env, before --yes", async () => {
+    const yesProfile = profile(["--yes"]);
+    expect(await confirm({ ...base, profile: yesProfile, value: false, io: quiet })).toBe(false);
+    expect(await confirm({ ...base, profile: yesProfile, input: { fix: false }, io: quiet })).toBe(
+      false,
+    );
+    expect(
+      await confirm({
+        ...base,
+        profile: yesProfile,
+        io: { env: { ACME_FIX: "no" }, stdin: untouchable },
+      }),
+    ).toBe(false);
+  });
+
+  it("takes --yes before prompting", async () => {
+    const io = tty(["n"]);
+    expect(await confirm({ ...base, profile: profile(["--yes"]), io })).toBe(true);
+    expect(io.events).toEqual([]);
+  });
+
+  it("prompts over the default, with the reason", async () => {
+    const io = tty(["y"]);
+    expect(
+      await confirm({
+        ...base,
+        reason: "applies 2 safe fixes",
+        default: false,
+        profile: terminal,
+        io,
+      }),
+    ).toBe(true);
+    expect(io.events).toEqual(["stderr:Apply 2 fixes? This applies 2 safe fixes. [y/N] "]);
+  });
+
+  it("takes an empty answer as the default", async () => {
+    expect(await confirm({ ...base, default: true, profile: terminal, io: tty([""]) })).toBe(true);
+  });
+
+  it("uses the default and calls onDefault when it can't prompt", async () => {
+    const onDefault: (string | undefined)[] = [];
+    const value = await confirm({
+      ...base,
+      default: false,
+      profile: profile(["--no-input"]),
+      io: quiet,
+      onDefault: (flag) => onDefault.push(flag),
+    });
+    expect(value).toBe(false);
+    expect(onDefault).toEqual(["--fix"]);
+  });
+
+  it("rejects with action_required without a value, --yes, prompt or default", async () => {
+    const error = await rejection(
+      confirm({ ...base, profile: profile(["--no-input"]), io: quiet, rerun: "acme check --fix" }),
+    );
+    expect(error.failure).toMatchObject({
+      kind: "action_required",
+      missing: [{ field: "fix", flag: "--fix", env: "ACME_FIX" }],
+      rerun: "acme check --fix",
+    });
+  });
+
+  it("fails with usage on a value that isn't yes or no", async () => {
+    const error = await rejection(
+      confirm({ ...base, profile: terminal, value: "maybe", io: quiet }),
+    );
+    expect(error.failure.kind).toBe("usage");
+  });
+});
+
+describe("confirm with requireExact", () => {
+  const base = {
+    name: "confirm",
+    message: "Delete the database?",
+    flag: "--confirm",
+    env: "ACME_CONFIRM",
+    requireExact: "prod-db",
+  };
+
+  it("doesn't take --yes as enough", async () => {
+    const error = await rejection(
+      confirm({ ...base, profile: profile(["--yes", "--no-input"]), io: quiet }),
+    );
+    expect(error.failure.kind).toBe("action_required");
+  });
+
+  it("takes the exact name from the flag, --input or env", async () => {
+    const p = profile(["--yes"]);
+    expect(await confirm({ ...base, profile: p, value: "prod-db", io: quiet })).toBe(true);
+    expect(await confirm({ ...base, profile: p, input: { confirm: "prod-db" }, io: quiet })).toBe(
+      true,
+    );
+    expect(
+      await confirm({
+        ...base,
+        profile: p,
+        io: { env: { ACME_CONFIRM: "prod-db" }, stdin: untouchable },
+      }),
+    ).toBe(true);
+  });
+
+  it("fails with usage when the flag is true or another name", async () => {
+    for (const value of [true, "prod"]) {
+      const error = await rejection(confirm({ ...base, profile: terminal, value, io: quiet }));
+      expect(error.failure.kind).toBe("usage");
+      expect(error.message).toContain("prod-db");
+    }
+  });
+
+  it("confirms only when the prompt answer is the exact name", async () => {
+    const io = tty(["prod-db"]);
+    expect(await confirm({ ...base, profile: profile(["--yes"]), io })).toBe(true);
+    expect(io.events).toEqual(["stderr:Delete the database? Type prod-db to confirm: "]);
+    expect(await confirm({ ...base, profile: terminal, io: tty(["yes"]) })).toBe(false);
+  });
+});
