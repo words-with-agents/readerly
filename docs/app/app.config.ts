@@ -1,4 +1,4 @@
-// Nuxt UI's primary is the signal color of DESIGN.md: readerly.css sets --ui-primary to it, over the cyan shades.
+// DESIGN.md's signal is a teal close to Tailwind's cyan; readerly.css pins the exact shade.
 export default defineAppConfig({
   ui: {
     colors: {

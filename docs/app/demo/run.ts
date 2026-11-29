@@ -1,200 +1,199 @@
-// Runs readerly's `acme check` example (test/golden/check.ts) the way one reader sees it, with fake streams and no
-// process, so the same code runs in the browser and in test/site-demo.test.ts.
-import { detect } from "../../../src/detect.ts";
-import { resolveProfile } from "../../../src/profile.ts";
-import type { Env, Io, StdinLike } from "../../../src/types.ts";
-import { checkWith, findings as goldenFindings, type Finding } from "../../../test/golden/check.ts";
+// The landing demo's engine: the `acme check` command of test/golden/check.ts, with its findings, run through
+// readerly's real `createOut` against a fake terminal. Nothing here formats output; every byte comes from src/.
+// test/site-demo.test.ts checks that each reader still prints the goldens.
+import { createOut } from '../../../src/out.ts'
+import type { DiagnosticRecord, Env, Io, Profile } from '../../../src/types.ts'
+import { findings } from '../../../test/golden/check.ts'
 
-export type { Finding };
+/** `echo` is what the person typed at a prompt, as the terminal echoes it. */
+export type Stream = 'stdout' | 'stderr' | 'echo'
+export interface Write { stream: Stream, text: string }
 
-/** How a command is run: its environment, its flags, and whether its streams are a terminal. */
-export interface Invocation {
-  env: Env;
-  argv: string[];
-  /** stdout, stderr and stdin are a terminal; `| cat` in a command line turns this off. */
-  tty: boolean;
-}
+const routes = ['users', 'billing', 'teams', 'invoices', 'search', 'settings', 'webhooks', 'reports', 'auth', 'files']
+const kinds = [
+  { code: 'ACME021', message: 'Route param is never read', fix: 'Remove the param or use it' },
+  { code: 'ACME022', message: 'Handler returns undefined on one branch' },
+  { code: 'ACME023', message: 'Cache header set after the body was sent', fix: 'Set headers before writing the body' },
+]
 
-/** One of the five readers the landing demo switches between. */
-export interface ReaderDemo extends Invocation {
-  id: string;
-  label: string;
-}
-
-export const readers: readonly ReaderDemo[] = [
-  { id: "terminal", label: "Terminal", env: {}, argv: [], tty: true },
-  {
-    id: "actions",
-    label: "GitHub Actions",
-    env: { CI: "true", GITHUB_ACTIONS: "true" },
-    argv: [],
-    tty: false,
-  },
-  { id: "agent", label: "Agent", env: { AI_AGENT: "claude-code" }, argv: [], tty: false },
-  { id: "json", label: "JSON", env: {}, argv: ["--format", "json"], tty: false },
-  { id: "jsonl", label: "JSONL", env: {}, argv: ["--format", "jsonl"], tty: false },
-];
-
-export interface Write {
-  stream: "stdout" | "stderr";
-  text: string;
-}
-
-/** What readerly decided before the command wrote anything. */
-export interface Decision {
-  reader: string;
-  format: string;
-  /** The signal that picked the reader, such as `AI_AGENT=claude-code`. */
-  reason: string;
-  /** Why the format came out as it did. */
-  why: string;
-}
-
-export interface Run extends Decision {
-  exitCode: number;
-  writes: Write[];
-}
-
-export interface RunOptions {
-  /** Answers a prompt with a line, or with undefined to close stdin. Closes stdin by default. */
-  answer?: (prompt: string) => Promise<string | undefined> | string | undefined;
-  /** Called on every write, before the command finishes. */
-  onWrite?: (write: Write) => void;
-  findings?: readonly Finding[];
-}
-
-/** The reader, format and reasons readerly picks for an invocation. */
-export function decide(inv: Invocation): Decision {
-  const detection = detect({
-    env: inv.env,
-    stdout: { isTTY: inv.tty, columns: 120 },
-    stderr: { isTTY: inv.tty },
-    stdin: { isTTY: inv.tty },
-  });
-  const profile = resolveProfile({ tool: "acme", argv: inv.argv, env: inv.env, detection });
-  return {
-    reader: detection.reader,
-    format: profile.format,
-    reason: detection.reason,
-    why: profile.why.format,
-  };
-}
-
-type Listener = (arg?: unknown) => void;
-
-/** A stdin that readline can read, fed one line at a time. */
-function lineStdin(isTTY: boolean): StdinLike & { push(line: string | undefined): void } {
-  const listeners = new Map<string, Set<Listener>>();
-  let ended = false;
-  const emit = (event: string, arg?: unknown): void => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(arg);
-  };
-  const stdin = {
-    isTTY,
-    get readableEnded(): boolean {
-      return ended;
-    },
-    on(event: string, listener: Listener) {
-      listeners.set(event, (listeners.get(event) ?? new Set()).add(listener));
-      return stdin;
-    },
-    removeListener(event: string, listener: Listener) {
-      listeners.get(event)?.delete(listener);
-      return stdin;
-    },
-    resume: () => stdin,
-    pause: () => stdin,
-    push(line: string | undefined): void {
-      if (ended) return;
-      if (line !== undefined) return emit("data", `${line}\n`);
-      ended = true;
-      emit("end");
-      emit("close");
-    },
-  };
-  return stdin;
-}
-
-/** Runs `acme check` as `inv` describes and records what it writes. */
-export async function run(inv: Invocation, options: RunOptions = {}): Promise<Run> {
-  const writes: Write[] = [];
-  const stdin = lineStdin(inv.tty);
-  const answer = options.answer ?? (() => undefined);
-  const sink = (stream: Write["stream"]) => ({
-    isTTY: inv.tty,
-    columns: 120,
-    write(text: string) {
-      const write = { stream, text };
-      writes.push(write);
-      options.onWrite?.(write);
-      // A question on stderr waits for a line; it comes after the write returns, as from a person.
-      if (stream === "stderr" && text.startsWith("? "))
-        void Promise.resolve()
-          .then(() => answer(text))
-          .then((line) => stdin.push(line));
-      return true;
-    },
-  });
-  const io: Io = {
-    env: inv.env,
-    stdout: sink("stdout"),
-    stderr: sink("stderr"),
-    stdin,
-    now: () => 0,
-  };
-  const exitCode = await checkWith(options.findings ?? goldenFindings, inv.argv, io);
-  return { ...decide(inv), exitCode, writes };
-}
-
-/** The writes of one stream, joined. */
-export function streamText(writes: readonly Write[], stream: Write["stream"]): string {
-  return writes
-    .filter((w) => w.stream === stream)
-    .map((w) => w.text)
-    .join("");
-}
-
-/** The command line a reader's invocation stands for, such as `AI_AGENT=claude-code acme check | cat`. */
-export function commandLine(inv: Invocation): string {
-  const env = Object.entries(inv.env).map(([name, value]) => `${name}=${value}`);
-  return [...env, "acme check", ...inv.argv].join(" ") + (inv.tty ? "" : " | cat");
-}
-
-const assignment = /^([A-Za-z_][A-Za-z0-9_]*)=(.*)$/;
-
-/** Splits a line on spaces, keeping quoted words whole. */
-function words(line: string): string[] {
-  return [...line.matchAll(/"([^"]*)"|'([^']*)'|(\S+)/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
-}
-
-/**
- * Reads a `run.sh` of the playground: `export NAME=value` lines set the environment of the lines after them, and each
- * `acme check` line is one run. `| cat` (or any pipe or redirect) takes the terminal away, as in a shell.
- */
-export function parseScript(script: string): { line: string; invocation: Invocation }[] {
-  const exported: Record<string, string> = {};
-  const runs: { line: string; invocation: Invocation }[] = [];
-  for (const raw of script.split("\n")) {
-    const line = raw.trim();
-    if (line === "" || line.startsWith("#")) continue;
-    const piped = /\s(\||>)/.test(line);
-    const tokens = words(line.split(/\s(?:\||>)/)[0] ?? "");
-    if (tokens[0] === "export") {
-      for (const token of tokens.slice(1)) {
-        const m = assignment.exec(token);
-        if (m?.[1] !== undefined) exported[m[1]] = m[2] ?? "";
-      }
-      continue;
+/** `count` more warnings, the same on every run, for the row cap and the agent budget. */
+function moreWarnings(count: number): DiagnosticRecord[] {
+  return Array.from({ length: count }, (_, i) => {
+    const kind = kinds[i % kinds.length]!
+    return {
+      severity: 'warn',
+      code: kind.code,
+      message: kind.message,
+      ...(kind.fix ? { fix: kind.fix } : {}),
+      file: `src/routes/${routes[i % routes.length]}.ts`,
+      line: 10 + ((i * 7) % 90),
+      column: 3,
     }
-    const env: Record<string, string> = { ...exported };
-    while (tokens.length > 0) {
-      const m = assignment.exec(tokens[0] ?? "");
-      if (m?.[1] === undefined) break;
-      env[m[1]] = m[2] ?? "";
-      tokens.shift();
-    }
-    if (tokens[0] !== "acme" || tokens[1] !== "check") continue;
-    runs.push({ line, invocation: { env, argv: tokens.slice(2), tty: !piped } });
+  })
+}
+
+/** stdin as readline reads it: `data` and `end` events. `answer` types one line. */
+export class DemoStdin {
+  isTTY: boolean
+  readableEnded = false
+  destroyed = false
+  private listeners: Record<string, ((...args: unknown[]) => void)[]> = {}
+  constructor(tty: boolean) {
+    this.isTTY = tty
   }
-  return runs;
+
+  on(event: string, listener: (...args: unknown[]) => void) {
+    (this.listeners[event] ??= []).push(listener)
+    return this
+  }
+
+  removeListener(event: string, listener: (...args: unknown[]) => void) {
+    this.listeners[event] = (this.listeners[event] ?? []).filter(l => l !== listener)
+    return this
+  }
+
+  resume() {
+    return this
+  }
+
+  pause() {
+    return this
+  }
+
+  private emit(event: string, ...args: unknown[]) {
+    this.listeners[event]?.slice().forEach(l => l(...args))
+  }
+
+  answer(line: string) {
+    if (!this.readableEnded) this.emit('data', `${line}\n`)
+  }
+
+  end() {
+    if (this.readableEnded) return
+    this.readableEnded = true
+    this.emit('end')
+    this.emit('close')
+  }
+}
+
+export interface Scenario {
+  env: Env
+  argv: string[]
+  stdoutTTY: boolean
+  stderrTTY: boolean
+  stdinTTY: boolean
+  /** Warnings beyond the three of the golden run. */
+  more: number
+}
+
+export interface Run {
+  writes: Write[]
+  profile?: Profile
+  exitCode?: number
+  /** Set while the command waits on a prompt. */
+  prompting: boolean
+}
+
+export interface RunHandle {
+  /** Types one line at the prompt and echoes it. */
+  answer: (line: string) => void
+  /** Ends stdin, so a waiting prompt resolves to its default and the run finishes. */
+  cancel: () => void
+  done: Promise<void>
+}
+
+/** Runs `acme check` for one scenario; `update` gets the run after every write and at the end. */
+export function runCheck(scenario: Scenario, update: (run: Run) => void): RunHandle {
+  const run: Run = { writes: [], prompting: false }
+  const push = (stream: Stream, text: string) => {
+    const last = run.writes.at(-1)
+    if (last?.stream === stream) last.text += text
+    else run.writes.push({ stream, text })
+    run.prompting = stream === 'stderr' && text.startsWith('? ') && scenario.stdinTTY
+    update({ ...run, writes: run.writes.map(w => ({ ...w })) })
+  }
+  const stdin = new DemoStdin(scenario.stdinTTY)
+  let clock = 0
+  const io: Io = {
+    env: scenario.env,
+    stdout: { isTTY: scenario.stdoutTTY, columns: 100, write: (chunk: string) => (push('stdout', chunk), true) },
+    stderr: { isTTY: scenario.stderrTTY, columns: 100, write: (chunk: string) => (push('stderr', chunk), true) },
+    stdin,
+    now: () => (clock += 1),
+  } as unknown as Io
+
+  const done = (async () => {
+    const out = createOut<{ files: number, durationMs: number }>({
+      tool: 'acme',
+      command: 'check',
+      version: '1.2.0',
+      argv: scenario.argv,
+      io,
+      summary: result =>
+        result.files === undefined
+          ? undefined
+          : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
+    })
+    run.profile = out.profile
+    const scan = out.progress('Scanning files')
+    scan.update({ done: 212, total: 212 })
+    scan.stop()
+
+    for (const { fixable: _, ...f } of findings) out.diagnostic(f)
+    for (const d of moreWarnings(scenario.more)) out.diagnostic(d)
+    out.set({ files: 212, durationMs: 840 })
+
+    const fixable = findings.filter(f => f.fixable).length
+    const fix = await out.confirm({
+      name: 'fix',
+      flag: '--fix',
+      default: false,
+      message: `Apply ${fixable} safe fixes?`,
+      reason: `applies ${fixable} safe fixes`,
+    })
+    run.prompting = false
+    if (fix) out.log(`Applied ${fixable} fixes.`)
+    out.next('acme explain <code>', 'explains one code')
+    run.exitCode = out.end()
+    stdin.end()
+    update({ ...run, prompting: false, writes: run.writes.map(w => ({ ...w })) })
+  })()
+  const answer = (line: string) => {
+    if (!run.prompting) return
+    push('echo', `${line}\n`)
+    stdin.answer(line)
+  }
+  return { answer, cancel: () => stdin.end(), done }
+}
+
+const fgClass: Record<number, string> = { 31: 'red', 32: 'green', 33: 'yellow', 36: 'cyan', 90: 'dim' }
+
+const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+
+/** SGR escapes to spans with `rl-bold`, `rl-dim` and `rl-<color>` classes; any other escape is dropped. */
+export function ansiToHtml(text: string): string {
+  let bold = false
+  let dim = false
+  let fg = ''
+  let html = ''
+  // eslint-disable-next-line no-control-regex
+  for (const part of text.split(/(\x1B\[[\d;]*m)/)) {
+    // eslint-disable-next-line no-control-regex
+    const escape = /^\x1B\[([\d;]*)m$/.exec(part)
+    if (escape) {
+      for (const code of escape[1]!.split(';').map(Number)) {
+        if (code === 0) [bold, dim, fg] = [false, false, '']
+        else if (code === 1) bold = true
+        else if (code === 2) dim = true
+        else if (code === 22) [bold, dim] = [false, false]
+        else if (code === 39) fg = ''
+        else if (fgClass[code]) fg = fgClass[code]!
+      }
+      continue
+    }
+    if (!part) continue
+    const classes = [bold && 'rl-bold', dim && 'rl-dim', fg && `rl-${fg}`].filter(Boolean)
+    html += classes.length ? `<span class="${classes.join(' ')}">${escapeHtml(part)}</span>` : escapeHtml(part)
+  }
+  return html
 }

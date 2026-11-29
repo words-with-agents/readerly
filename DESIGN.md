@@ -112,7 +112,7 @@ readerly uses a small set of glyphs, and each has one meaning. A tool built on r
 | `?`            | a prompt waiting for an answer, on stderr                                    | `text` on a terminal only                         |
 | `█ ░`          | a progress bar, on stderr                                                    | `text` on a terminal only                         |
 
-The status picks the verdict glyph, not the counts: a run a tool ends with `status: "ok"` shows `✔` even with warnings counted in its words.
+Only a `failed` status shows `✖`, so a run a tool ends with `status: "ok"` never does, even with errors counted in its words. Any other run with errors or warnings, or one that needs input, shows `⚠`; `✔` means nothing was counted.
 
 A tree branch reads `├▶ label: text`, with the label bold and from a short fixed set: `why`, `fix`, `see`, `missing`, `rerun`. The headline above it is bold. A branch holds one line; something longer belongs in `--full` or in the JSON.
 

@@ -1,11 +1,9 @@
-// The design's `check` example (docs/design/design.md, "One command, five readers"), run by test/golden.test.ts
-// and, in the browser, by the docs site's demo and playground.
+// The design's `check` example (docs/design/design.md, "One command, five readers"), run by test/golden.test.ts.
+// The docs site's landing demo runs the same command over these findings.
 import { createOut } from "../../src/out.ts";
 import type { DiagnosticRecord, Io } from "../../src/types.ts";
 
-export type Finding = DiagnosticRecord & { fixable: boolean };
-
-export const findings: Finding[] = [
+export const findings: (DiagnosticRecord & { fixable: boolean })[] = [
   {
     severity: "error",
     code: "ACME001",
@@ -38,16 +36,7 @@ export const findings: Finding[] = [
   },
 ];
 
-export function check(argv: string[], io: Io): Promise<number> {
-  return checkWith(findings, argv, io);
-}
-
-/** `acme check` over any findings, for the docs playground. */
-export async function checkWith(
-  found: readonly Finding[],
-  argv: string[],
-  io: Io,
-): Promise<number> {
+export async function check(argv: string[], io: Io): Promise<number> {
   const out = createOut<{ files: number; durationMs: number }>({
     tool: "acme",
     command: "check",
@@ -63,10 +52,10 @@ export async function checkWith(
   scan.update({ done: 212, total: 212 });
   scan.stop();
 
-  for (const { fixable: _, ...f } of found) out.diagnostic(f);
+  for (const { fixable: _, ...f } of findings) out.diagnostic(f);
   out.set({ files: 212, durationMs: 840 });
 
-  const fixable = found.filter((f) => f.fixable).length;
+  const fixable = findings.filter((f) => f.fixable).length;
   const fix =
     fixable > 0 &&
     (await out.confirm({

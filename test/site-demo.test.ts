@@ -1,65 +1,84 @@
-// The docs site's demo runs test/golden/check.ts in the browser; each reader it shows must print the goldens.
+// The landing demo on the docs site runs `acme check` in the browser; each reader it shows must print the goldens.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "vite-plus/test";
-import { commandLine, parseScript, readers, run, streamText } from "../docs/app/demo/run.ts";
+import { runCheck, type Run, type Scenario, type Stream } from "../docs/app/demo/run.ts";
 
 const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
 
-const expected: Record<string, { stdout: string; stderr: string; reader: string }> = {
-  terminal: {
-    stdout: golden("terminal.stdout.txt"),
-    stderr: golden("terminal.stderr.txt"),
-    reader: "terminal",
-  },
-  actions: {
-    stdout: golden("actions.stdout.txt"),
-    stderr: golden("actions.stderr.txt"),
-    reader: "ci",
-  },
-  agent: { stdout: golden("agent.stdout.txt"), stderr: "", reader: "agent" },
-  json: { stdout: golden("json.stdout.json"), stderr: "", reader: "pipe" },
-  jsonl: { stdout: golden("jsonl.stdout.jsonl"), stderr: "", reader: "pipe" },
-};
+const off = { stdoutTTY: false, stderrTTY: false, stdinTTY: false, more: 0, argv: [] };
+const tty = { stdoutTTY: true, stderrTTY: true, stdinTTY: true, more: 0, argv: [] };
+
+/** Runs the demo to the end, answering each prompt with `answer`. */
+async function demo(scenario: Scenario, answer = ""): Promise<Run> {
+  let last: Run | undefined;
+  let answered = false;
+  const handle = runCheck(scenario, (run) => {
+    last = run;
+    if (run.prompting && !answered) {
+      answered = true;
+      queueMicrotask(() => handle.answer(answer));
+    }
+  });
+  await handle.done;
+  return last!;
+}
+
+const text = (run: Run, stream: Stream) =>
+  stripVTControlCharacters(
+    run.writes
+      .filter((w) => w.stream === stream)
+      .map((w) => w.text)
+      .join(""),
+  );
 
 describe("the docs demo", () => {
-  for (const reader of readers) {
-    it(`shows the ${reader.label} golden`, async () => {
-      const result = await run(reader, { answer: () => "" });
-      const want = expected[reader.id];
-      expect(result.exitCode).toBe(1);
-      expect(result.reader).toBe(want?.reader);
-      expect(stripVTControlCharacters(streamText(result.writes, "stdout"))).toBe(want?.stdout);
-      expect(stripVTControlCharacters(streamText(result.writes, "stderr"))).toBe(want?.stderr);
+  const cases: [string, Scenario, string, string][] = [
+    [
+      "a terminal",
+      { ...tty, env: { TERM: "xterm-256color", NO_COLOR: "1" } },
+      golden("terminal.stdout.txt"),
+      golden("terminal.stderr.txt"),
+    ],
+    [
+      "GitHub Actions",
+      { ...off, env: { CI: "true", GITHUB_ACTIONS: "true" } },
+      golden("actions.stdout.txt"),
+      golden("actions.stderr.txt"),
+    ],
+    ["an agent", { ...off, env: { AI_AGENT: "claude-code" } }, golden("agent.stdout.txt"), ""],
+    [
+      "--format json",
+      { ...off, env: {}, argv: ["--format", "json"] },
+      golden("json.stdout.json"),
+      "",
+    ],
+    [
+      "--format jsonl",
+      { ...off, env: {}, argv: ["--format", "jsonl"] },
+      golden("jsonl.stdout.jsonl"),
+      "",
+    ],
+  ];
+
+  for (const [reader, scenario, stdout, stderr] of cases) {
+    it(`prints the golden for ${reader}`, async () => {
+      const run = await demo(scenario);
+      expect(run.exitCode).toBe(1);
+      expect(text(run, "stdout")).toBe(stdout);
+      expect(text(run, "stderr")).toBe(stderr);
     });
   }
 
-  it("colors the terminal reader and applies the fixes on y", async () => {
-    const result = await run(readers[0]!, { answer: () => "y" });
-    const stdout = streamText(result.writes, "stdout");
+  it("colors the terminal and applies the fixes on y", async () => {
+    const run = await demo({ ...tty, env: { TERM: "xterm-256color" } }, "y");
+    const stdout = run.writes
+      .filter((w) => w.stream === "stdout")
+      .map((w) => w.text)
+      .join("");
     expect(stdout).not.toBe(stripVTControlCharacters(stdout));
     expect(stdout).toContain("Applied 2 fixes.");
-  });
-
-  it("reads the playground script like a shell", () => {
-    const runs = parseScript(
-      [
-        "# comment",
-        "export NO_COLOR=1",
-        "acme check",
-        "AI_AGENT=claude-code acme check --max-chars 200 | cat",
-        "acme check --format json > out.json",
-        "ls",
-      ].join("\n"),
-    );
-    expect(runs.map((r) => r.invocation)).toEqual([
-      { env: { NO_COLOR: "1" }, argv: [], tty: true },
-      { env: { NO_COLOR: "1", AI_AGENT: "claude-code" }, argv: ["--max-chars", "200"], tty: false },
-      { env: { NO_COLOR: "1" }, argv: ["--format", "json"], tty: false },
-    ]);
-    expect(commandLine(runs[1]!.invocation)).toBe(
-      "NO_COLOR=1 AI_AGENT=claude-code acme check --max-chars 200 | cat",
-    );
+    expect(text(run, "echo")).toBe("y\n");
   });
 });

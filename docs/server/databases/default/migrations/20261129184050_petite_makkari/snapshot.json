@@ -1,15 +1,11 @@
 {
   "version": "7",
   "dialect": "sqlite",
-  "id": "654846ea-2eba-4385-becd-d34b0c346438",
+  "id": "a7fc27b7-d55d-4523-8538-faa5ceb885b6",
   "prevIds": [
-    "ebfec7e9-a0e2-4b6a-980a-352265e072fc"
+    "00000000-0000-0000-0000-000000000000"
   ],
   "ddl": [
-    {
-      "name": "vitehub_content_sessions",
-      "entityType": "tables"
-    },
     {
       "name": "vitehub_comment_counters",
       "entityType": "tables"
@@ -25,126 +21,6 @@
     {
       "name": "vitehub_comment_threads",
       "entityType": "tables"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "workspace",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "collection",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "document",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "session",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "user_id",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "user_name",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "user_image",
-      "type": "text",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "kind",
-      "type": "text",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "acquired_at",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "renewed_at",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "expires_at",
-      "type": "integer",
-      "notNull": true,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "last_input_at",
-      "type": "integer",
-      "notNull": false,
-      "autoincrement": false,
-      "default": null,
-      "generated": null,
-      "entityType": "columns"
     },
     {
       "table": "vitehub_comment_counters",
@@ -587,24 +463,6 @@
       "entityType": "columns"
     },
     {
-      "table": "vitehub_content_sessions",
-      "name": "vitehub_content_sessions_expiry",
-      "columns": [
-        {
-          "value": "workspace",
-          "isExpression": false
-        },
-        {
-          "value": "expires_at",
-          "isExpression": false
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "origin": "manual",
-      "entityType": "indexes"
-    },
-    {
       "table": "vitehub_comment_forge",
       "name": "vitehub_comment_forge_thread",
       "columns": [
@@ -725,18 +583,6 @@
       "where": null,
       "origin": "manual",
       "entityType": "indexes"
-    },
-    {
-      "table": "vitehub_content_sessions",
-      "name": "vitehub_content_sessions_pk",
-      "columns": [
-        "workspace",
-        "collection",
-        "document",
-        "session"
-      ],
-      "nameExplicit": false,
-      "entityType": "pks"
     },
     {
       "table": "vitehub_comment_counters",

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// `::readerly-hero`: the headline, a prompt for agents and an install line for people, and the ways in, beside the
-// demo that runs one command for each of the five readers.
+// `::readerly-hero`: the headline and the pitch, a prompt for agents and an install line for people, the ways in, and
+// the mark. The default slot is the headline and pitch; `#agents` and `#humans` fill the two tabs.
 const slots = useSlots()
 
 const tabs = [
@@ -24,12 +24,12 @@ function onTabKey(event: KeyboardEvent, index: number) {
 </script>
 
 <template>
-  <section class="readerly-hero">
-    <div class="readerly-hero-copy">
+  <section class="rl-hero">
+    <div class="rl-hero-copy">
       <slot />
 
-      <div v-if="tabs.length" class="rh-tabs">
-        <div role="tablist" aria-label="Start with readerly" class="rh-tablist">
+      <div v-if="tabs.length" class="rl-hero-tabs">
+        <div role="tablist" aria-label="Start with readerly" class="rl-hero-tablist">
           <button
             v-for="(item, index) in tabs"
             :id="`${tabIds}-tab-${item.slot}`"
@@ -37,7 +37,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
             ref="tabButtons"
             type="button"
             role="tab"
-            class="rh-tab"
+            class="rl-hero-tab"
             :aria-selected="tab === item.slot"
             :aria-controls="`${tabIds}-panel-${item.slot}`"
             :tabindex="tab === item.slot ? 0 : -1"
@@ -53,55 +53,57 @@ function onTabKey(event: KeyboardEvent, index: number) {
           :id="`${tabIds}-panel-${item.slot}`"
           :key="item.slot"
           role="tabpanel"
-          class="rh-panel docs-content"
+          class="rl-hero-panel docs-content"
           :aria-labelledby="`${tabIds}-tab-${item.slot}`"
         >
           <slot :name="item.slot" />
         </div>
       </div>
 
-      <div class="readerly-hero-links">
-        <UButton to="/guide" color="primary" size="lg" trailing-icon="i-lucide-arrow-right">
+      <div class="rl-hero-links">
+        <UButton to="/guide/installation" color="primary" size="lg" trailing-icon="i-lucide-arrow-right">
           Get started
         </UButton>
-        <UButton to="/playground" color="neutral" variant="outline" size="lg" icon="i-lucide-play">
-          Playground
+        <UButton to="https://github.com/loadsheet/readerly" target="_blank" color="neutral" variant="outline" size="lg" icon="i-simple-icons-github">
+          GitHub
         </UButton>
       </div>
     </div>
 
-    <ReaderlyDemo class="readerly-hero-demo" />
+    <div class="rl-hero-mark" aria-hidden="true">
+      <img src="/logo-mark.svg" alt="" class="is-light">
+      <img src="/logo-mark-dark.svg" alt="" class="is-dark">
+    </div>
   </section>
 </template>
 
 <style scoped>
-.readerly-hero {
+.rl-hero {
   display: grid;
-  /* minmax(0, …) so a long line in a code block wraps inside its frame instead of widening the column. */
   grid-template-columns: minmax(0, 1fr);
-  gap: 2.5rem;
+  gap: 2rem;
   align-items: center;
   width: 100%;
   max-width: 76rem;
   margin-inline: auto;
-  padding: 2.5rem 1rem 3.5rem;
+  padding: 2.5rem 1rem 1rem;
 }
 
 @media (min-width: 40rem) {
-  .readerly-hero {
+  .rl-hero {
     padding-inline: 1.5rem;
   }
 }
 
 @media (min-width: 64rem) {
-  .readerly-hero {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  .rl-hero {
+    grid-template-columns: minmax(0, 1fr) 16rem;
     gap: 4rem;
-    padding-block: 4.5rem 4rem;
+    padding-block: 4.5rem 1.5rem;
   }
 }
 
-.readerly-hero-copy :deep(h1) {
+.rl-hero-copy :deep(h1) {
   max-width: 20ch;
   color: var(--ui-text-highlighted);
   font-size: clamp(2.25rem, 4.5vw, 3.25rem);
@@ -111,7 +113,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
   text-wrap: balance;
 }
 
-.readerly-hero-copy > :deep(p) {
+.rl-hero-copy > :deep(p) {
   max-width: 60ch;
   margin-top: 1.25rem;
   color: var(--ui-text-muted);
@@ -119,75 +121,96 @@ function onTabKey(event: KeyboardEvent, index: number) {
   text-wrap: pretty;
 }
 
-/* The audience switch and its snippet share one frame, drawn like the docs' code frames: the switch is the frame's
-   header, and the code block or install tabs inside drop their own frame. */
-.rh-tabs {
-  --rh-frame-border: var(--ui-border-accented);
+.rl-hero-mark {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  .rl-hero-mark {
+    display: block;
+  }
+}
+
+.rl-hero-mark img {
+  width: 100%;
+  height: auto;
+}
+
+.rl-hero-mark .is-dark,
+:global(.dark .rl-hero-mark .is-light) {
+  display: none;
+}
+
+:global(.dark .rl-hero-mark .is-dark) {
+  display: block;
+}
+
+/* The audience switch and its snippet share one frame: the switch is the frame's header, and the code block or install
+   tabs inside drop their own frame. */
+.rl-hero-tabs {
   position: relative;
   max-width: 36rem;
   margin-top: 1.75rem;
   overflow: hidden;
-  border: 1px solid var(--rh-frame-border);
+  border: 1px solid var(--ui-border);
   border-radius: calc(var(--ui-radius) * 2);
   background: var(--ui-bg-muted);
 }
 
-.rh-tablist {
+.rl-hero-tablist {
   display: flex;
   gap: 0.125rem;
   padding: 0.375rem;
-  border-bottom: 1px solid var(--rh-frame-border);
+  border-bottom: 1px solid var(--ui-border);
 }
 
-.rh-tab {
+.rl-hero-tab {
   padding: 0.3125rem 0.75rem;
   border-radius: 0.4375rem;
   color: var(--ui-text-muted);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
-  transition: color 0.15s, background-color 0.15s, box-shadow 0.15s;
+  transition: color 0.15s, background-color 0.15s;
 }
 
 @media (hover: hover) {
-  .rh-tab:hover {
+  .rl-hero-tab:hover {
     color: var(--ui-text-highlighted);
   }
 }
 
-.rh-tab[aria-selected="true"] {
+.rl-hero-tab[aria-selected="true"] {
   background: var(--ui-bg);
   color: var(--ui-text-highlighted);
-  box-shadow: inset 0 0 0 1px var(--rh-frame-border);
+  box-shadow: inset 0 0 0 1px var(--ui-border-accented);
 }
 
-.rh-tabs .rh-panel > :deep(*) {
+.rl-hero-tabs .rl-hero-panel > :deep(*) {
   margin-block: 0;
 }
 
-.rh-panel :deep(:is(.ck, .ct)) {
+.rl-hero-panel :deep(:is(.ck, .ct)) {
   border: 0;
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
 
-.rh-tabs .rh-panel :deep(:is(.ck, .ct))::before {
+.rl-hero-tabs .rl-hero-panel :deep(:is(.ck, .ct))::before {
   display: none;
 }
 
-/* The prompt's "text" label says nothing, so its bar leaves the code and its copy button sits at the right end of the
-   audience switch, in the frame's header. The install tabs keep their copy button in their own tab row. */
-.rh-panel :deep(.ck-title) {
+.rl-hero-panel :deep(.ck-title) {
   display: none;
 }
 
-.rh-panel > :deep(div.ck) {
+.rl-hero-panel > :deep(div.ck) {
   --_ck-bar: 0.375rem;
   position: static;
 }
 
-.rh-panel > :deep(div.ck) > .ck-bar {
+.rl-hero-panel > :deep(div.ck) > .ck-bar {
   --_comark-border: transparent;
   top: 0;
   right: 0;
@@ -197,13 +220,12 @@ function onTabKey(event: KeyboardEvent, index: number) {
   background: transparent;
 }
 
-/* The agent prompt is prose for copying, so it wraps instead of scrolling out of the box. */
-.rh-panel :deep(pre) {
+.rl-hero-panel :deep(pre) {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 
-.readerly-hero-links {
+.rl-hero-links {
   display: flex;
   flex-wrap: wrap;
   gap: 0.75rem;

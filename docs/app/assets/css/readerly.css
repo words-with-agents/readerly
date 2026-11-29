@@ -1,360 +1,108 @@
 /*
- * readerly's identity (DESIGN.md at the repository root) on the ViteHub Docs shell: ink on paper, one signal color for
- * links, the current place and the logo's arrows, and the reader's system fonts. No glow: the signal is used sparingly.
+ * readerly on the ViteHub Docs shell, in DESIGN.md's colors: ink on warm paper, one teal signal for actions and the
+ * current place, and the terminal's red, yellow, green and dim for status only. System fonts, nothing downloaded.
  *
  * ViteHub sets its tokens on `:root`, `:root.dark`, and the system dark fallback. This file loads after it, so the same
- * selectors here win. The shell's own rules are scoped components, so a rule that restyles one starts at `html.vh-docs`.
+ * selectors here win.
  */
 
 :root {
-  --readerly-ink: #16181b;
-  --readerly-paper: #fbfaf7;
-  --readerly-muted: #5c5f64;
-  --readerly-signal: #0e7c86;
-  /* The terminal colors DESIGN.md gives for rendering output in docs. */
-  --readerly-red: #c4302b;
-  --readerly-yellow: #8f5f00;
-  --readerly-green: #1d7a3a;
-  --readerly-dim: #8a8d92;
-  --readerly-wordmark: url("/brand/wordmark.svg");
+  --rl-ink: #16181b;
+  --rl-paper: #fbfaf7;
+  --rl-muted: #5c5f64;
+  --rl-signal: #0e7c86;
+  --rl-red: #c4302b;
+  --rl-yellow: #8f5f00;
+  --rl-green: #1d7a3a;
+  --rl-dim: #8a8d92;
+  /* The demo's terminal stays dark in both themes, as a terminal does. */
+  --rl-term-bg: #111315;
+  --rl-term-ink: #d6d4ce;
+  --rl-term-bold: #f1efe9;
+  --rl-term-red: #f2685f;
+  --rl-term-yellow: #e3b341;
+  --rl-term-green: #4ec27a;
+  --rl-term-cyan: #4cc9d3;
+  --rl-term-dim: #8a8d92;
 
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "JetBrains Mono", "Cascadia Code", "SF Mono", Menlo, "DejaVu Sans Mono", monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
 
+  --background: var(--rl-paper);
+  --foreground: var(--rl-ink);
+  --muted-foreground: var(--rl-muted);
   --border: #e4e2dc;
-  --ui-bg-muted: #f3f1ec;
-  --ui-bg-elevated: #f3f1ec;
-  --ui-bg-accented: #ebe9e3;
+  --primary: var(--rl-signal);
+  --ring: var(--rl-signal);
+  --ui-primary: var(--rl-signal);
+  --ui-bg: var(--rl-paper);
+  --ui-bg-muted: #f3f2ee;
+  --ui-bg-elevated: #f3f2ee;
+  --ui-bg-accented: #eceae4;
   --ui-border: #e4e2dc;
   --ui-border-muted: #eceae4;
-  --ui-border-accented: #d3d0c8;
-  --ui-text: #2a2c30;
-  --ui-text-toned: #3a3d42;
+  --ui-border-accented: #d3d1ca;
+  --ui-text: #2b2d31;
+  --ui-text-toned: #3d4045;
+  --ui-text-muted: var(--rl-muted);
   --ui-text-dimmed: #6e7176;
-  --vh-selection: color-mix(in oklab, var(--readerly-signal) 18%, transparent);
+  --ui-text-highlighted: var(--rl-ink);
+  --vh-selection: rgb(14 124 134 / 16%);
 }
 
 :root.dark {
-  --readerly-ink: #ecebe7;
-  --readerly-paper: #111315;
-  --readerly-muted: #a5a49f;
-  --readerly-signal: #4cc9d3;
-  --readerly-red: #f2685f;
-  --readerly-yellow: #e3b341;
-  --readerly-green: #4ec27a;
-  --readerly-dim: #73767b;
-  --readerly-wordmark: url("/brand/wordmark-dark.svg");
+  --rl-ink: #ecebe7;
+  --rl-paper: #111315;
+  --rl-muted: #a5a49f;
+  --rl-signal: #4cc9d3;
+  --rl-red: #f2685f;
+  --rl-yellow: #e3b341;
+  --rl-green: #4ec27a;
+  --rl-dim: #73767b;
+  --rl-term-bg: #0b0c0e;
 
-  --border: #2a2d31;
-  --muted: #181a1d;
-  --popover: rgb(17 19 21 / 94%);
-  --ui-bg-muted: #181a1d;
-  --ui-bg-elevated: #1c1e21;
-  --ui-bg-accented: #222529;
-  --ui-border: #2a2d31;
-  --ui-border-muted: #212327;
-  --ui-border-accented: #393c41;
-  --ui-text: #d9d8d3;
-  --ui-text-toned: #c6c5c0;
-  --ui-text-dimmed: #8c8b86;
-  --vh-selection: color-mix(in oklab, var(--readerly-signal) 24%, transparent);
-  --vh-scrollbar: rgb(236 235 231 / 12%);
-  --vh-scrollbar-hover: rgb(236 235 231 / 22%);
+  --border: #26292d;
+  --primary-foreground: #06181a;
+  --ui-bg-muted: #171a1d;
+  --ui-bg-elevated: #191c1f;
+  --ui-bg-accented: #1f2226;
+  --ui-border: #26292d;
+  --ui-border-muted: #1d2023;
+  --ui-border-accented: #34383d;
+  --ui-text: #d6d4ce;
+  --ui-text-toned: #c4c2bc;
+  --ui-text-dimmed: #8d8c87;
+  --vh-selection: rgb(76 201 211 / 22%);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not(.light):not(.dark) {
-    --readerly-ink: #ecebe7;
-    --readerly-paper: #111315;
-    --readerly-muted: #a5a49f;
-    --readerly-signal: #4cc9d3;
-    --readerly-red: #f2685f;
-    --readerly-yellow: #e3b341;
-    --readerly-green: #4ec27a;
-    --readerly-dim: #73767b;
-    --readerly-wordmark: url("/brand/wordmark-dark.svg");
+    --rl-ink: #ecebe7;
+    --rl-paper: #111315;
+    --rl-muted: #a5a49f;
+    --rl-signal: #4cc9d3;
+    --rl-red: #f2685f;
+    --rl-yellow: #e3b341;
+    --rl-green: #4ec27a;
+    --rl-dim: #73767b;
+    --rl-term-bg: #0b0c0e;
 
-    --border: #2a2d31;
-    --muted: #181a1d;
-    --popover: rgb(17 19 21 / 94%);
-    --ui-bg-muted: #181a1d;
-    --ui-bg-elevated: #1c1e21;
-    --ui-bg-accented: #222529;
-    --ui-border: #2a2d31;
-    --ui-border-muted: #212327;
-    --ui-border-accented: #393c41;
-    --ui-text: #d9d8d3;
-    --ui-text-toned: #c6c5c0;
-    --ui-text-dimmed: #8c8b86;
-    --vh-selection: color-mix(in oklab, var(--readerly-signal) 24%, transparent);
-    --vh-scrollbar: rgb(236 235 231 / 12%);
-    --vh-scrollbar-hover: rgb(236 235 231 / 22%);
+    --border: #26292d;
+    --primary-foreground: #06181a;
+    --ui-bg-muted: #171a1d;
+    --ui-bg-elevated: #191c1f;
+    --ui-bg-accented: #1f2226;
+    --ui-border: #26292d;
+    --ui-border-muted: #1d2023;
+    --ui-border-accented: #34383d;
+    --ui-text: #d6d4ce;
+    --ui-text-toned: #c4c2bc;
+    --ui-text-dimmed: #8d8c87;
+    --vh-selection: rgb(76 201 211 / 22%);
   }
 }
 
-/* ViteHub's and Nuxt UI's tokens, from the brand colors in both modes. ViteHub sets them again for dark, so this block
-   names every selector it does. */
-:root,
-:root.dark {
-  --background: var(--readerly-paper);
-  --foreground: var(--readerly-ink);
-  --muted-foreground: var(--readerly-muted);
-  --primary: var(--readerly-signal);
-  --primary-foreground: var(--readerly-paper);
-  --ring: var(--readerly-signal);
-  --ui-primary: var(--readerly-signal);
-  --ui-bg: var(--readerly-paper);
-  --ui-text-muted: var(--readerly-muted);
-  --ui-text-highlighted: var(--readerly-ink);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light):not(.dark) {
-    --background: var(--readerly-paper);
-    --foreground: var(--readerly-ink);
-    --muted-foreground: var(--readerly-muted);
-    --primary: var(--readerly-signal);
-    --primary-foreground: var(--readerly-paper);
-    --ring: var(--readerly-signal);
-    --ui-primary: var(--readerly-signal);
-    --ui-bg: var(--readerly-paper);
-    --ui-text-muted: var(--readerly-muted);
-    --ui-text-highlighted: var(--readerly-ink);
-  }
-}
-
-/* ---- Brand: the drawn wordmark in place of the typed name. The link keeps the name as its label. ---- */
-
-html.vh-docs :is(.vh-brand-name > span:first-child, .vh-docs-panel-brand > span:not([class])) {
-  display: inline-block;
-  width: calc(1.375rem * 114 / 28);
-  height: 1.375rem;
-  overflow: hidden;
-  background: var(--readerly-wordmark) left center / contain no-repeat;
-  color: transparent;
-  vertical-align: middle;
-}
-
-html.vh-docs .vh-docs-panel-brand > span:not([class]) {
-  width: calc(1.125rem * 114 / 28);
-  height: 1.125rem;
-}
-
-/* ---- Headings: sentence case, weight 600, no color. ---- */
-
-.docs-content :is(h1, h2, h3, h4) {
-  font-weight: 600;
-}
-
-/* ---- Sidebar: the current page in the signal color on the section's hairline. ---- */
-
-html.vh-docs .vh-docs-sidebar-link {
-  position: relative;
-}
-
+/* The current page and the sidebar's active link carry the signal, like the arrowheads in the mark. */
 html.vh-docs .vh-docs-sidebar-link.is-active {
-  background: color-mix(in oklab, var(--readerly-signal) 8%, transparent);
-  color: var(--readerly-signal);
-}
-
-html.vh-docs .vh-docs-sidebar-link.is-active:is(.is-nested, .is-grouped) {
-  box-shadow: none;
-}
-
-html.vh-docs .vh-docs-sidebar-link.is-active::before {
-  position: absolute;
-  top: 0.25rem;
-  bottom: 0.25rem;
-  left: -1px;
-  width: 2px;
-  border-radius: 2px;
-  background: var(--readerly-signal);
-  content: "";
-  pointer-events: none;
-}
-
-@media (hover: hover) {
-  html.vh-docs .vh-docs-sidebar-link:not(.is-active):hover {
-    background: color-mix(in oklab, var(--readerly-ink) 5%, transparent);
-    color: var(--ui-text-highlighted);
-  }
-}
-
-html.vh-docs .vh-article-outline a[data-active] {
-  color: var(--readerly-signal) !important;
-}
-
-/* ---- Search ---- */
-
-/* The magnifier sits smaller than the label beside it. */
-html.vh-docs .vh-docs-panel-search .iconify:first-child {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-html.vh-docs .vh-docs-search-modal mark {
-  background: color-mix(in oklab, var(--readerly-signal) 20%, transparent);
-  color: var(--ui-text-highlighted);
-}
-
-html.vh-docs .vh-docs-search-modal [role="option"][data-highlighted] {
-  box-shadow: inset 2px 0 0 var(--readerly-signal);
-}
-
-/* ---- Focus: ViteHub's one ring with a soft halo. Nuxt UI's own ring shadow stays under it. ---- */
-
-:where(.vh-docs) :where(a, button, [role="option"], [role="tab"], summary):focus-visible {
-  box-shadow: 0 0 0 4px color-mix(in oklab, var(--vh-focus) 22%, transparent), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000);
-}
-
-/* ---- Presses ---- */
-
-/* ViteHub's motion layer squashes everything a person presses. A link navigates and a tab only switches what shows, so
-   neither squashes. Buttons that act, such as Copy and Wrap, keep it. The layer writes the scale inline. */
-html.vh-docs :is(a[href], [role="tab"]),
-html.vh-docs a[href] > :is(svg, .iconify) {
-  scale: none !important;
-}
-
-/* The sidebar only finds and shows pages: Search docs, hiding or opening it, the color mode and the narrow strip beside
-   the playground. None of that acts on the page, so nothing in it squashes, nor the lone icon the layer squashes inside. */
-html.vh-docs .vh-docs-sidebars :is(button, summary),
-html.vh-docs .vh-docs-sidebars :is(button, summary) > :is(svg, .iconify) {
-  scale: none !important;
-}
-
-/* ---- Header ---- */
-
-/* Lucide's moon and sun fill their whole box, so at the social icons' size they look larger than them. */
-html.vh-docs .vh-docs-header button[aria-label^="Switch to"] .iconify {
-  width: 0.875rem;
-  height: 0.875rem;
-}
-
-/* ---- Playground ---- */
-
-/* The workspace fills the page up to the viewport edges and the sidebar's rule, so it needs no frame or rounded corners. */
-html.vh-docs .vh-ws-shell {
-  border: 0;
-  border-radius: 0;
-}
-
-/* The output (Output, Issues, Terminal) sits under the files and the editor, as a terminal does in an editor, so code
-   lines and terminal lines both get the full width. ViteHub's code/output handle measures across, so it hides here. */
-html.vh-docs .vh-ws-shell--side > .vh-ws-body {
-  flex-direction: column;
-}
-
-html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-code {
-  flex: 1 1 0 !important;
-}
-
-html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-separator {
-  display: none;
-}
-
-html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-pane--output {
-  flex: 0 0 40%;
-  border-top: 1px solid var(--vh-border);
-}
-
-/* The workspace bar (issue count, Reset, Download, Copy link) sits under the code and the terminal, not over them. */
-html.vh-docs .vh-ws-shell > .vh-ws-bar {
-  order: 1;
-  border-top: 1px solid var(--vh-border);
-  border-bottom: 0;
-}
-
-/* ---- Page ---- */
-
-/* The title starts lower on wide screens, where nothing sits above it. */
-@media (min-width: 64rem) {
-  html.vh-docs .vh-docs-article {
-    padding-top: 1.75rem;
-  }
-}
-
-/* ---- Prose: links, anchors, code frames, callouts, steps. ---- */
-
-.docs-content a:not(.cl-anchor, [class*="not-prose"] a) {
-  text-decoration-color: color-mix(in oklab, var(--readerly-signal) 55%, transparent);
-  text-decoration-thickness: 1px;
-  transition: color 150ms ease, text-decoration-color 150ms ease;
-}
-
-@media (hover: hover) {
-  .docs-content a:not(.cl-anchor):hover {
-    color: var(--readerly-signal);
-    text-decoration-color: currentcolor;
-  }
-}
-
-/* A section opens with space, not a rule. */
-.docs-content :is(h2:not(.cl-heading > h2), .cl-heading:has(> h2)):not(.not-prose *) {
-  border-top: 0;
-  padding-top: 0;
-}
-
-.docs-content .cl-heading:hover .cl-anchor,
-.docs-content .cl-anchor:focus-visible {
-  color: var(--readerly-signal);
-}
-
-/* A frame that names its code (a file name, or the language) draws a rule under the name, so the name sits apart from
-   the code. Code tabs carry their names in the tab strip instead. */
-.docs-content .ck:not([data-code-header] .ck):has(> .ck-bar > .ck-title) > .ck-bar {
-  border-bottom: 1px solid var(--_comark-border);
-}
-
-.docs-content div.ck:not([data-code-header] .ck):has(> .ck-bar > .ck-title) > pre {
-  padding-top: calc(var(--_ck-bar) + 0.625rem);
-}
-
-/* A shell block has no name, so comark-ui's terminal header would be an empty row with a rule. Its buttons sit over the
-   code instead, centred on the first line: the bar is as tall as the code's top padding, one line (1.3rem), and the same
-   padding again. */
-.docs-content .ck:not([data-code-header] .ck)[data-code-frame="terminal"]:not(:has(> .ck-bar > .ck-title)) > .ck-bar {
-  height: calc(2 * 0.75rem + 1.3rem);
-  padding-block: 0;
-  border-bottom: 0;
-}
-
-.docs-content div.ck:not([data-code-header] .ck)[data-code-frame="terminal"]:not(:has(> .ck-bar > .ck-title)) > pre {
-  padding-top: 0.75rem;
-}
-
-/* comark-ui callouts: a note takes the signal color, with room around the text. */
-.docs-content .cgc {
-  --cgc-note: var(--readerly-signal);
-  gap: 0.25rem 0.75rem;
-  margin-block: 1.75rem;
-  padding: 1rem 1.25rem;
-  line-height: 1.6;
-}
-.docs-content .cgc-body > :first-child { margin-top: 0; }
-.docs-content .cgc-body > :last-child { margin-bottom: 0; }
-
-/* Steps: more air between steps and under each step's heading. */
-.docs-content .cs-step {
-  padding-bottom: 2.75rem;
-}
-
-.docs-content .cs-step:last-child {
-  padding-bottom: 0;
-}
-
-.docs-content .cs-step > :is(h2, h3, h4, .cl-heading):first-child {
-  margin-bottom: 0.875rem !important;
-}
-
-/* Diagrams: edges and accents in the signal color. */
-.docs-content .pele-diagram {
-  --pele-line: color-mix(in oklab, var(--readerly-signal) 60%, var(--ui-text-muted));
-  --pele-accent: var(--readerly-signal);
-}
-
-/* `docs.start.links` exist for the three header links. ViteHub Docs also lists them at the top of the sidebar, above a
-   tree that already opens with the same three sections, so that copy is hidden. The back link of a sub-section stays. */
-.vh-docs-sidebar-nav > .vh-docs-sidebar-site-areas[aria-label="Site areas"] {
-  display: none;
+  color: var(--rl-signal);
 }

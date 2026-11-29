@@ -1,30 +1,35 @@
-// node:readline in the browser: `createInterface` over the demo's line stdin, which is all readerly's prompts use.
-type Listener = (arg?: unknown) => void
+// `createInterface` for the browser demo: splits the demo's stdin into `line` events, the only part src/prompt.ts uses.
+type Listener = (...args: unknown[]) => void
 
-interface LineInput {
-  on: (event: string, listener: Listener) => unknown
-  removeListener: (event: string, listener: Listener) => unknown
+interface Input {
+  on(event: string, listener: Listener): unknown
+  removeListener(event: string, listener: Listener): unknown
 }
 
-export function createInterface({ input }: { input: LineInput }) {
-  const listeners = new Map<string, Set<Listener>>()
-  const emit = (event: string, arg?: unknown) => {
-    for (const listener of [...(listeners.get(event) ?? [])]) listener(arg)
-  }
+export function createInterface({ input }: { input: Input }) {
+  const listeners: Record<string, Listener[]> = {}
+  const emit = (event: string, ...args: unknown[]) => listeners[event]?.slice().forEach(listener => listener(...args))
   let buffer = ''
   let closed = false
   const onData: Listener = (chunk) => {
     buffer += String(chunk)
-    let newline = buffer.indexOf('\n')
-    while (newline !== -1) {
-      emit('line', buffer.slice(0, newline))
-      buffer = buffer.slice(newline + 1)
-      newline = buffer.indexOf('\n')
+    let end = buffer.indexOf('\n')
+    while (end >= 0) {
+      emit('line', buffer.slice(0, end).replace(/\r$/, ''))
+      buffer = buffer.slice(end + 1)
+      end = buffer.indexOf('\n')
     }
   }
+  const onEnd: Listener = () => {
+    if (buffer) emit('line', buffer)
+    buffer = ''
+    rl.close()
+  }
+  input.on('data', onData)
+  input.on('end', onEnd)
   const rl = {
     on(event: string, listener: Listener) {
-      listeners.set(event, (listeners.get(event) ?? new Set()).add(listener))
+      (listeners[event] ??= []).push(listener)
       return rl
     },
     close() {
@@ -35,8 +40,5 @@ export function createInterface({ input }: { input: LineInput }) {
       emit('close')
     },
   }
-  const onEnd: Listener = () => rl.close()
-  input.on('data', onData)
-  input.on('end', onEnd)
   return rl
 }

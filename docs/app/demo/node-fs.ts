@@ -1,4 +1,4 @@
-// node:fs/promises in the browser. The demo never passes `--input @file`, so nothing reads a file.
-export async function readFile(path: string): Promise<string> {
-  throw new Error(`No files in the browser: ${path}`)
+// The demo never passes `--input @file`; this only keeps src/prompt.ts importable in the browser.
+export function readFile(): Promise<string> {
+  return Promise.reject(new Error('The browser demo has no files.'))
 }

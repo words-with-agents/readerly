@@ -1,5 +1,5 @@
 import { defineDatabase } from 'vite-hub/database'
 
-// The CMS preset adds its editor sessions table to this Database. With this file, a Cloudflare build ships the
-// migrations in ./default/migrations next to the Worker, so `vitehub deploy` applies them to D1.
+// ViteHub Docs adds its comments tables to this Database. Their migrations live in ./default/migrations, so a deploy
+// applies them with the site.
 export default defineDatabase({ schema: {} })
