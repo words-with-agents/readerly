@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  # CI makes no commits, so the `vp config` prepare script skips the git hooks.
+  VP_GIT_HOOKS: "0"
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: corepack enable
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build
+        run: pnpm build
+      - name: Check
+        run: pnpm check
+      - name: Test
+        run: pnpm test
+      # Every export loads by self-reference from dist, and its types resolve.
+      - name: Smoke
+        run: pnpm smoke
+      # The suite also runs on Node 22.18, the oldest Node Vite+ supports.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22.18.0
+      - name: Test on Node 22.18
+        run: node_modules/.bin/vp test
