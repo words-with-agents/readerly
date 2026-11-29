@@ -1,3 +1,8 @@
+packages:
+  - .
+  # The docs site, a private Nuxt app on ViteHub Docs. CI's Node 22 run installs the library alone.
+  - docs
+
 catalogMode: prefer
 
 catalog:
@@ -9,5 +14,15 @@ catalog:
   typescript: ^7.0.2
   vite-plus: ^1.4.0
 
+minimumReleaseAgeExclude:
+  # The docs site runs on ViteHub 0.5.1, which docs/ patches.
+  - "vite-hub"
+  - "@vite-hub/*"
+
 allowBuilds:
   esbuild: false
+  vue-demi: true
+  workerd: true
+
+patchedDependencies:
+  "@vite-hub/docs@0.5.1": patches/@vite-hub__docs@0.5.1.patch

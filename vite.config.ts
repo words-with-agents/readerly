@@ -10,10 +10,11 @@ const config: UserConfig = defineConfig({
   staged: {
     "*": "vp check --fix",
   },
-  // The design docs are comark, which the Markdown formatter would reflow.
+  // The design docs are comark, which the Markdown formatter would reflow, and the docs site is a Nuxt app
+  // with its own style, checked by its build.
   fmt: { ignorePatterns: ["**/dist/**", "docs/**"] },
   lint: {
-    ignorePatterns: ["**/dist/**"],
+    ignorePatterns: ["**/dist/**", "docs/**"],
     options: { typeAware: true, typeCheck: false },
     overrides: [
       {

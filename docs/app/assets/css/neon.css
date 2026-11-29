@@ -1,0 +1,588 @@
+/*
+ * glosslint's neon sign on the ViteHub Docs shell. The banner's three tubes (cyan, mint, coral on near-black) become the
+ * accent colors, and the glow goes on accents only: the brand, the current page, links, code frames, callouts, buttons,
+ * and search, plus a soft light from the top edge of the page. Body text keeps plain colors.
+ *
+ * The glow is layered shadows of one hue, tight then wide, as on a real tube (CSS-Tricks, "How to Create Neon Text With
+ * CSS"). Moving light only changes opacity or a 1px background, so the browser composites it instead of repainting
+ * shadows on every frame (Tobias Ahlin, "How to animate box-shadow"). Motion runs only under
+ * `prefers-reduced-motion: no-preference`.
+ *
+ * ViteHub sets its tokens on `:root`, `:root.dark`, and the system dark fallback. This file loads after it, so the same
+ * selectors here win. The shell's own rules are scoped components, so a rule that restyles one starts at `html.vh-docs`.
+ */
+
+:root {
+  /* The tubes as lines and fills. Light mode uses deeper inks: a glow does not read on white. */
+  --gl-cyan: #0891b2;
+  --gl-mint: #059669;
+  --gl-coral: #e11d48;
+  /* The tubes as text. Each keeps 4.5:1 on the page and on the muted surfaces. */
+  --gl-cyan-text: #0e7490;
+  --gl-mint-text: #047857;
+  --gl-glow-text: none;
+  --gl-glow-text-strong: none;
+  --gl-glow-ring: 0 0 0 1px color-mix(in oklab, var(--gl-cyan) 28%, transparent), 0 6px 18px -10px color-mix(in oklab, var(--gl-cyan) 55%, transparent);
+  --gl-glow-tube: 0 0 0 0 transparent;
+  --gl-glow-mark: drop-shadow(0 2px 6px rgb(8 145 178 / 30%));
+  --gl-glow-node: none;
+  --gl-spill: 30%;
+  --gl-pool-cyan: rgb(6 182 212 / 24%);
+  --gl-pool-mint: rgb(16 185 129 / 18%);
+  --gl-hairline: linear-gradient(90deg, transparent, var(--gl-cyan) 18%, var(--gl-mint) 50%, var(--gl-cyan) 82%, transparent);
+
+  --foreground: #0d1320;
+  --muted-foreground: #576071;
+  --border: #e1e7ee;
+  --primary: #0e7490;
+  --ring: #0891b2;
+  --ui-text: #2a3240;
+  --ui-text-toned: #3a4352;
+  --ui-text-dimmed: #5f6878;
+  --ui-border-accented: #c9d3de;
+  --vh-selection: rgb(6 182 212 / 18%);
+}
+
+/* Dark is the sign itself: the banner's near-black, cool hairlines, and the tubes at full strength. */
+:root.dark {
+  --gl-cyan: #22e8ff;
+  --gl-mint: #2ef5a3;
+  --gl-coral: #ff4770;
+  --gl-cyan-text: #7af1ff;
+  --gl-mint-text: #6cf7bf;
+  --gl-glow-text: 0 0 6px rgb(34 232 255 / 45%), 0 0 18px rgb(34 232 255 / 22%);
+  --gl-glow-text-strong: 0 0 2px rgb(236 254 255 / 70%), 0 0 8px rgb(34 232 255 / 70%), 0 0 22px rgb(34 232 255 / 40%), 0 0 44px rgb(34 232 255 / 22%);
+  --gl-glow-ring: 0 0 0 1px rgb(34 232 255 / 30%), 0 0 14px -2px rgb(34 232 255 / 28%), 0 0 36px -10px rgb(34 232 255 / 40%);
+  --gl-glow-tube: 0 0 6px rgb(34 232 255 / 80%), 0 0 14px rgb(34 232 255 / 45%);
+  --gl-glow-mark: drop-shadow(0 0 4px rgb(34 232 255 / 55%)) drop-shadow(0 0 10px rgb(46 245 163 / 25%));
+  --gl-glow-node: drop-shadow(0 0 6px rgb(34 232 255 / 22%));
+  --gl-spill: 70%;
+  --gl-pool-cyan: rgb(34 232 255 / 15%);
+  --gl-pool-mint: rgb(46 245 163 / 10%);
+
+  --background: #080b14;
+  --foreground: #f1f7fb;
+  --muted: rgb(140 210 255 / 5%);
+  --muted-foreground: #9ba5b6;
+  --border: rgb(140 200 255 / 11%);
+  --primary: #22e8ff;
+  --primary-foreground: #04121a;
+  --popover: rgb(11 15 26 / 92%);
+  --ring: #22e8ff;
+  --ui-bg-muted: #0d121e;
+  --ui-bg-accented: rgb(140 210 255 / 8%);
+  --ui-border-muted: rgb(140 200 255 / 6%);
+  --ui-border-accented: rgb(140 210 255 / 18%);
+  --ui-text: #d6dde7;
+  --ui-text-toned: #c3cbd8;
+  --ui-text-dimmed: #8893a6;
+  --vh-selection: rgb(34 232 255 / 22%);
+  --vh-scrollbar: rgb(34 232 255 / 14%);
+  --vh-scrollbar-hover: rgb(34 232 255 / 26%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) {
+    --gl-cyan: #22e8ff;
+    --gl-mint: #2ef5a3;
+    --gl-coral: #ff4770;
+    --gl-cyan-text: #7af1ff;
+    --gl-mint-text: #6cf7bf;
+    --gl-glow-text: 0 0 6px rgb(34 232 255 / 45%), 0 0 18px rgb(34 232 255 / 22%);
+    --gl-glow-text-strong: 0 0 2px rgb(236 254 255 / 70%), 0 0 8px rgb(34 232 255 / 70%), 0 0 22px rgb(34 232 255 / 40%), 0 0 44px rgb(34 232 255 / 22%);
+    --gl-glow-ring: 0 0 0 1px rgb(34 232 255 / 30%), 0 0 14px -2px rgb(34 232 255 / 28%), 0 0 36px -10px rgb(34 232 255 / 40%);
+    --gl-glow-tube: 0 0 6px rgb(34 232 255 / 80%), 0 0 14px rgb(34 232 255 / 45%);
+    --gl-glow-mark: drop-shadow(0 0 4px rgb(34 232 255 / 55%)) drop-shadow(0 0 10px rgb(46 245 163 / 25%));
+    --gl-glow-node: drop-shadow(0 0 6px rgb(34 232 255 / 22%));
+    --gl-spill: 70%;
+    --gl-pool-cyan: rgb(34 232 255 / 15%);
+    --gl-pool-mint: rgb(46 245 163 / 10%);
+
+    --background: #080b14;
+    --foreground: #f1f7fb;
+    --muted: rgb(140 210 255 / 5%);
+    --muted-foreground: #9ba5b6;
+    --border: rgb(140 200 255 / 11%);
+    --primary: #22e8ff;
+    --primary-foreground: #04121a;
+    --popover: rgb(11 15 26 / 92%);
+    --ring: #22e8ff;
+    --ui-bg-muted: #0d121e;
+    --ui-bg-accented: rgb(140 210 255 / 8%);
+    --ui-border-muted: rgb(140 200 255 / 6%);
+    --ui-border-accented: rgb(140 210 255 / 18%);
+    --ui-text: #d6dde7;
+    --ui-text-toned: #c3cbd8;
+    --ui-text-dimmed: #8893a6;
+    --vh-selection: rgb(34 232 255 / 22%);
+    --vh-scrollbar: rgb(34 232 255 / 14%);
+    --vh-scrollbar-hover: rgb(34 232 255 / 26%);
+  }
+}
+
+/* A light at the top edge of the page, cyan into mint, over ViteHub's grain. It sits on the body, behind everything. */
+:where(.vh-docs) body {
+  background-image:
+    radial-gradient(ellipse 40% 440px at 44% -140px, var(--gl-pool-cyan), transparent 72%),
+    radial-gradient(ellipse 32% 380px at 64% -130px, var(--gl-pool-mint), transparent 72%),
+    var(--vh-grain);
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: auto, auto, 256px 256px;
+}
+
+/* ---- Brand: the logo tile glows and the name is lit. ---- */
+
+html.vh-docs .vh-docs-mark {
+  filter: var(--gl-glow-mark);
+}
+
+html.vh-docs :is(.vh-brand-name > span:first-child, .vh-docs-panel-brand > span:not([class])) {
+  text-shadow: var(--gl-glow-text);
+}
+
+/* ---- Rules: the header and the sidebar edges are lit hairlines. ---- */
+
+html.vh-docs .vh-docs-header::after {
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--gl-hairline) 0 0 / 200% 100%;
+  opacity: 0.6;
+  content: "";
+  pointer-events: none;
+}
+
+html.vh-docs .vh-docs-aside-footer {
+  position: relative;
+}
+
+html.vh-docs .vh-docs-aside-footer::before {
+  position: absolute;
+  inset-inline: 0;
+  top: -1px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--gl-cyan), var(--gl-mint) 60%, transparent);
+  opacity: 0.45;
+  content: "";
+  pointer-events: none;
+}
+
+/* ---- Sidebar: the current page is a lit tube on the section's hairline. ---- */
+
+html.vh-docs .vh-docs-sidebar-link.is-active {
+  background: linear-gradient(90deg, color-mix(in oklab, var(--gl-cyan) 12%, transparent), color-mix(in oklab, var(--gl-cyan) 3%, transparent));
+  color: var(--gl-cyan-text);
+}
+
+html.vh-docs .vh-docs-sidebar-link.is-active:is(.is-nested, .is-grouped) {
+  box-shadow: none;
+}
+
+html.vh-docs .vh-docs-sidebar-link.is-active::before {
+  position: absolute;
+  top: 0.25rem;
+  bottom: 0.25rem;
+  left: -1px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--gl-cyan);
+  box-shadow: var(--gl-glow-tube);
+  content: "";
+  pointer-events: none;
+}
+
+html.vh-docs .vh-docs-sidebar-link {
+  position: relative;
+}
+
+@media (hover: hover) {
+  html.vh-docs .vh-docs-sidebar-link:not(.is-active):hover {
+    background: color-mix(in oklab, var(--gl-cyan) 6%, transparent);
+    color: var(--ui-text-highlighted);
+  }
+}
+
+/* The page outline's current heading. */
+html.vh-docs .vh-article-outline a[data-active] {
+  color: var(--gl-cyan-text) !important;
+  text-shadow: var(--gl-glow-text);
+}
+
+/* ---- Search ---- */
+
+html.vh-docs :is(.vh-header-search, .vh-docs-panel-search) {
+  transition: box-shadow 150ms ease, color 150ms ease, background-color 150ms ease;
+}
+
+@media (hover: hover) {
+  html.vh-docs .vh-header-search:hover {
+    box-shadow: var(--gl-glow-ring);
+  }
+
+  html.vh-docs .vh-docs-panel-search:hover .iconify {
+    color: var(--gl-cyan-text);
+  }
+}
+
+/* The magnifier sits smaller than the label beside it. */
+html.vh-docs .vh-docs-panel-search .iconify:first-child {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+html.vh-docs .vh-docs-search-modal {
+  box-shadow: var(--gl-glow-ring), var(--vh-shadow-dialog);
+}
+
+html.vh-docs .vh-docs-search-modal mark {
+  background: color-mix(in oklab, var(--gl-cyan) 22%, transparent);
+  color: var(--ui-text-highlighted);
+}
+
+html.vh-docs .vh-docs-search-modal [role="option"][data-highlighted] {
+  box-shadow: inset 2px 0 0 var(--gl-cyan);
+}
+
+/* ---- Focus: ViteHub's one ring, in cyan, with a soft halo. Nuxt UI's own ring shadow stays under it. ---- */
+
+:where(.vh-docs) :where(a, button, [role="option"], [role="tab"], summary):focus-visible {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--vh-focus) 22%, transparent), var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000);
+}
+
+/* ---- Presses ---- */
+
+/* ViteHub's motion layer squashes everything a person presses. A link navigates and a tab only switches what shows, so
+   neither squashes. Buttons that act, such as Copy and Wrap, keep it. The layer writes the scale inline. */
+html.vh-docs :is(a[href], [role="tab"]),
+html.vh-docs a[href] > :is(svg, .iconify) {
+  scale: none !important;
+}
+
+/* The sidebar only finds and shows pages: Search docs, hiding or opening it, the color mode and the narrow strip beside
+   the playground. None of that acts on the page, so nothing in it squashes, nor the lone icon the layer squashes inside. */
+html.vh-docs .vh-docs-sidebars :is(button, summary),
+html.vh-docs .vh-docs-sidebars :is(button, summary) > :is(svg, .iconify) {
+  scale: none !important;
+}
+
+/* A terminal finding row only opens its card, as a link would. */
+html.vh-docs .pg-finding,
+html.vh-docs .pg-finding > * {
+  scale: none !important;
+}
+
+/* The fallen sign is held and thrown, and it squashes on its own when it lands. Pressed smaller in the hand, it would
+   also move its nail holes off where the wall measures them to hang it back up. */
+html.vh-docs .gl-fallen {
+  scale: none !important;
+}
+
+/* ---- Header ---- */
+
+/* Lucide's moon and sun fill their whole box, so at the social icons' size they look larger than them. */
+html.vh-docs .vh-docs-header button[aria-label^="Switch to"] .iconify {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* ---- Playground ---- */
+
+/* The workspace fills the page up to the viewport edges and the sidebar's rule, so it needs no frame or rounded corners. */
+html.vh-docs .vh-ws-shell {
+  border: 0;
+  border-radius: 0;
+}
+
+/* The output (Output, Issues, Terminal) sits under the files and the editor, as a terminal does in an editor, so code
+   lines and terminal lines both get the full width. ViteHub's code/output handle measures across, so it hides here. */
+html.vh-docs .vh-ws-shell--side > .vh-ws-body {
+  flex-direction: column;
+}
+
+html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-code {
+  flex: 1 1 0 !important;
+}
+
+html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-separator {
+  display: none;
+}
+
+html.vh-docs .vh-ws-shell--side > .vh-ws-body > .vh-ws-pane--output {
+  flex: 0 0 40%;
+  border-top: 1px solid var(--vh-border);
+}
+
+/* The workspace bar (issue count, Reset, Download, Copy link) sits under the code and the terminal, not over them. */
+html.vh-docs .vh-ws-shell > .vh-ws-bar {
+  order: 1;
+  border-top: 1px solid var(--vh-border);
+  border-bottom: 0;
+}
+
+/* ---- Page ---- */
+
+/* The title starts lower on wide screens, where nothing sits above it. */
+@media (min-width: 64rem) {
+  html.vh-docs .vh-docs-article {
+    padding-top: 1.75rem;
+  }
+}
+
+/* ---- Prose: links, headings and anchors, inline code, code frames, callouts, steps. ---- */
+
+.docs-content a:not(.cl-anchor, [class*="not-prose"] a) {
+  text-decoration-color: color-mix(in oklab, var(--gl-cyan) 55%, transparent);
+  text-decoration-thickness: 1px;
+  transition: color 150ms ease, text-decoration-color 150ms ease, text-shadow 150ms ease;
+}
+
+@media (hover: hover) {
+  .docs-content a:not(.cl-anchor):hover {
+    color: var(--gl-cyan-text);
+    text-decoration-color: currentcolor;
+    text-shadow: var(--gl-glow-text);
+  }
+}
+
+/* A section opens with space, not a rule. */
+.docs-content :is(h2:not(.cl-heading > h2), .cl-heading:has(> h2)):not(.not-prose *) {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.docs-content .cl-anchor {
+  transition: color 150ms ease, text-shadow 150ms ease;
+}
+
+.docs-content .cl-heading:hover .cl-anchor,
+.docs-content .cl-anchor:focus-visible {
+  color: var(--gl-cyan-text);
+  text-shadow: var(--gl-glow-text);
+}
+
+.docs-content :where(p, li, td) > code {
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--gl-cyan) 22%, var(--ui-border));
+}
+
+/* Code frames: a cyan hairline ring, a lit top edge, and a soft spill under the frame in dark mode. comark-tabs draws
+   the ring of a tab strip from --comark-border and --comark-radius, so the strip and its code share one ring. */
+.docs-content :is(.ck, .ct) {
+  --comark-border: color-mix(in oklab, var(--gl-cyan) 20%, var(--ui-border));
+  --comark-radius: calc(var(--ui-radius) * 2);
+}
+
+.docs-content .ck {
+  position: relative;
+  box-shadow: inset 0 0 0 1px var(--comark-border), 0 18px 40px -28px color-mix(in oklab, var(--gl-cyan) 45%, transparent);
+}
+
+.docs-content .ct .ck {
+  box-shadow: inset 0 0 0 1px var(--comark-border);
+}
+
+.docs-content .ck::before {
+  position: absolute;
+  inset-inline: 1px;
+  top: 0;
+  z-index: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gl-cyan) 25%, var(--gl-mint) 75%, transparent);
+  opacity: 0.55;
+  content: "";
+  pointer-events: none;
+}
+
+.docs-content .ct .ck::before {
+  content: none;
+}
+
+.docs-content .ck-title {
+  color: var(--gl-mint-text);
+}
+
+/* A frame that names its code (a file name, or the language) draws a rule under the name, so the name sits apart from
+   the code. Code tabs carry their names in the tab strip instead. */
+.docs-content .ck:not([data-code-header] .ck):has(> .ck-bar > .ck-title) > .ck-bar {
+  border-bottom: 1px solid var(--_comark-border);
+}
+
+.docs-content div.ck:not([data-code-header] .ck):has(> .ck-bar > .ck-title) > pre {
+  padding-top: calc(var(--_ck-bar) + 0.625rem);
+}
+
+/* A shell block has no name, so comark-ui's terminal header would be an empty row with a rule. Its buttons sit over the
+   code instead, centred on the first line: the bar is as tall as the code's top padding, one line (1.3rem), and the same
+   padding again. */
+.docs-content .ck:not([data-code-header] .ck)[data-code-frame="terminal"]:not(:has(> .ck-bar > .ck-title)) > .ck-bar {
+  height: calc(2 * 0.75rem + 1.3rem);
+  padding-block: 0;
+  border-bottom: 0;
+}
+
+.docs-content div.ck:not([data-code-header] .ck)[data-code-frame="terminal"]:not(:has(> .ck-bar > .ck-title)) > pre {
+  padding-top: 0.75rem;
+}
+
+.docs-content .ct {
+  box-shadow: 0 18px 40px -28px color-mix(in oklab, var(--gl-cyan) 45%, transparent);
+}
+
+/* comark-ui callouts: the note and tip take the cyan and mint tubes. A faint wash and border of the callout's color set
+   it apart, with room around the text. */
+.docs-content .cgc {
+  --cgc-note: var(--gl-cyan-text);
+  --cgc-tip: var(--gl-mint-text);
+  gap: 0.25rem 0.75rem;
+  margin-block: 1.75rem;
+  padding: 1rem 1.25rem;
+  border-color: color-mix(in oklab, var(--cgc-color, var(--gl-cyan)) 28%, var(--ui-border));
+  background: color-mix(in oklab, var(--cgc-color, var(--gl-cyan)) 4%, var(--ui-bg));
+  box-shadow: 0 0 28px -14px color-mix(in oklab, var(--cgc-color, var(--gl-cyan)) var(--gl-spill), transparent);
+  line-height: 1.6;
+}
+.docs-content .cgc-body > :first-child { margin-top: 0; }
+.docs-content .cgc-body > :last-child { margin-bottom: 0; }
+
+/* Steps: more air between steps and under each step's heading. */
+.docs-content .cs-step {
+  padding-bottom: 2.75rem;
+}
+
+.docs-content .cs-step:last-child {
+  padding-bottom: 0;
+}
+
+.docs-content .cs-step > :is(h2, h3, h4, .cl-heading):first-child {
+  margin-bottom: 0.875rem !important;
+}
+
+/* Each step number is a small lit sign, like the one on the home page: a near-black plate with the number as a cyan
+   tube. It stays dark in light mode too, since a glow only reads on a dark plate. */
+.docs-content .cs-step::before {
+  border-color: rgb(34 232 255 / 55%);
+  background: #070b12;
+  color: #b9f8ff;
+  text-shadow: 0 0 2px rgb(236 254 255 / 80%), 0 0 7px rgb(34 232 255 / 90%), 0 0 16px rgb(34 232 255 / 55%);
+  box-shadow: inset 0 0 8px rgb(34 232 255 / 18%), 0 0 0 1px rgb(34 232 255 / 18%), 0 0 10px rgb(34 232 255 / 45%), 0 0 26px -4px rgb(34 232 255 / 45%);
+}
+
+/* The rail between two steps is a dim track with a lit tube in it. While the page scrolls, the tube draws down each step
+   as the step passes a reading line at 70% of the viewport, like a blade extending. The steps near the top have passed
+   that line before any scroll, so on load every tube also draws from nothing on `scale`, which multiplies with the
+   scroll's `transform`. Without scroll-driven animations only the load draw runs; with reduced motion the tube is simply
+   lit. It moves with transforms only. */
+.docs-content .cs-step:not(:last-child) {
+  view-timeline: --gl-step block;
+  view-timeline-inset: 0% 30%;
+  background: linear-gradient(var(--ui-border), var(--ui-border)) no-repeat calc(0.875rem - 0.5px) 2rem / 1px calc(100% - 2.25rem);
+}
+
+/* The tube between the signs: 2px of the home page's cyan to mint, lit in both modes. */
+.docs-content .cs-step::after {
+  inset-inline-start: calc(0.875rem - 1px);
+  width: 2px;
+  border-radius: 1px;
+  background: linear-gradient(#22e8ff, #2ef5a3);
+  box-shadow: 0 0 3px rgb(34 232 255 / 90%), 0 0 10px rgb(34 232 255 / 55%), 0 0 22px rgb(46 245 163 / 30%);
+  transform-origin: top;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .docs-content .cs-step::after {
+    animation: gl-saber-load 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+  }
+
+  @supports (animation-timeline: view()) {
+    .docs-content .cs-step::after {
+      animation: gl-saber linear both, gl-saber-load 0.9s cubic-bezier(0.22, 1, 0.36, 1) 0.2s both;
+      animation-timeline: --gl-step, auto;
+      animation-range: entry-crossing 0% entry-crossing 100%, normal;
+    }
+  }
+}
+
+@keyframes gl-saber {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@keyframes gl-saber-load {
+  from { scale: 1 0; }
+  to { scale: 1 1; }
+}
+
+/* Diagrams: nodes framed like the code, edges in the cyan tube, and a faint glow on each node in dark mode. */
+.docs-content .pele-diagram {
+  --pele-border: color-mix(in oklab, var(--gl-cyan) 45%, var(--ui-border));
+  --pele-line: color-mix(in oklab, var(--gl-cyan) 65%, var(--ui-text-muted));
+  --pele-accent: var(--gl-cyan);
+}
+
+.docs-content .pele-nodes rect {
+  filter: var(--gl-glow-node);
+}
+
+.docs-content blockquote {
+  border-left-color: var(--gl-mint);
+}
+
+/* The page title carries a faint glow in dark mode, the way a sign lights the wall behind it. */
+html.vh-docs [data-slot="title"]:is(h1),
+.glosslint-hero h1 {
+  text-shadow: var(--gl-glow-text);
+}
+
+/* ---- Buttons: a solid primary is a lit tube; a framed button lights its frame on hover. ---- */
+
+html.vh-docs :is(a, button)[data-slot="base"][class*="bg-primary"] {
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--gl-cyan) 60%, transparent), 0 0 18px -4px color-mix(in oklab, var(--gl-cyan) 55%, transparent);
+}
+
+@media (hover: hover) {
+  html.vh-docs :is(a, button)[data-slot="base"][class*="ring-accented"]:hover,
+  html.vh-docs .vh-page-action:hover {
+    box-shadow: var(--gl-glow-ring);
+  }
+}
+
+/* ---- Motion: the logo ignites once on load, and the header rule carries a slow travelling light. ---- */
+
+@media (prefers-reduced-motion: no-preference) {
+  html.vh-docs .vh-docs-mark {
+    animation: gl-ignite 1.4s steps(1, end) 0.15s both;
+  }
+
+  html.vh-docs .vh-docs-header::after {
+    animation: gl-sweep 16s linear infinite;
+  }
+
+  html.vh-docs .vh-docs-sidebar-link.is-active::before {
+    animation: gl-hum 5s ease-in-out infinite alternate;
+  }
+}
+
+/* A tube catching: one dark gap, a shorter dip, then steady. Two flashes in 1.4 seconds. Opacity only. */
+@keyframes gl-ignite {
+  0% { opacity: 0.25; }
+  8% { opacity: 1; }
+  14% { opacity: 0.3; }
+  24% { opacity: 1; }
+  46% { opacity: 0.6; }
+  52%, 100% { opacity: 1; }
+}
+
+@keyframes gl-sweep {
+  to { background-position: -200% 0; }
+}
+
+@keyframes gl-hum {
+  from { opacity: 1; }
+  to { opacity: 0.55; }
+}
+
+/* `docs.start.links` exist for the three header links. ViteHub Docs also lists them at the top of the sidebar, above a
+   tree that already opens with the same three sections, so that copy is hidden. The back link of a sub-section stays. */
+.vh-docs-sidebar-nav > .vh-docs-sidebar-site-areas[aria-label="Site areas"] {
+  display: none;
+}
