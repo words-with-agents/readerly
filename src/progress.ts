@@ -43,6 +43,7 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
   let from: { done: number; at: number } | undefined;
   let printed = 0;
   let shown = false;
+  let stopped = false;
   const line = () => {
     const limit = Math.max(0, (stderr.columns ?? 80) - 1);
     if (!latest) return !tty || label.length <= limit ? label : shortLabel.slice(0, limit);
@@ -83,12 +84,17 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
   timer.unref?.();
   return {
     update: (progress) => {
+      if (stopped) return;
+      // Switching between counting items and bytes starts the time-left estimate over.
+      if (latest && Boolean(latest.totalBytes) !== Boolean(progress.totalBytes)) from = undefined;
       from ??= { done: amount(progress)[0], at: clock() };
       latest = progress;
       if (clock() - started < 2000) return;
       if (tty ? clock() - printed >= 100 : clock() - printed >= 5000) show();
     },
     stop: () => {
+      if (stopped) return;
+      stopped = true;
       clearTimeout(timer);
       if (shown && tty) stderr.write("\r\u001b[2K");
     },

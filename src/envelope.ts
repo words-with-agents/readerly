@@ -62,5 +62,13 @@ export function actionRequired(
 /** Turns anything thrown into a failure: a `FailureError` keeps its own, the rest are `runtime`. */
 export function toFailure(error: unknown): Failure {
   if (error instanceof FailureError) return error.failure;
-  return failure("runtime", error instanceof Error ? error.message : String(error));
+  return failure("runtime", error instanceof Error ? error.message : describe(error));
+}
+
+function describe(value: unknown): string {
+  try {
+    return String(value);
+  } catch {
+    return "Unknown error.";
+  }
 }

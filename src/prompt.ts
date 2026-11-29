@@ -123,6 +123,8 @@ function isOpenStream(stdin: unknown): stdin is OpenStream {
   );
 }
 
+const unread = new WeakMap<object, string[]>();
+
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
 function session(spec: PromptSpec): Session {
   const stdin = spec.io?.stdin ?? processIo().stdin;
@@ -138,7 +140,9 @@ function session(spec: PromptSpec): Session {
     };
   }
   const rl = createInterface({ input: stdin, terminal: false });
-  const lines: string[] = [];
+  // Lines one prompt read past its answer belong to the next prompt on the same stdin.
+  const lines: string[] = unread.get(stdin) ?? [];
+  unread.delete(stdin);
   let ended = false;
   let waiting: ((line: string | undefined) => void) | undefined;
   rl.on("line", (line) => {
@@ -153,6 +157,8 @@ function session(spec: PromptSpec): Session {
     waiting = undefined;
   };
   rl.on("close", finish);
+  // A stream error ends the answers; unhandled, readline would rethrow it outside the caller.
+  rl.on("error", () => rl.close());
   // A destroyed stream emits `close` without `end`, and readline then never closes.
   const onClose = (): void => rl.close();
   stdin.on("close", onClose);
@@ -167,6 +173,7 @@ function session(spec: PromptSpec): Session {
     close: () => {
       stdin.removeListener("close", onClose);
       rl.close();
+      if (lines.length > 0) unread.set(stdin, lines);
     },
   };
 }
@@ -234,7 +241,8 @@ function asBoolean(spec: ConfirmSpec, found: NonNullable<Given<unknown>>): boole
   if (typeof value === "boolean") return value;
   if (typeof value === "string" && yes.test(value)) return true;
   if (typeof value === "string" && no.test(value)) return false;
-  throw usage(`${source(spec, found.from)} must be yes or no, not ${String(value)}.`);
+  const shown = typeof value === "string" || typeof value === "number" ? ` not ${value}` : "";
+  throw usage(`${source(spec, found.from)} must be yes or no${shown ? "," + shown : ""}.`);
 }
 
 /** Resolves a yes or no: flag, `--input`, env, `--yes`, a prompt when allowed, the default, else action_required. */

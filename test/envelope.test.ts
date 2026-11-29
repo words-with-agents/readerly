@@ -59,6 +59,12 @@ describe("actionRequired", () => {
 });
 
 describe("toFailure", () => {
+  it("still gives a failure for a value that can't become a string", () => {
+    const f = toFailure(Object.create(null));
+    expect(f.kind).toBe("runtime");
+    expect(f.error.message).toBe("Unknown error.");
+  });
+
   it("keeps a FailureError's failure", () => {
     const original = failure("config", "No config found.", { fix: "Run acme init." });
     expect(toFailure(new FailureError(original))).toBe(original);

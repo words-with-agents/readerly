@@ -505,6 +505,57 @@ describe("prompt input edge cases", () => {
     ).toBe("a");
   });
 
+  it("treats a stdin error during the prompt as no answer", async () => {
+    const stdin = typed("");
+    const io = {
+      env: {},
+      stdin,
+      stderr: {
+        isTTY: true,
+        write: () => (setImmediate(() => stdin.destroy(new Error("stdin read failed"))), true),
+      },
+    };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("keeps lines read past one answer for the next prompt", async () => {
+    const stdin = typed("");
+    let first = true;
+    const io = {
+      env: {},
+      stdin,
+      stderr: {
+        isTTY: true,
+        write: () => {
+          if (first) setImmediate(() => stdin.write("personal\nteam\n"));
+          first = false;
+          return true;
+        },
+      },
+    };
+    expect(await ask({ name: "account", message: "Account", profile: terminal, io })).toBe(
+      "personal",
+    );
+    expect(await ask({ name: "team", message: "Team", profile: terminal, io })).toBe("team");
+  });
+
+  it("fails with usage on an --input value that can't become a string", async () => {
+    const value = { toString: null, valueOf: null };
+    const error = await rejection(
+      confirm({
+        name: "fix",
+        message: "Apply?",
+        profile: terminal,
+        input: { fix: value },
+        io: quiet,
+      }),
+    );
+    expect(error.failure.kind).toBe("usage");
+    expect(error.failure.exitCode).toBe(2);
+  });
+
   it("never confirms a requireExact prompt by a default of true", async () => {
     const spec = {
       name: "drop",

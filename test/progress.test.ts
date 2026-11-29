@@ -127,6 +127,30 @@ describe("createProgress", () => {
     progress.stop();
   });
 
+  it("ignores updates after stop and stops once", () => {
+    const { written, progress, at } = setup(true);
+    progress.update({ done: 1, total: 10 });
+    at(2500);
+    progress.update({ done: 2, total: 10 });
+    progress.stop();
+    const count = written.length;
+    at(2700);
+    progress.update({ done: 3, total: 10 });
+    progress.stop();
+    expect(written).toHaveLength(count);
+  });
+
+  it("starts the time left over when updates switch from items to bytes", () => {
+    const { written, progress, at } = setup(true);
+    progress.update({ done: 3, total: 10 });
+    at(2500);
+    progress.update({ done: 4, total: 10, doneBytes: 4000, totalBytes: 10000 });
+    expect(written.at(-1)).not.toContain("left");
+    at(3500);
+    progress.update({ done: 4, total: 10, doneBytes: 5000, totalBytes: 10000 });
+    expect(written.at(-1)).toContain("  50%  ~5s left");
+  });
+
   it("keeps the bar full when done passes total", () => {
     const { written, progress, at } = setup(true);
     progress.update({ done: 0, total: 10 });
