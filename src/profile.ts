@@ -69,7 +69,9 @@ function pickBudget(
     const given =
       flags.maxChars === ""
         ? "--max-chars needs a value"
-        : `--max-chars ${flags.maxChars} is not a positive integer`;
+        : /^[1-9]\d*$/.test(flags.maxChars)
+          ? `--max-chars ${flags.maxChars} is over ${Number.MAX_SAFE_INTEGER}`
+          : `--max-chars ${flags.maxChars} is not a positive integer`;
     throw usage(`${given}.`, "Pass --max-chars with a positive integer, such as --max-chars 8000.");
   }
   if (flags.full) return { budget: Infinity, why: "--full" };

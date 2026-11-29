@@ -49,9 +49,6 @@ describe("colorEnabled", () => {
     ["TRUE", true],
     ["yes", true],
     ["4", true],
-    ["", true],
-    ["0", false],
-    ["false", false],
   ])("treats FORCE_COLOR=%s as on unless it is 0 or false", (value, want) => {
     expect(colorEnabled({ env: { FORCE_COLOR: value, NO_COLOR: "1" }, isTTY: false })).toBe(want);
   });

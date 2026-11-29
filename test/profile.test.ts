@@ -173,11 +173,8 @@ describe("usage failures", () => {
     [["--max-chars=-5"], "--max-chars -5 is not a positive integer."],
     [["--max-chars", "1.5"], "--max-chars 1.5 is not a positive integer."],
     [["--max-chars", "lots"], "--max-chars lots is not a positive integer."],
-    [["--max-chars", "9".repeat(400)], `--max-chars ${"9".repeat(400)} is not a positive integer.`],
-    [
-      ["--max-chars", "9007199254740993"],
-      "--max-chars 9007199254740993 is not a positive integer.",
-    ],
+    [["--max-chars", "9".repeat(400)], `--max-chars ${"9".repeat(400)} is over 9007199254740991.`],
+    [["--max-chars", "9007199254740992"], "--max-chars 9007199254740992 is over 9007199254740991."],
     [["--max-chars"], "--max-chars needs a value."],
     [["--full", "--max-chars", "0"], "--max-chars 0 is not a positive integer."],
   ])("%j", (argv, message) => {
