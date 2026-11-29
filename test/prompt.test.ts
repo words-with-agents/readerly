@@ -239,13 +239,13 @@ describe("the prompt", () => {
       flush: () => events.push("flush"),
       io,
     });
-    expect(events).toEqual(["flush", "stderr:Account: "]);
+    expect(events).toEqual(["flush", "stderr:? Account: "]);
   });
 
   it("reads the answer from a TTY stdin and writes the question on stderr", async () => {
     const io = tty(["  team  "]);
     expect(await ask({ name: "account", message: "Account", profile: terminal, io })).toBe("team");
-    expect(io.events).toEqual(["stderr:Account: "]);
+    expect(io.events).toEqual(["stderr:? Account: "]);
   });
 
   it("rejects with action_required when stdin ends without an answer", async () => {
@@ -322,7 +322,7 @@ describe("confirm", () => {
     expect(io.events).toEqual([]);
   });
 
-  it("prompts over the default, with the reason", async () => {
+  it("prompts over the default, leaving the reason for the next line", async () => {
     const io = tty(["y"]);
     expect(
       await confirm({
@@ -333,7 +333,7 @@ describe("confirm", () => {
         io,
       }),
     ).toBe(true);
-    expect(io.events).toEqual(["stderr:Apply 2 fixes? This applies 2 safe fixes. [y/N] "]);
+    expect(io.events).toEqual(["stderr:? Apply 2 fixes? (y/N) "]);
   });
 
   it("falls back to the default when stdin ends before an answer", async () => {
@@ -418,7 +418,7 @@ describe("confirm with requireExact", () => {
   it("confirms only when the prompt answer is the exact name", async () => {
     const io = tty(["prod-db"]);
     expect(await confirm({ ...base, profile: profile(["--yes"]), io })).toBe(true);
-    expect(io.events).toEqual(["stderr:Delete the database? Type prod-db to confirm: "]);
+    expect(io.events).toEqual(["stderr:? Delete the database? Type prod-db to confirm: "]);
     expect(await confirm({ ...base, profile: terminal, io: tty(["yes"]) })).toBe(false);
   });
 

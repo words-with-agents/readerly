@@ -1,0 +1,52 @@
+{
+  "schema": "acme.check/v1",
+  "status": "failed",
+  "summary": {
+    "error": 2,
+    "warn": 1,
+    "info": 0
+  },
+  "diagnostics": [
+    {
+      "severity": "error",
+      "code": "ACME001",
+      "message": "Route handler reads process.env at module scope",
+      "why": "The value is fixed at build time",
+      "fix": "Read it inside the handler",
+      "file": "src/app.ts",
+      "line": 14,
+      "column": 3
+    },
+    {
+      "severity": "error",
+      "code": "ACME004",
+      "message": "Top-level await in a server entry",
+      "fix": "Move the call into the plugin setup",
+      "file": "src/db.ts",
+      "line": 3,
+      "column": 1
+    },
+    {
+      "severity": "warn",
+      "code": "ACME010",
+      "message": "Alias shadows a workspace package",
+      "file": "vite.config.ts",
+      "line": 8,
+      "column": 5
+    }
+  ],
+  "result": {
+    "files": 212,
+    "durationMs": 840
+  },
+  "next": [
+    {
+      "command": "acme check --fix",
+      "reason": "applies 2 safe fixes"
+    },
+    {
+      "command": "acme explain <code>",
+      "reason": "explains one code"
+    }
+  ]
+}

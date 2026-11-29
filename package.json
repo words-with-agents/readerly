@@ -59,6 +59,10 @@
       "types": "./dist/nostics.d.mts",
       "default": "./dist/nostics.mjs"
     },
+    "./out": {
+      "types": "./dist/out.d.mts",
+      "default": "./dist/out.mjs"
+    },
     "./package.json": "./package.json"
   },
   "scripts": {

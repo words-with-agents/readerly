@@ -1,0 +1,10 @@
+✖ 2 errors, 1 warning in 212 files (0.8s)
+
+error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
+├▶ why: The value is fixed at build time
+╰▶ fix: Read it inside the handler
+error ACME004  src/db.ts:3:1  Top-level await in a server entry
+╰▶ fix: Move the call into the plugin setup
+warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
+
+next: acme explain <code>   (explains one code)

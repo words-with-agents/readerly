@@ -12,6 +12,7 @@ const subpaths = [
   "envelope",
   "tree",
   "nostics",
+  "out",
 ] as const;
 
 const config: UserConfig = defineConfig({

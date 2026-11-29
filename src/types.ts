@@ -171,3 +171,62 @@ export interface Progress {
   update(progress: ProgressUpdate): void;
   stop(): void;
 }
+// ── Layer 3 contract, appended to src/types.ts ─────────────────────────
+
+/** One thing the command said, in call order. */
+export type Entry =
+  | { type: "diagnostic"; diagnostic: DiagnosticRecord }
+  | { type: "log"; message: string }
+  | { type: "next"; command: string; reason?: string };
+
+/** Errors, warnings and infos among the diagnostics. */
+export interface Counts {
+  error: number;
+  warn: number;
+  info: number;
+}
+
+/** Everything a renderer needs to write the answer; renderers never write themselves. */
+export interface RunState<Result extends object = object> {
+  tool: string;
+  command?: string;
+  /** The tool's version, for jsonl's `version` record. */
+  version?: string;
+  /** `acme.check/v1` unless the tool sets one. */
+  schema: string;
+  /** The invocation without reader flags, such as `acme check`, for footers and `rerun`. */
+  rerun: string;
+  /** In call order. In a `tail` part, only the entries added since the `head`. */
+  entries: readonly Entry[];
+  /** Counts over every diagnostic so far, in any part. */
+  counts: Counts;
+  result: Partial<Result>;
+  status: Status;
+  /** Words after the counts, such as `in 212 files (0.8s)`. */
+  summary?: string;
+  /** Set by `out.fail` and by a bad reader flag. */
+  failure?: Failure;
+  /** Text the tool rendered itself with `out.write`. */
+  answer?: string;
+  /** `whole` at `end()`. Before a prompt the core renders `head`, and at `end()` the `tail`. */
+  part: "whole" | "head" | "tail";
+}
+
+export interface RenderContext {
+  profile: Profile;
+  style: Style;
+  /** Rows the text renderer shows before a `hidden` line; Infinity in CI, pipes and with `--full`. */
+  maxRows: number;
+}
+
+/** What to write; the core writes stdout first, then stderr. */
+export interface Chunk {
+  stdout?: string;
+  stderr?: string;
+}
+
+export interface Renderer<Result extends object = object> {
+  /** Called as each entry arrives: jsonl's records, text's logs. */
+  entry?(entry: Entry, run: RunState<Result>, ctx: RenderContext): Chunk | undefined;
+  render(run: RunState<Result>, ctx: RenderContext): Chunk;
+}

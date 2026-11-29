@@ -43,7 +43,7 @@ export interface ConfirmSpec extends PromptSpec {
   default?: boolean;
   /** Only this exact typed name confirms, and `--yes` is not enough. */
   requireExact?: string;
-  /** What confirming does, such as `applies 2 safe fixes`; shown in the prompt. */
+  /** What confirming does, such as `applies 2 safe fixes`: the reason on the `next` line `createOut` adds when the default answers. */
   reason?: string;
 }
 
@@ -205,7 +205,7 @@ export async function ask(spec: AskSpec): Promise<string> {
       choices ? choices.join("/") : undefined,
       spec.default === undefined ? undefined : `default ${spec.default}`,
     ].filter(Boolean);
-    const text = `${spec.message}${hint.length ? ` (${hint.join(", ")})` : ""}: `;
+    const text = `? ${spec.message}${hint.length ? ` (${hint.join(", ")})` : ""}: `;
     const prompt = session(spec);
     try {
       for (;;) {
@@ -252,17 +252,17 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   const exact = spec.requireExact;
   if (exact === undefined && spec.profile.yes) return true;
   if (canPrompt(spec.profile)) {
-    const reason = spec.reason ? ` This ${spec.reason}.` : "";
     const prompt = session(spec);
     try {
       if (exact !== undefined) {
-        const answer = await prompt.question(`${spec.message}${reason} Type ${exact} to confirm: `);
+        const answer = await prompt.question(`? ${spec.message} Type ${exact} to confirm: `);
         // Literal, like a flag, `--input` or env value.
         if (answer !== undefined) return answer === exact;
       } else {
         const hint = spec.default === true ? "Y/n" : "y/N";
+        // The design's `? Apply 2 safe fixes? (y/N) `; `reason` goes on the `next` line, not here.
         for (;;) {
-          const answer = (await prompt.question(`${spec.message}${reason} [${hint}] `))?.trim();
+          const answer = (await prompt.question(`? ${spec.message} (${hint}) `))?.trim();
           if (answer === undefined) break;
           if (answer === "") return spec.default ?? false;
           if (yes.test(answer)) return true;
