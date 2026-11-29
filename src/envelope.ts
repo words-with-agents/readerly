@@ -46,7 +46,7 @@ export const exitCodes: { readonly ok: 0; readonly failed: 1; readonly usage: 2 
 export function actionRequired(
   message: string,
   missing: Missing[],
-  extra: Omit<FailureExtra, "missing"> = {},
+  extra: Omit<FailureExtra, "missing" | "status" | "exitCode"> = {},
 ): FailureError {
   return new FailureError(failure("action_required", message, { ...extra, missing }));
 }

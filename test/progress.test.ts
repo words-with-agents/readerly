@@ -118,4 +118,21 @@ describe("createProgress", () => {
     progress.stop();
     expect(written.at(-1)).toBe("\r\u001b[2K");
   });
+  it("prints once at 2 s off a terminal when an update and the timer both come due", () => {
+    const { written, progress, at } = setup(false);
+    at(2000);
+    progress.update({ done: 1, total: 10 });
+    vi.advanceTimersByTime(2000);
+    expect(written.filter((line) => line.startsWith(label))).toHaveLength(1);
+    progress.stop();
+  });
+
+  it("keeps the bar full when done passes total", () => {
+    const { written, progress, at } = setup(true);
+    progress.update({ done: 0, total: 10 });
+    at(2500);
+    expect(() => progress.update({ done: 12, total: 10 })).not.toThrow();
+    expect(written.at(-1)).toContain("100%");
+    progress.stop();
+  });
 });

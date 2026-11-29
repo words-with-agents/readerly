@@ -1,3 +1,6 @@
+/** The budget, in characters, of a report for an agent when the caller sets none. */
+export const DEFAULT_REPORT_BUDGET = 8000;
+
 /** One group of a budgeted report, such as every finding of one code, measured in characters. */
 export interface BudgetGroup {
   /** Severity tier; lower tiers are planned first. */

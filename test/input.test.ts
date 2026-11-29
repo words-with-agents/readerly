@@ -58,9 +58,9 @@ describe("readInput", () => {
     expect(await readInput("@-", { stdin })).toEqual({ account: "team" });
   });
 
-  it("fails on bad inline JSON naming the source and --input", async () => {
+  it("fails on bad inline JSON naming --input", async () => {
     const error = await usageFailure(readInput("{account:", { stdin: untouchable }));
-    expect(error.message).toMatch(/^--input \{account: is not valid JSON/);
+    expect(error.message).toMatch(/^--input is not valid JSON/);
   });
 
   it("fails on a missing file naming the path and --input", async () => {
@@ -81,9 +81,15 @@ describe("readInput", () => {
     expect(error.message).toMatch(/^--input @- \(stdin\) is not valid JSON/);
   });
 
+  it("does not echo the input in a JSON error", async () => {
+    const error = await usageFailure(readInput('{"token": secret123}', { stdin: untouchable }));
+    expect(error.message).not.toContain("secret123");
+    expect(error.message).toMatch(/^--input is not valid JSON( at position \d+)?\.$/);
+  });
+
   it("fails when the JSON is not an object", async () => {
     const error = await usageFailure(readInput('["team"]'));
-    expect(error.message).toBe('--input ["team"] must be a JSON object.');
+    expect(error.message).toBe("--input must be a JSON object.");
   });
 
   it("fails on an empty --input", async () => {

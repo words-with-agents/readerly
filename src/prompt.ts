@@ -77,7 +77,8 @@ type Given<T> = { value: T; from: "flag" | "input" | "env" } | undefined;
 
 function given(spec: PromptSpec, value: unknown): Given<unknown> {
   if (value !== undefined) return { value, from: "flag" };
-  const fromInput = spec.input?.[spec.name];
+  const fromInput =
+    spec.input && Object.hasOwn(spec.input, spec.name) ? spec.input[spec.name] : undefined;
   if (fromInput !== undefined && fromInput !== null) return { value: fromInput, from: "input" };
   if (spec.env !== undefined) {
     const fromEnv = envOf(spec)[spec.env];
@@ -101,28 +102,53 @@ function missing(spec: PromptSpec, choices?: readonly string[]): FailureError {
   });
 }
 
-/** One line from the person on `io.stdin`, with the question on `io.stderr`; undefined when stdin ends first. */
-function question(spec: PromptSpec, text: string): Promise<string | undefined> {
-  spec.flush?.();
-  const rl = createInterface({
-    input: (spec.io?.stdin ?? processIo().stdin) as NodeJS.ReadableStream,
-    output: (spec.io?.stderr ?? processIo().stderr) as NodeJS.WritableStream,
-    terminal: false,
+interface Session {
+  /** Writes the question on stderr and resolves with the next line, or undefined once stdin ends. */
+  question(text: string): Promise<string | undefined>;
+  close(): void;
+}
+
+/** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
+function session(spec: PromptSpec): Session {
+  const stdin = (spec.io?.stdin ?? processIo().stdin) as Partial<NodeJS.ReadableStream> & {
+    readableEnded?: boolean;
+  };
+  const stderr = spec.io?.stderr ?? processIo().stderr;
+  if (typeof stdin.on !== "function" || stdin.readableEnded) {
+    return {
+      question: (text) => {
+        spec.flush?.();
+        stderr.write(text);
+        return Promise.resolve(undefined);
+      },
+      close: () => {},
+    };
+  }
+  const rl = createInterface({ input: stdin as NodeJS.ReadableStream, terminal: false });
+  const lines: string[] = [];
+  let ended = false;
+  let waiting: ((line: string | undefined) => void) | undefined;
+  rl.on("line", (line) => {
+    if (!waiting) return void lines.push(line);
+    const resolve = waiting;
+    waiting = undefined;
+    resolve(line);
   });
-  return new Promise((resolve) => {
-    let settled = false;
-    rl.on("close", () => {
-      if (!settled) {
-        settled = true;
-        resolve(undefined);
-      }
-    });
-    rl.question(text, (answer) => {
-      settled = true;
-      rl.close();
-      resolve(answer.trim());
-    });
+  rl.on("close", () => {
+    ended = true;
+    waiting?.(undefined);
+    waiting = undefined;
   });
+  return {
+    question: (text) => {
+      spec.flush?.();
+      stderr.write(text);
+      if (lines.length > 0) return Promise.resolve(lines.shift());
+      if (ended) return Promise.resolve(undefined);
+      return new Promise((resolve) => (waiting = resolve));
+    },
+    close: () => rl.close(),
+  };
 }
 
 function asText(spec: AskSpec, found: NonNullable<Given<unknown>>): string {
@@ -153,11 +179,16 @@ export async function ask(spec: AskSpec): Promise<string> {
       spec.default === undefined ? undefined : `default ${spec.default}`,
     ].filter(Boolean);
     const text = `${spec.message}${hint.length ? ` (${hint.join(", ")})` : ""}: `;
-    for (;;) {
-      const answer = await question(spec, text);
-      if (answer === undefined) break;
-      if (answer === "" && spec.default !== undefined) return spec.default;
-      if (answer !== "" && (!choices || choices.includes(answer))) return answer;
+    const prompt = session(spec);
+    try {
+      for (;;) {
+        const answer = (await prompt.question(text))?.trim();
+        if (answer === undefined) break;
+        if (answer === "" && spec.default !== undefined) return spec.default;
+        if (answer !== "" && (!choices || choices.includes(answer))) return answer;
+      }
+    } finally {
+      prompt.close();
     }
   }
   if (spec.default !== undefined) {
@@ -194,23 +225,30 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   if (exact === undefined && spec.profile.yes) return true;
   if (canPrompt(spec.profile)) {
     const reason = spec.reason ? ` This ${spec.reason}.` : "";
-    if (exact !== undefined) {
-      const answer = await question(spec, `${spec.message}${reason} Type ${exact} to confirm: `);
-      if (answer !== undefined) return answer === exact;
-    } else {
-      const hint = spec.default === true ? "Y/n" : "y/N";
-      for (;;) {
-        const answer = await question(spec, `${spec.message}${reason} [${hint}] `);
-        if (answer === undefined) break;
-        if (answer === "") return spec.default ?? false;
-        if (yes.test(answer)) return true;
-        if (no.test(answer)) return false;
+    const prompt = session(spec);
+    try {
+      if (exact !== undefined) {
+        const answer = await prompt.question(`${spec.message}${reason} Type ${exact} to confirm: `);
+        if (answer !== undefined) return answer.trim() === exact;
+      } else {
+        const hint = spec.default === true ? "Y/n" : "y/N";
+        for (;;) {
+          const answer = (await prompt.question(`${spec.message}${reason} [${hint}] `))?.trim();
+          if (answer === undefined) break;
+          if (answer === "") return spec.default ?? false;
+          if (yes.test(answer)) return true;
+          if (no.test(answer)) return false;
+        }
       }
+    } finally {
+      prompt.close();
     }
   }
-  if (spec.default !== undefined) {
+  // Only the typed name confirms a `requireExact` prompt, never a default.
+  const fallback = exact !== undefined && spec.default === true ? undefined : spec.default;
+  if (fallback !== undefined) {
     spec.onDefault?.(spec.flag);
-    return spec.default;
+    return fallback;
   }
   throw missing(spec);
 }
@@ -235,12 +273,13 @@ export async function readInput<T = Record<string, unknown>>(
   if (source === undefined) return undefined;
   if (source === "") throw usage("--input needs a value.", inputFix);
   let text = source;
-  let from = `--input ${source.length > 40 ? `${source.slice(0, 40)}…` : source}`;
+  let from = "--input";
   if (source === "@-") {
     from = "--input @- (stdin)";
     text = await readStdin(io);
   } else if (source.startsWith("@")) {
     const path = source.slice(1);
+    from = `--input ${source}`;
     try {
       text = await readFile(path, "utf8");
     } catch (error) {
@@ -252,8 +291,10 @@ export async function readInput<T = Record<string, unknown>>(
   try {
     value = JSON.parse(text);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw usage(`${from} is not valid JSON: ${reason}`, inputFix);
+    // Node's message quotes the input, which may hold secrets; keep only the position.
+    const position = /position (\d+)/.exec(error instanceof Error ? error.message : "")?.[1];
+    const at = position === undefined ? "" : ` at position ${position}`;
+    throw usage(`${from} is not valid JSON${at}.`, inputFix);
   }
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     throw usage(`${from} must be a JSON object.`, inputFix);

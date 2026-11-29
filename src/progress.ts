@@ -47,7 +47,7 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
     const limit = Math.max(0, (stderr.columns ?? 80) - 1);
     if (!latest) return !tty || label.length <= limit ? label : shortLabel.slice(0, limit);
     const [done, total] = amount(latest);
-    const share = total > 0 ? done / total : 1;
+    const share = total > 0 ? Math.min(1, Math.max(0, done / total)) : 1;
     const percent = `${Math.floor(share * 100)}%`;
     const moved = done - (from?.done ?? done);
     const elapsed = (clock() - (from?.at ?? clock())) / 1000;
@@ -72,13 +72,14 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
     return `${label}  ${"█".repeat(filled)}${"░".repeat(width - filled)}  ${status}`;
   };
   const show = () => {
+    clearTimeout(timer);
     if (!tty && !shown && options.intro !== undefined) stderr.write(`${options.intro}\n`);
     if (tty) stderr.write(`\r\u001b[2K${line()}`);
     else stderr.write(`${line()}\n`);
     printed = clock();
     shown = true;
   };
-  const timer = setTimeout(show, 2000);
+  const timer: ReturnType<typeof setTimeout> = setTimeout(show, 2000);
   timer.unref?.();
   return {
     update: (progress) => {

@@ -421,3 +421,76 @@ describe("confirm with requireExact", () => {
     expect(await confirm({ ...base, profile: terminal, io: tty(["yes"]) })).toBe(false);
   });
 });
+
+describe("prompt input edge cases", () => {
+  const stderr = { isTTY: true, write: () => true };
+  const typed = (text: string, end = false) => {
+    const stdin = Object.assign(new PassThrough(), { isTTY: true });
+    stdin.write(text);
+    if (end) stdin.end();
+    return stdin;
+  };
+
+  it("keeps lines typed ahead across a retry", async () => {
+    const io = { env: {}, stderr, stdin: typed("maybe\ny\n") };
+    expect(await confirm({ name: "fix", message: "Apply?", profile: terminal, io })).toBe(true);
+  });
+
+  it("ends a retry loop when stdin ends after an invalid answer", async () => {
+    const io = { env: {}, stderr, stdin: typed("maybe\n", true) };
+    const value = confirm({
+      name: "fix",
+      message: "Apply?",
+      profile: terminal,
+      io,
+      default: false,
+    });
+    expect(await value).toBe(false);
+  });
+
+  it("does not wait on a stdin that already ended", async () => {
+    const stdin = typed("", true);
+    stdin.resume();
+    await new Promise((resolve) => stdin.once("end", resolve));
+    const io = { env: {}, stderr, stdin };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("treats a stdin without a stream interface as no answer", async () => {
+    const stdin: StdinLike = { isTTY: true, async *[Symbol.asyncIterator]() {} };
+    const io = { env: {}, stderr, stdin };
+    expect(
+      await ask({ name: "account", message: "Account", profile: terminal, io, default: "a" }),
+    ).toBe("a");
+  });
+
+  it("never confirms a requireExact prompt by a default of true", async () => {
+    const spec = {
+      name: "drop",
+      message: "Drop prod?",
+      flag: "--drop",
+      requireExact: "prod",
+      default: true,
+    };
+    for (const run of [
+      confirm({ ...spec, profile: profile(["--no-input"]), io: quiet }),
+      confirm({ ...spec, profile: terminal, io: { env: {}, stderr, stdin: typed("", true) } }),
+    ]) {
+      expect((await rejection(run)).failure.kind).toBe("action_required");
+    }
+  });
+
+  it("reads only own properties of the --input object", async () => {
+    const value = await ask({
+      name: "constructor",
+      message: "Constructor",
+      env: "ACME_CONSTRUCTOR",
+      input: {},
+      profile: profile(["--no-input"]),
+      io: { env: { ACME_CONSTRUCTOR: "from-env" }, stdin: untouchable },
+    });
+    expect(value).toBe("from-env");
+  });
+});

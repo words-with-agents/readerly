@@ -1,5 +1,6 @@
 import { colorDecision } from "./color.ts";
 import { detect } from "./detect.ts";
+import { DEFAULT_REPORT_BUDGET } from "./budget.ts";
 import { FailureError, failure } from "./envelope.ts";
 import { readerFlags } from "./flags.ts";
 import { processIo } from "./io.ts";
@@ -19,7 +20,6 @@ export interface ProfileInput {
 }
 
 const builtinFormats = ["text", "agent", "json", "jsonl"] as const;
-const agentBudget = 8000;
 
 /** The variable that sets a tool's format: `vite-doctor` reads `VITE_DOCTOR_FORMAT`. */
 export function formatEnvName(tool: string): string {
@@ -76,9 +76,9 @@ function pickBudget(
   }
   if (flags.full) return { budget: Infinity, why: "--full" };
   if (flags.maxChars !== undefined) return { budget: Number(flags.maxChars), why: "--max-chars" };
-  if (format === "agent") return { budget: agentBudget, why: "format agent" };
+  if (format === "agent") return { budget: DEFAULT_REPORT_BUDGET, why: "format agent" };
   if (format === "text" && detection.reader === "agent") {
-    return { budget: agentBudget, why: "agent reader on text" };
+    return { budget: DEFAULT_REPORT_BUDGET, why: "agent reader on text" };
   }
   return { budget: Infinity, why: `no budget for ${detection.reader} on ${format}` };
 }
