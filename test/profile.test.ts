@@ -173,6 +173,11 @@ describe("usage failures", () => {
     [["--max-chars=-5"], "--max-chars -5 is not a positive integer."],
     [["--max-chars", "1.5"], "--max-chars 1.5 is not a positive integer."],
     [["--max-chars", "lots"], "--max-chars lots is not a positive integer."],
+    [["--max-chars", "9".repeat(400)], `--max-chars ${"9".repeat(400)} is not a positive integer.`],
+    [
+      ["--max-chars", "9007199254740993"],
+      "--max-chars 9007199254740993 is not a positive integer.",
+    ],
     [["--max-chars"], "--max-chars needs a value."],
     [["--full", "--max-chars", "0"], "--max-chars 0 is not a positive integer."],
   ])("%j", (argv, message) => {
@@ -222,20 +227,19 @@ describe("interactive", () => {
 });
 
 describe("budget", () => {
-  it.each<[string, string[], Detection, number, number | undefined]>([
-    ["agent format", [], claude, 8000, undefined],
-    ["agent format, tool default", [], claude, 3000, 3000],
-    ["agent reader on --format text", ["--format", "text"], claude, 8000, undefined],
-    ["agent reader on --json", ["--json"], claude, Infinity, undefined],
-    ["--full lifts it", ["--full"], claude, Infinity, undefined],
-    ["--full beats --max-chars", ["--max-chars", "10", "--full"], claude, Infinity, undefined],
-    ["--max-chars for an agent", ["--max-chars", "500"], claude, 500, undefined],
-    ["--max-chars at a terminal", ["--max-chars=500"], terminal, 500, undefined],
-    ["--format agent at a terminal", ["--format", "agent"], terminal, 8000, undefined],
-    ["terminal", [], terminal, Infinity, undefined],
-    ["pipe", [], pipe, Infinity, undefined],
-  ])("%s", (_name, argv, d, budget, defaultBudget) => {
-    const p = resolveProfile({ tool: "t", argv, detection: d, env: {}, defaultBudget });
+  it.each<[string, string[], Detection, number]>([
+    ["agent format", [], claude, 8000],
+    ["agent reader on --format text", ["--format", "text"], claude, 8000],
+    ["agent reader on --json", ["--json"], claude, Infinity],
+    ["--full lifts it", ["--full"], claude, Infinity],
+    ["--full beats --max-chars", ["--max-chars", "10", "--full"], claude, Infinity],
+    ["--max-chars for an agent", ["--max-chars", "500"], claude, 500],
+    ["--max-chars at a terminal", ["--max-chars=500"], terminal, 500],
+    ["--format agent at a terminal", ["--format", "agent"], terminal, 8000],
+    ["terminal", [], terminal, Infinity],
+    ["pipe", [], pipe, Infinity],
+  ])("%s", (_name, argv, d, budget) => {
+    const p = resolveProfile({ tool: "t", argv, detection: d, env: {} });
     expect(p.budget).toBe(budget);
   });
 
@@ -303,6 +307,14 @@ describe("annotations", () => {
     ["GitHub Actions json", ["--json"], actions, actionsEnv, undefined],
     ["other CI", [], { ...actions, ci: { name: "gitlab" } }, { CI: "true" }, undefined],
     ["GITHUB_ACTIONS outside CI reader", ["--format", "text"], claude, actionsEnv, undefined],
+    ["detected Actions without GITHUB_ACTIONS in env", [], actions, { CI: "true" }, "github"],
+    [
+      "GITHUB_ACTIONS in env, other CI detected",
+      [],
+      { ...actions, ci: { name: "gitlab" } },
+      actionsEnv,
+      undefined,
+    ],
   ])("%s", (_name, argv, d, env, annotations) => {
     expect(profile(argv, d, env).annotations).toBe(annotations);
   });

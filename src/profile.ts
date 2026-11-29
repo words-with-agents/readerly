@@ -16,11 +16,10 @@ export interface ProfileInput {
   env?: Env;
   /** Formats the tool renders beyond `text`, `agent`, `json` and `jsonl`. */
   formats?: readonly string[];
-  /** The budget for agent readers; 8,000 characters when absent. */
-  defaultBudget?: number;
 }
 
 const builtinFormats = ["text", "agent", "json", "jsonl"] as const;
+const agentBudget = 8000;
 
 /** The variable that sets a tool's format: `vite-doctor` reads `VITE_DOCTOR_FORMAT`. */
 export function formatEnvName(tool: string): string {
@@ -62,9 +61,11 @@ function pickBudget(
   flags: ReaderFlags,
   format: Format,
   detection: Detection,
-  defaultBudget: number,
 ): { budget: number; why: string } {
-  if (flags.maxChars !== undefined && !/^[1-9]\d*$/.test(flags.maxChars)) {
+  if (
+    flags.maxChars !== undefined &&
+    !(/^[1-9]\d*$/.test(flags.maxChars) && Number.isSafeInteger(Number(flags.maxChars)))
+  ) {
     const given =
       flags.maxChars === ""
         ? "--max-chars needs a value"
@@ -73,9 +74,9 @@ function pickBudget(
   }
   if (flags.full) return { budget: Infinity, why: "--full" };
   if (flags.maxChars !== undefined) return { budget: Number(flags.maxChars), why: "--max-chars" };
-  if (format === "agent") return { budget: defaultBudget, why: "format agent" };
+  if (format === "agent") return { budget: agentBudget, why: "format agent" };
   if (format === "text" && detection.reader === "agent") {
-    return { budget: defaultBudget, why: "agent reader on text" };
+    return { budget: agentBudget, why: "agent reader on text" };
   }
   return { budget: Infinity, why: `no budget for ${detection.reader} on ${format}` };
 }
@@ -107,7 +108,7 @@ export function resolveProfile(input: ProfileInput): Profile {
   const valid = [...builtinFormats, ...(input.formats ?? [])];
 
   const format = pickFormat(flags, env, formatEnvName(input.tool), valid, detection);
-  const budget = pickBudget(flags, format.format, detection, input.defaultBudget ?? 8000);
+  const budget = pickBudget(flags, format.format, detection);
   const interactive = pickInteractive(flags, format.format, detection);
   const color =
     format.format === "agent" || format.format === "json" || format.format === "jsonl"
@@ -130,7 +131,11 @@ export function resolveProfile(input: ProfileInput): Profile {
       budget: budget.why,
     },
   };
-  if (detection.reader === "ci" && env.GITHUB_ACTIONS === "true" && format.format === "text") {
+  if (
+    detection.reader === "ci" &&
+    detection.ci?.name === "github-actions" &&
+    format.format === "text"
+  ) {
     profile.annotations = "github";
   }
   return profile;

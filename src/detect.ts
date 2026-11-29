@@ -55,8 +55,10 @@ export function detect(input: DetectInput = {}): Detection {
 
   const declaredRaw = isFalsy(env.AI_AGENT) ? undefined : env.AI_AGENT?.trim();
   if (input.agent === true) {
-    const strong = markerHit(env, "strong");
-    const hit = strong ?? markerHit(env, "weak");
+    const markers = env.AI_AGENT === undefined;
+    const strong = markers ? markerHit(env, "strong") : undefined;
+    const weakAllowed = markers && !ci && !streams.stdout.isTTY;
+    const hit = strong ?? (weakAllowed ? markerHit(env, "weak") : undefined);
     const agent = declaredRaw
       ? declared(env, declaredRaw)
       : hit && agentInfo(env, hit.id, { strength: strong ? "strong" : "weak" });

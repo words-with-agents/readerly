@@ -168,6 +168,22 @@ describe("detection order", () => {
     expect(detect({ env: { CODEX_CI: "1" }, agent: true }).agent?.id).toBe("codex");
   });
 
+  it("the agent override attaches only the markers detection would trust", () => {
+    const over = (env: Env, isTTY = false) => detect({ env, stdout: { isTTY }, agent: true });
+    expect(over({ AI_AGENT: "0", CLAUDECODE: "1" }).agent).toBeUndefined();
+    expect(over({ AI_AGENT: "off", CURSOR_TRACE_ID: "x" }).agent).toBeUndefined();
+    expect(over({ CURSOR_TRACE_ID: "x" }, true).agent).toBeUndefined();
+    expect(over({ CI: "true", CURSOR_TRACE_ID: "x" }).agent).toBeUndefined();
+    expect(over({ CURSOR_TRACE_ID: "x" }).agent).toMatchObject({ id: "cursor", strength: "weak" });
+    expect(over({ CLAUDECODE: "1", CI: "true" }, true).agent).toMatchObject({
+      id: "claude-code",
+      strength: "strong",
+    });
+    for (const d of [over({ AI_AGENT: "0" }), over({ CURSOR_TRACE_ID: "x" }, true)]) {
+      expect(d).toMatchObject({ reader: "agent", reason: "override" });
+    }
+  });
+
   it("a pipe and a terminal with no markers", () => {
     expect(run({})).toMatchObject({ reader: "pipe", reason: "stdout not a TTY" });
     expect(run({}, true)).toMatchObject({ reader: "terminal", reason: "stdout.isTTY" });

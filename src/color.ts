@@ -7,15 +7,13 @@ export interface ColorInput {
   isTTY: boolean;
 }
 
-/** The values Node's `getColorDepth` reads as color; any other set value turns color off. */
-const forceOn = new Set(["", "1", "2", "3", "true"]);
-
 /** The color decision and the signal that made it. */
 export function colorDecision(input: ColorInput): { enabled: boolean; why: string } {
   const { flag, env, isTTY } = input;
   if (flag !== undefined) return { enabled: flag, why: flag ? "--color" : "--no-color" };
   const force = env.FORCE_COLOR;
-  if (force !== undefined) return { enabled: forceOn.has(force), why: `FORCE_COLOR=${force}` };
+  if (force !== undefined)
+    return { enabled: force !== "0" && force !== "false", why: `FORCE_COLOR=${force}` };
   if (env.NO_COLOR) return { enabled: false, why: "NO_COLOR" };
   if (!isTTY) return { enabled: false, why: "stdout is not a TTY" };
   if (env.TERM === "dumb") return { enabled: false, why: "TERM=dumb" };
