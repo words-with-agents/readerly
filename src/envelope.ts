@@ -34,3 +34,25 @@ export class FailureError extends Error {
     this.failure = failure;
   }
 }
+
+/** Exit codes: 0 ok, 1 failed, 2 change the invocation (usage and action_required). */
+export const exitCodes: { readonly ok: 0; readonly failed: 1; readonly usage: 2 } = {
+  ok: 0,
+  failed: 1,
+  usage: 2,
+} as const;
+
+/** A failure that names the inputs the command needed and how to pass them; exits 2. */
+export function actionRequired(
+  message: string,
+  missing: Missing[],
+  extra: Omit<FailureExtra, "missing"> = {},
+): FailureError {
+  return new FailureError(failure("action_required", message, { ...extra, missing }));
+}
+
+/** Turns anything thrown into a failure: a `FailureError` keeps its own, the rest are `runtime`. */
+export function toFailure(error: unknown): Failure {
+  if (error instanceof FailureError) return error.failure;
+  return failure("runtime", error instanceof Error ? error.message : String(error));
+}
