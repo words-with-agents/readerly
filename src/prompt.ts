@@ -159,7 +159,8 @@ export async function ask(spec: AskSpec): Promise<string> {
       if (answer === "" && spec.default !== undefined) return spec.default;
       if (answer !== "" && (!choices || choices.includes(answer))) return answer;
     }
-  } else if (spec.default !== undefined) {
+  }
+  if (spec.default !== undefined) {
     spec.onDefault?.(spec.flag);
     return spec.default;
   }
@@ -206,7 +207,8 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
         if (no.test(answer)) return false;
       }
     }
-  } else if (spec.default !== undefined) {
+  }
+  if (spec.default !== undefined) {
     spec.onDefault?.(spec.flag);
     return spec.default;
   }

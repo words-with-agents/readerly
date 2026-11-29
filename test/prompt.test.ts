@@ -153,6 +153,18 @@ describe("ask resolution order", () => {
     expect(onDefault).toEqual(["--account"]);
   });
 
+  it("falls back to the default when stdin ends before an answer", async () => {
+    const onDefault: (string | undefined)[] = [];
+    const value = await ask({
+      ...base,
+      profile: terminal,
+      io: tty([]),
+      onDefault: (flag) => onDefault.push(flag),
+    });
+    expect(value).toBe("personal");
+    expect(onDefault).toEqual(["--account"]);
+  });
+
   it("rejects with action_required naming field, flag, env, choices and rerun", async () => {
     const error = await rejection(
       ask({
@@ -321,6 +333,10 @@ describe("confirm", () => {
       }),
     ).toBe(true);
     expect(io.events).toEqual(["stderr:Apply 2 fixes? This applies 2 safe fixes. [y/N] "]);
+  });
+
+  it("falls back to the default when stdin ends before an answer", async () => {
+    expect(await confirm({ ...base, default: true, profile: terminal, io: tty([]) })).toBe(true);
   });
 
   it("takes an empty answer as the default", async () => {
