@@ -157,3 +157,17 @@ export interface Io {
 export interface DiagnosticSink {
   diagnostic(d: DiagnosticRecord): void;
 }
+
+/** How far a long step has got; bytes, when known, drive the share and the time left. */
+export interface ProgressUpdate {
+  done: number;
+  total: number;
+  doneBytes?: number;
+  totalBytes?: number;
+}
+
+/** A live progress line on stderr. */
+export interface Progress {
+  update(progress: ProgressUpdate): void;
+  stop(): void;
+}
