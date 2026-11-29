@@ -1,0 +1,371 @@
+import { PassThrough } from "node:stream";
+import { describe, expect, it } from "vite-plus/test";
+import { createOut } from "../src/out.ts";
+import type { Chunk, Detection, Io, RenderContext, RunState, StdinLike } from "../src/types.ts";
+
+interface Sink {
+  text: string;
+  isTTY: boolean;
+  write(chunk: string): boolean;
+}
+
+type FakeIo = Io & { stdout: Sink; stderr: Sink };
+
+function sink(isTTY = false, onWrite?: (chunk: string) => void): Sink {
+  return {
+    text: "",
+    isTTY,
+    write(chunk) {
+      this.text += chunk;
+      onWrite?.(chunk);
+      return true;
+    },
+  };
+}
+
+function pipeIo(stdin: StdinLike = { isTTY: false }): FakeIo {
+  return { env: {}, stdout: sink(), stderr: sink(), stdin, now: () => 0 };
+}
+
+const terminal: Detection = {
+  reader: "terminal",
+  reason: "test",
+  stdout: { isTTY: true, columns: 120 },
+  stderr: { isTTY: true },
+  stdin: { isTTY: true },
+};
+
+/** A render override that records each call and writes the part name. */
+function recorder() {
+  const calls: { run: RunState; ctx: RenderContext }[] = [];
+  const render = (run: RunState, ctx: RenderContext): Chunk => {
+    calls.push({ run, ctx });
+    return { stdout: `[${run.part}]\n` };
+  };
+  return { calls, render };
+}
+
+describe("createOut", () => {
+  it("exits 2 with the usage failure on a bad --format", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--json", "--format", "yaml"], io });
+    expect(out.profile.format).toBe("json");
+    out.info("still collected");
+    expect(out.end()).toBe(2);
+    const doc = JSON.parse(io.stdout.text);
+    expect(doc.status).toBe("failed");
+    expect(doc.error.message).toBe(
+      "--format yaml is not a format. Use one of: text, agent, json, jsonl.",
+    );
+  });
+
+  it("keeps a good --format when --max-chars is bad, and fail() renders the stored failure", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--format", "json", "--max-chars", "x"], io });
+    expect(out.fail(new Error("later"))).toBe(2);
+    expect(JSON.parse(io.stdout.text).error.message).toContain("--max-chars x");
+  });
+
+  it("works out the status and exit code from the diagnostics or the verdict", () => {
+    const status = (build: (out: ReturnType<typeof createOut>) => number) => {
+      const { calls, render } = recorder();
+      const code = build(createOut({ tool: "acme", argv: [], io: pipeIo(), render }));
+      return [code, calls[0]?.run.status];
+    };
+    expect(status((out) => out.end())).toEqual([0, "ok"]);
+    expect(status((out) => (out.warn("w"), out.end()))).toEqual([0, "ok"]);
+    expect(status((out) => (out.error("e"), out.end()))).toEqual([1, "failed"]);
+    expect(status((out) => out.end({ status: "action_required" }))).toEqual([2, "action_required"]);
+  });
+
+  it("throws on a second end or fail", () => {
+    const out = createOut({ tool: "acme", argv: ["--json"], io: pipeIo() });
+    out.end();
+    expect(() => out.end()).toThrow();
+    expect(() => out.fail(new Error("x"))).toThrow();
+  });
+
+  it("keeps a fleet-style json document through a renderers override", () => {
+    const io = pipeIo();
+    const out = createOut<{ hosts: string[] }>({
+      tool: "fleet",
+      argv: ["--json"],
+      io,
+      renderers: {
+        json: {
+          render: (run) => ({
+            stdout: `${JSON.stringify(
+              run.failure
+                ? { ok: false, error: run.failure.error.message }
+                : { ok: true, ...run.result },
+            )}\n`,
+          }),
+        },
+      },
+    });
+    expect(out.fail(new Error("host unreachable"))).toBe(1);
+    expect(io.stdout.text).toBe('{"ok":false,"error":"host unreachable"}\n');
+  });
+
+  it("hands every format to a whole render override, as Doctor does", () => {
+    for (const format of ["text", "agent", "json", "sarif"]) {
+      const io = pipeIo();
+      const out = createOut<{ score: number }>({
+        tool: "vite-doctor",
+        argv: ["--format", format],
+        formats: ["sarif"],
+        io,
+        render: (run, ctx) => ({ stdout: `${ctx.profile.format}:${run.result.score}\n` }),
+      });
+      out.set({ score: 9 });
+      out.end();
+      expect(io.stdout.text).toBe(`${format}:9\n`);
+    }
+  });
+
+  it("builds the rerun and schema without reader flags", () => {
+    const { calls, render } = recorder();
+    const out = createOut({
+      tool: "acme",
+      command: "check",
+      argv: ["src", "--format=json", "--full", "--no-color", "-y", "--input", "{}", "my dir"],
+      io: pipeIo(),
+      render,
+    });
+    out.end();
+    expect(calls[0]?.run.rerun).toBe("acme check src 'my dir'");
+    expect(calls[0]?.run.schema).toBe("acme.check/v1");
+  });
+
+  it("caps rows only for a terminal reader on text without --full", () => {
+    const maxRows = (argv: string[], detection?: Detection) => {
+      const { calls, render } = recorder();
+      const options = { tool: "acme", argv, io: pipeIo(), render, maxRows: 20 };
+      createOut(detection ? { ...options, detection } : options).end();
+      return calls[0]?.ctx.maxRows;
+    };
+    expect(maxRows([], terminal)).toBe(20);
+    expect(maxRows(["--full"], terminal)).toBe(Infinity);
+    expect(maxRows(["--json"], terminal)).toBe(Infinity);
+    expect(maxRows([])).toBe(Infinity);
+  });
+
+  it("writes stdout before stderr and streams entries through a renderer's entry", () => {
+    const order: string[] = [];
+    const io: FakeIo = {
+      ...pipeIo(),
+      stdout: sink(false, (c) => order.push(`out:${c}`)),
+      stderr: sink(false, (c) => order.push(`err:${c}`)),
+    };
+    const out = createOut({
+      tool: "acme",
+      argv: [],
+      io,
+      renderers: {
+        text: {
+          entry: (entry) => ({ stdout: `${entry.type}\n` }),
+          render: (run) => ({ stdout: `end ${run.entries.length}\n`, stderr: "notes\n" }),
+        },
+      },
+    });
+    out.log("a");
+    expect(order).toEqual(["out:log\n"]);
+    out.next("acme fix");
+    out.end();
+    expect(order).toEqual(["out:log\n", "out:next\n", "out:end 2\n", "err:notes\n"]);
+  });
+
+  it("turns error, warn and info strings and records into diagnostics, and merges set", () => {
+    const { calls, render } = recorder();
+    const out = createOut<{ a: number; b: number }>({
+      tool: "acme",
+      argv: [],
+      io: pipeIo(),
+      render,
+    });
+    out.error("e");
+    out.warn({ code: "W", message: "w", file: "x.ts" });
+    out.info("i");
+    out.diagnostic({ severity: "warn", message: "d" });
+    out.set({ a: 1 });
+    out.set({ b: 2 });
+    out.end({ summary: "in 3 files" });
+    const { run } = calls[0] as { run: RunState<{ a: number; b: number }> };
+    expect(run.entries.map((e) => e.type === "diagnostic" && e.diagnostic)).toEqual([
+      { severity: "error", message: "e" },
+      { severity: "warn", code: "W", message: "w", file: "x.ts" },
+      { severity: "info", message: "i" },
+      { severity: "warn", message: "d" },
+    ]);
+    expect(run.counts).toEqual({ error: 1, warn: 2, info: 1 });
+    expect(run.result).toEqual({ a: 1, b: 2 });
+    expect(run.summary).toBe("in 3 files");
+  });
+
+  it("passes the result and counts to the summary option", () => {
+    const { calls, render } = recorder();
+    const out = createOut<{ files: number }>({
+      tool: "acme",
+      argv: [],
+      io: pipeIo(),
+      render,
+      summary: (result, counts) => `${result.files} files, ${counts.warn} warn`,
+    });
+    out.warn("w");
+    out.set({ files: 4 });
+    out.end();
+    expect(calls[0]?.run.summary).toBe("4 files, 1 warn");
+  });
+
+  it("drops logs and infos from text with --quiet, and keeps counting them", () => {
+    const { calls, render } = recorder();
+    const out = createOut({ tool: "acme", argv: ["--quiet"], io: pipeIo(), render });
+    out.log("chatter");
+    out.info("notice");
+    out.warn("kept");
+    out.end();
+    expect(calls[0]?.run.entries).toEqual([
+      { type: "diagnostic", diagnostic: { severity: "warn", message: "kept" } },
+    ]);
+    expect(calls[0]?.run.counts).toEqual({ error: 0, warn: 1, info: 1 });
+  });
+
+  it("writes debug and the profile's reasons on stderr only with --verbose", () => {
+    const quiet = pipeIo();
+    const a = createOut({ tool: "acme", argv: ["--json"], io: quiet });
+    a.debug("hidden");
+    a.end();
+    expect(quiet.stderr.text).toBe("");
+
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--json", "--verbose"], io });
+    out.debug("one");
+    out.debug("two");
+    out.end();
+    const lines = io.stderr.text.trimEnd().split("\n");
+    expect(lines.slice(0, 4).map((l) => l.split(":")[0])).toEqual([
+      "format",
+      "color",
+      "interactive",
+      "budget",
+    ]);
+    expect(lines[0]).toBe("format: json (--json)");
+    expect(lines.slice(4)).toEqual(["one", "two"]);
+  });
+
+  it("gives a no-op progress off text and real progress on text", () => {
+    const io = pipeIo();
+    const json = createOut({ tool: "acme", argv: ["--json"], io });
+    const p = json.progress("Scanning");
+    p.update({ done: 1, total: 2 });
+    p.stop();
+    expect(io.stderr.text).toBe("");
+
+    const quiet = pipeIo();
+    createOut({ tool: "acme", argv: ["--quiet"], io: quiet })
+      .progress("Scanning")
+      .update({ done: 1, total: 2 });
+    expect(quiet.stderr.text).toBe("");
+
+    let clock = 0;
+    const text = { ...pipeIo(), now: () => (clock += 3000) };
+    const live = createOut({ tool: "acme", argv: [], io: text }).progress("Scanning");
+    live.update({ done: 1, total: 2 });
+    live.stop();
+    expect(text.stderr.text).toContain("Scanning");
+  });
+});
+
+describe("createOut prompts", () => {
+  it("adds a next line with the flag when a confirm takes its default", async () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", command: "check", argv: ["src", "--json"], io });
+    const fix = await out.confirm({
+      name: "fix",
+      flag: "--fix",
+      default: false,
+      message: "Apply?",
+      reason: "applies the fixes",
+    });
+    expect(fix).toBe(false);
+    out.end();
+    expect(JSON.parse(io.stdout.text).next).toEqual([
+      { command: "acme check src --fix", reason: "applies the fixes" },
+    ]);
+  });
+
+  it("adds a next line with a placeholder when an ask takes its default", async () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", command: "deploy", argv: ["--json"], io });
+    expect(await out.ask({ name: "region", flag: "--region", default: "eu", message: "R" })).toBe(
+      "eu",
+    );
+    out.end();
+    expect(JSON.parse(io.stdout.text).next).toEqual([{ command: "acme deploy --region <region>" }]);
+  });
+
+  it("lets an action_required from a confirm reach out.fail", async () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", argv: ["--json"], io });
+    const error = await out
+      .confirm({ name: "delete", flag: "--delete", message: "Delete?" })
+      .catch((e: unknown) => e);
+    expect(out.fail(error)).toBe(2);
+    expect(JSON.parse(io.stdout.text)).toMatchObject({
+      status: "action_required",
+      missing: [{ field: "delete", flag: "--delete" }],
+    });
+  });
+
+  it("reads --input @- once for two asks", async () => {
+    let reads = 0;
+    const stdin: StdinLike = {
+      isTTY: false,
+      async *[Symbol.asyncIterator]() {
+        reads++;
+        yield '{"account":"team",';
+        yield '"region":"eu"}';
+      },
+    };
+    const out = createOut({
+      tool: "acme",
+      argv: ["--json", "--input", "@-"],
+      io: pipeIo(stdin),
+    });
+    expect(await out.ask({ name: "account", message: "Account" })).toBe("team");
+    expect(await out.ask({ name: "region", message: "Region" })).toBe("eu");
+    expect(reads).toBe(1);
+  });
+
+  it("renders the head before a prompt and only the rest as the tail", async () => {
+    const stdin = Object.assign(new PassThrough(), { isTTY: true });
+    const events: string[] = [];
+    const io: FakeIo = {
+      env: { TERM: "xterm-256color" },
+      stdout: sink(true, (c) => events.push(`out:${c}`)),
+      stderr: sink(true, (c) => {
+        events.push(`err:${c}`);
+        if (c.startsWith("?")) setImmediate(() => stdin.write("y\n"));
+      }),
+      stdin,
+      now: () => 0,
+    };
+    const { calls, render } = recorder();
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal, render });
+    out.error("before");
+    expect(await out.confirm({ name: "fix", flag: "--fix", message: "Fix?" })).toBe(true);
+    expect(await out.confirm({ name: "more", flag: "--more", message: "More?" })).toBe(true);
+    out.log("after");
+    out.end();
+    expect(events).toEqual([
+      "out:[head]\n",
+      "err:? Fix? (y/N) ",
+      "err:? More? (y/N) ",
+      "out:[tail]\n",
+    ]);
+    expect(calls.map((c) => [c.run.part, c.run.entries.length, c.run.counts.error])).toEqual([
+      ["head", 1, 1],
+      ["tail", 1, 1],
+    ]);
+  });
+});
