@@ -16,31 +16,26 @@ pnpm add readerly
 
 #code
 ```ts [check.ts]
-import { createOut } from "readerly";
-
-export async function check(argv: string[], fix?: boolean) {
-  const out = createOut({
-    tool: "acme", command: "check", argv,
-  });
-
-  // 1. Report what you found
+import { parseArgs } from "node:util";
+import { createOut, failure, FailureError, readerFlags } from "readerly";
+async function check(argv: string[]) {
+  const out = createOut({ tool: "acme", command: "check", argv });
+  let fix: boolean | undefined;
+  try {
+    fix = parseArgs({ args: readerFlags(argv).rest, allowPositionals: true,
+      options: { fix: { type: "boolean" } } }).values.fix;
+  } catch (error) {
+    return out.fail(new FailureError(failure("usage", (error as Error).message)));
+  }
   for (const finding of await scan()) out.diagnostic(finding);
-
-  // 2. Ask, like you would ask a person
-  const apply = await out.confirm({
-    name: "fix",
-    flag: "--fix",
-    value: fix,
-    default: false,
-    message: "Apply 2 safe fixes?",
-    reason: "applies 2 safe fixes",
-  });
-  if (apply) await applyFixes();
-
-  // 3. Say what to run next
+  if (await out.confirm({
+    name: "fix", flag: "--fix", value: fix, default: false,
+    message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
+  })) await applyFixes();
   out.next("acme explain <code>", "explains one code");
   return out.end({ summary: "in 212 files (0.8s)" });
 }
+process.exitCode = await check(process.argv.slice(2));
 ```
 
 #agent
@@ -78,9 +73,9 @@ next: acme explain <code>   (explains one code)
 ```
 ::
 
-## Run it as each reader
+## Run it live
 
-This is `acme check`, running readerly's source in your browser. Pick a reader to see the same findings change shape.
+The three outputs above are saved runs. This is `acme check` running readerly's source in your browser: six readers, a prompt that waits for your answer, and the reason readerly chose each format.
 
 ::readerly-demo
 ::
