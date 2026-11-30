@@ -15,25 +15,25 @@
   "dependencies": {
     "@comark/html": "^0.9.2",
     "@comark/vue": "^0.9.2",
-    "@iconify-json/lucide": "^1.2.149",
-    "@iconify-json/simple-icons": "^1.2.100",
-    "@iconify-json/vscode-icons": "^1.2.30",
+    "@iconify-json/lucide": "^1.2.162",
+    "@iconify-json/simple-icons": "^1.2.105",
+    "@iconify-json/vscode-icons": "^1.2.102",
     "@nuxt/ui": "^4.13.1",
-    "@vite-hub/content": "^0.5.1",
-    "@vite-hub/database": "^0.5.1",
-    "@vite-hub/docs": "^0.5.1",
-    "@vite-hub/ui": "^0.5.1",
+    "@vite-hub/content": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/content@d20d5741670c1f2319c08a5d49f0d6d3732986a7",
+    "@vite-hub/database": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/database@d20d5741670c1f2319c08a5d49f0d6d3732986a7",
+    "@vite-hub/docs": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/docs@d20d5741670c1f2319c08a5d49f0d6d3732986a7",
+    "@vite-hub/ui": "https://pkg.pr.new/vite-hub/vitehub/@vite-hub/ui@d20d5741670c1f2319c08a5d49f0d6d3732986a7",
     "comark": "^0.9.2",
-    "comark-ui": "^0.12.2",
+    "comark-ui": "^0.14.4",
     "drizzle-orm": "1.0.0-rc.6",
     "nitro": "3.0.261103-rc",
     "nuxt": "^4.7.0",
-    "tailwindcss": "^4.1.0",
-    "vite-hub": "^0.5.1",
-    "vue": "^3.5.44"
+    "tailwindcss": "^4.3.5",
+    "vite-hub": "https://pkg.pr.new/vite-hub/vitehub/vite-hub@d20d5741670c1f2319c08a5d49f0d6d3732986a7",
+    "vue": "^3.5.46"
   },
   "devDependencies": {
     "drizzle-kit": "1.0.0-rc.6",
-    "wrangler": "^4.50.0"
+    "wrangler": "^4.169.1"
   }
 }
