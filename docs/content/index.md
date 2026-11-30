@@ -18,7 +18,8 @@ pnpm add readerly
 ## Write it once
 
 ```ts [check.ts]
-import { createOut } from "readerly";
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
 
 export async function check(argv: string[]): Promise<number> {
   const out = createOut<{ files: number; durationMs: number }>({
@@ -30,13 +31,18 @@ export async function check(argv: string[]): Promise<number> {
         ? undefined
         : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
   });
+  const { values } = parseArgs({
+    args: readerFlags(argv).rest,
+    options: { fix: { type: "boolean" } },
+    allowPositionals: true,
+  });
   for (const finding of await scan()) out.diagnostic(finding);
   out.set({ files: 212, durationMs: 840 });
   if (
     await out.confirm({
       name: "fix",
       flag: "--fix",
-      value: argv.includes("--fix") || undefined,
+      value: values.fix,
       default: false,
       message: "Apply 2 safe fixes?",
       reason: "applies 2 safe fixes",

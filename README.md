@@ -24,7 +24,8 @@ pnpm add readerly
 ## Use
 
 ```ts
-import { createOut } from "readerly";
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
 
 export async function check(argv: string[]): Promise<number> {
   const out = createOut<{ files: number }>({
@@ -33,13 +34,18 @@ export async function check(argv: string[]): Promise<number> {
     argv,
     summary: (result) => (result.files === undefined ? undefined : `in ${result.files} files`),
   });
+  const { values } = parseArgs({
+    args: readerFlags(argv).rest,
+    options: { fix: { type: "boolean" } },
+    allowPositionals: true,
+  });
   for (const finding of await scan()) out.diagnostic(finding);
   out.set({ files: 212 });
   if (
     await out.confirm({
       name: "fix",
       flag: "--fix",
-      value: argv.includes("--fix") || undefined,
+      value: values.fix,
       default: false,
       message: "Apply 2 safe fixes?",
       reason: "applies 2 safe fixes",

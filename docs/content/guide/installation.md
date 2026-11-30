@@ -26,7 +26,8 @@ Run one command as yourself and once with --format json, and check both outputs.
 `createOut` reads the flags, environment and TTY, renders once at `out.end()`, and returns the exit code.
 
 ```ts [check.ts]
-import { createOut } from "readerly";
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
 
 export async function check(argv: string[]): Promise<number> {
   const out = createOut<{ files: number; durationMs: number }>({
@@ -36,12 +37,17 @@ export async function check(argv: string[]): Promise<number> {
     summary: (r) =>
       r.files === undefined ? undefined : `in ${r.files} files (${((r.durationMs ?? 0) / 1000).toFixed(1)}s)`,
   });
+  const { values } = parseArgs({
+    args: readerFlags(argv).rest,
+    options: { fix: { type: "boolean" } },
+    allowPositionals: true,
+  });
   for (const finding of await scan()) out.diagnostic(finding);
   out.set({ files: 212, durationMs: 840 });
   const fix = await out.confirm({
     name: "fix",
     flag: "--fix",
-    value: argv.includes("--fix") || undefined,
+    value: values.fix,
     default: false,
     message: "Apply 2 safe fixes?",
     reason: "applies 2 safe fixes",
