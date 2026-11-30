@@ -42,21 +42,21 @@ export class DemoStdin {
     this.isTTY = tty
   }
 
-  on(event: string, listener: (...args: unknown[]) => void) {
+  on(event: string, listener: (...args: unknown[]) => void): this {
     (this.listeners[event] ??= []).push(listener)
     return this
   }
 
-  removeListener(event: string, listener: (...args: unknown[]) => void) {
+  removeListener(event: string, listener: (...args: unknown[]) => void): this {
     this.listeners[event] = (this.listeners[event] ?? []).filter(l => l !== listener)
     return this
   }
 
-  resume() {
+  resume(): this {
     return this
   }
 
-  pause() {
+  pause(): this {
     return this
   }
 
@@ -64,11 +64,11 @@ export class DemoStdin {
     this.listeners[event]?.slice().forEach(l => l(...args))
   }
 
-  answer(line: string) {
+  answer(line: string): void {
     if (!this.readableEnded) this.emit('data', `${line}\n`)
   }
 
-  end() {
+  end(): void {
     if (this.readableEnded) return
     this.readableEnded = true
     this.emit('end')
