@@ -22,6 +22,22 @@ const shims: Record<string, string> = {
 }
 const shim = (id: string) => shims[id] ? fileURLToPath(new URL(`app/demo/${shims[id]}.ts`, root)) : undefined
 
+// Retired pages, each sent to the section that holds its content now. Their agent copies under /raw go to the new page's copy.
+const retired: Record<string, string> = {
+  '/guide': '/guide/installation',
+  '/guide/budget': '/guide/agents#budget',
+  '/guide/color': '/guide/flags#color',
+  '/guide/json': '/guide/formats#the-json-document',
+  '/guide/renderers': '/guide/api#renderers',
+  '/integrations': '/guide/recipes',
+  '/integrations/argument-parsers': '/guide/installation#wire-your-argument-parser',
+  '/integrations/github-actions': '/guide/formats#github-actions',
+  '/integrations/markdown-answers': '/guide/recipes#markdown-answers',
+  '/integrations/nostics': '/guide/recipes#nostics',
+  '/integrations/progress': '/guide/recipes#progress',
+  '/integrations/testing': '/guide/testing',
+}
+
 export default defineNuxtConfig({
   modules: [
     'vite-hub/nuxt',
@@ -42,21 +58,13 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     },
   },
-  // Retired pages, each sent to the page that holds its content now.
-  routeRules: {
-    '/guide': { redirect: '/guide/installation' },
-    '/guide/budget': { redirect: '/guide/agents' },
-    '/guide/color': { redirect: '/guide/flags' },
-    '/guide/json': { redirect: '/guide/formats' },
-    '/guide/renderers': { redirect: '/guide/formats' },
-    '/integrations': { redirect: '/guide/recipes' },
-    '/integrations/argument-parsers': { redirect: '/guide/installation' },
-    '/integrations/github-actions': { redirect: '/guide/formats' },
-    '/integrations/markdown-answers': { redirect: '/guide/recipes' },
-    '/integrations/nostics': { redirect: '/guide/recipes' },
-    '/integrations/progress': { redirect: '/guide/recipes' },
-    '/integrations/testing': { redirect: '/guide/testing' },
-  },
+  routeRules: Object.fromEntries(Object.entries(retired).flatMap(([from, to]) => {
+    const page = to.split('#')[0]
+    return [
+      [from, { redirect: to }],
+      [`/raw${from}.md`, { redirect: `/raw${page}.md` }],
+    ]
+  })),
   docs: {
     site: {
       name: 'readerly',

@@ -84,13 +84,14 @@ A flag beats `--input`. Nothing else reads stdin, so without `--input @-` an ope
 const fix = await out.confirm({
   name: "fix",
   flag: "--fix",
+  value: values.fix,
   default: false,
   message: "Apply 2 safe fixes?",
   reason: "applies 2 safe fixes",
 });
 ```
 
-A person at a terminal gets `? Apply 2 safe fixes? (y/N) ` on stderr. `y`, `yes`, `true` and `1` confirm; `n`, `no`, `false` and `0` refuse; an empty answer takes the default. When no prompt may run, a default of `false` adds `next: acme check --fix   (applies 2 safe fixes)`. A default of `true` adds nothing, because the command already did what the flag would.
+Declare `--fix` in your parser without a default, so `values.fix` is `undefined` when the flag is absent and the later steps still run. A person at a terminal gets `? Apply 2 safe fixes? (y/N) ` on stderr. `y`, `yes`, `true` and `1` confirm; `n`, `no`, `false` and `0` refuse; an empty answer takes the default. When no prompt may run, a default of `false` adds `next: acme check --fix   (applies 2 safe fixes)`. A default of `true` adds nothing, because the command already did what the flag would.
 
 Before a prompt writes anything, readerly prints the findings collected so far to stdout, so the question appears below them. After the answer, `out.end()` prints only what is new.
 
@@ -99,7 +100,13 @@ Before a prompt writes anything, readerly prints the findings collected so far t
 Set `requireExact` to make the person type a name. Neither `--yes` nor a default confirms it.
 
 ```ts [drop.ts]
-const ok = await out.confirm({ name: "confirm", message: "Drop prod-db?", flag: "--confirm", requireExact: "prod-db" });
+const ok = await out.confirm({
+  name: "confirm",
+  message: "Drop prod-db?",
+  flag: "--confirm",
+  requireExact: "prod-db",
+  value: values.confirm,
+});
 ```
 
 A person at a terminal gets `? Drop prod-db? Type prod-db to confirm: `. A coding agent that passed `--yes` gets:

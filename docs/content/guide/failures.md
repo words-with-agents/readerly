@@ -105,8 +105,8 @@ acme build: failed. ENOSPC: no space left on device.
 `acme deploy --prod` without an account exits with code 2. A person at a terminal gets this on stderr, with stdout empty; a coding agent gets the same lines on stdout after a verdict, as [Prompts and input](/guide/prompts#asking-for-a-value) shows.
 
 ```text
-✖ Account is required.
-├▶ fix: Pass --account.
+✖ --account is required.
+├▶ fix: Pass it with --account, ACME_ACCOUNT, --input '{"account": …}'.
 ├▶ missing: --account (ACME_ACCOUNT), one of personal, team
 ╰▶ rerun: acme deploy --prod --account <account>
 ```
@@ -118,9 +118,8 @@ With `--json`:
   "schema": "acme.deploy/v1",
   "status": "action_required",
   "error": {
-    "code": "ACME_INPUT",
-    "fix": "Pass --account.",
-    "message": "Account is required."
+    "fix": "Pass it with --account, ACME_ACCOUNT, --input '{\"account\": …}'.",
+    "message": "--account is required."
   },
   "missing": [
     {

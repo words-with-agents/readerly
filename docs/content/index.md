@@ -36,6 +36,7 @@ export async function check(argv: string[]): Promise<number> {
     await out.confirm({
       name: "fix",
       flag: "--fix",
+      value: argv.includes("--fix") || undefined,
       default: false,
       message: "Apply 2 safe fixes?",
       reason: "applies 2 safe fixes",

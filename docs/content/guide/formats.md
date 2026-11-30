@@ -123,7 +123,7 @@ Logs from `out.log()` are left out. On a failure the document keeps only what a 
 {"type":"result","status":"failed","message":"2 errors, 1 warning in 212 files (0.8s)","data":{"files":212,"durationMs":840}}
 ```
 
-Each record is written the moment it is added, with `type` first, following Terraform's machine-readable UI: a `version` record first, a readable `message` on every record, and readers ignore types they don't know.
+Every record has `type` first, following Terraform's machine-readable UI: a `version` record first, a readable `message` on every record after it, and readers ignore types they don't know. Diagnostics, logs and `next` records go out the moment they are added; `error`, `answer` and `result` go out when the run ends.
 
 | `type` | When | Fields |
 | --- | --- | --- |
@@ -132,15 +132,15 @@ Each record is written the moment it is added, with `type` first, following Terr
 | `log` | Each `out.log()` | `message` |
 | `next` | Each `out.next()` | `message` (the command), `reason` |
 | `error` | On a failure, before `result` | The error fields, `missing`, `rerun` |
-| `answer` | Before `result`, after `out.write()` | `message` |
-| `result` | Last, at `out.end()` | `status`, `message` (the verdict), `data` (`result`, or `{}` when it can't be serialized) |
+| `answer` | At the end, before `result`, when `out.write()` set one | `message` |
+| `result` | Last, at `out.end()` or `out.fail()` | `status`, `message` (the verdict), `data` (`result`; on a failure whose `result` can't be serialized, `{}`) |
 
 ## What a parser can rely on
 
 - Only the document or the records on stdout. `--verbose` and `out.debug()` go to stderr, and `out.progress()` prints nothing.
 - No ANSI escapes, whatever `--color` or `FORCE_COLOR` say.
 - No prompts and no waiting on stdin, unless the caller passes `--input @-`.
-- `status` and the exit code agree: `ok` is 0, `action_required` is 2, `failed` is 1, or 2 for a usage failure.
+- `status` and the exit code agree: `ok` is 0 and `action_required` is 2. `failed` is 1 by default, 2 for a usage failure, or the [`exitCode`](/guide/failures#your-own-exit-codes) the tool set.
 
 ## GitHub Actions
 

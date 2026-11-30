@@ -41,11 +41,12 @@ export async function check(argv: string[]): Promise<number> {
   const fix = await out.confirm({
     name: "fix",
     flag: "--fix",
+    value: argv.includes("--fix") || undefined,
     default: false,
     message: "Apply 2 safe fixes?",
     reason: "applies 2 safe fixes",
   });
-  if (fix) out.log("Applied 2 fixes.");
+  if (fix) await applyFixes();
   out.next("acme explain <code>", "explains one code");
   return out.end();
 }
@@ -109,10 +110,10 @@ export async function check(argv: string[]): Promise<number> {
   try {
     const { values, positionals } = parseArgs({
       args: readerFlags(argv).rest,
-      options: { fix: { type: "boolean", default: false } },
+      options: { fix: { type: "boolean" } },
       allowPositionals: true,
     });
-    // Use values.fix and positionals.
+    // Pass values.fix to out.confirm as value: undefined when --fix is absent, so a person still gets the prompt.
     return out.end();
   } catch (error) {
     return out.fail(new FailureError(failure("usage", (error as Error).message)));
