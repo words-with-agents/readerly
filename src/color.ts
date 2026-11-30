@@ -41,19 +41,26 @@ function codes(format: StyleFormat): [open: string, close: string, keepClose: bo
   return [sgr(pair[0]), sgr(pair[1]), pair[1] === 22];
 }
 
+// Like styleText, an inner close code reopens the outer style, unless nothing follows it.
+function reopen(text: string, close: string, replacement: string): string {
+  return text.endsWith(close)
+    ? text.slice(0, -close.length).replaceAll(close, replacement) + close
+    : text.replaceAll(close, replacement);
+}
+
 const plain: Style = (_format, text) => text;
 
-// Same bytes as `styleText(format, text, { validateStream: false })`, nested styles included.
+// Same bytes as Node 24's `styleText(format, text, { validateStream: false })`, nested styles included.
 const styled: Style = (format, text) => {
   let open = "";
   let close = "";
   let body = text;
   for (const name of typeof format === "string" ? [format] : format) {
-    if (name === "none") continue;
+    if ((name as string) === "none") continue;
     const [start, end, keepClose] = codes(name);
     open += start;
     close = end + close;
-    body = body.replaceAll(end, keepClose ? end + start : start);
+    body = reopen(body, end, keepClose ? end + start : start);
   }
   return open + body + close;
 };

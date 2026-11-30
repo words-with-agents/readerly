@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import { styleText } from "node:util";
 import { colorEnabled, createStyle } from "../src/color.ts";
 import { STYLE_CODES } from "../src/sgr.ts";
@@ -74,35 +74,52 @@ describe("createStyle", () => {
   });
 });
 
-describe("createStyle against styleText", () => {
+describe("createStyle nesting", () => {
   const style = createStyle(true);
-  // Node's own types list fewer names than styleText accepts, so the reference call is cast.
-  const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
-    styleText(format as Parameters<typeof styleText>[0], text, { validateStream: false });
 
-  it("takes every format the installed @types/node lists for styleText", () => {
-    expectTypeOf<Parameters<typeof styleText>[0]>().toExtend<
-      StyleFormat | readonly StyleFormat[]
-    >();
+  it("reopens the outer style after an inner close, unless nothing follows it", () => {
+    expect(style("red", "a\u001b[34mb\u001b[39mc")).toBe(
+      "\u001b[31ma\u001b[34mb\u001b[31mc\u001b[39m",
+    );
+    expect(style("red", "\u001b[34mb\u001b[39m")).toBe("\u001b[31m\u001b[34mb\u001b[39m\u001b[39m");
+    expect(style("bold", "a\u001b[2mb\u001b[22mc")).toBe(
+      "\u001b[1ma\u001b[2mb\u001b[22m\u001b[1mc\u001b[22m",
+    );
   });
 
-  it.each([...Object.keys(STYLE_CODES), "none"] as StyleFormat[])(
-    "writes the same bytes for %s, nested in itself",
-    (format) => {
-      const text = `a${node(format, "b")}c`;
-      expect(style(format, text)).toBe(node(format, text));
-    },
-  );
-
-  it("writes the same bytes for lists, hex colors and mixed nesting", () => {
-    const text = `a${node("red", "b")}${node("bold", "x")}${node("dim", "y")}c`;
-    for (const format of [
-      ["bold", "red"],
-      ["dim", "bgBlue", "underline"],
-      ["bold", "none", "#f80"],
-      "#f80",
-      "#00ff88",
-    ] as const)
-      expect(style(format, text)).toBe(node(format, text));
+  it("writes hex colors as 24-bit escapes", () => {
+    expect(style("#f80", "x")).toBe("\u001b[38;2;255;136;0mx\u001b[39m");
   });
 });
+
+// Node 22 writes nested styles differently and has no hex colors, so the reference is Node 24.
+describe.runIf(Number(process.versions.node.split(".")[0]) >= 24)(
+  "createStyle against styleText",
+  () => {
+    const style = createStyle(true);
+    // Node's own types list fewer names than styleText accepts, so formats are cast.
+    const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
+      styleText(format, text, { validateStream: false });
+    const formats = [...Object.keys(STYLE_CODES), "none"] as StyleFormat[];
+
+    it.each(formats)("writes the same bytes for %s, nested in itself", (format) => {
+      for (const text of [`a${node(format, "b")}c`, `a${node(format, "b")}`]) {
+        expect(style(format, text)).toBe(node(format, text));
+      }
+    });
+
+    it("writes the same bytes for lists, hex colors and mixed nesting", () => {
+      const text = `a${node("red", "b")}${node("bold", "x")}${node("dim", "y")}`;
+      for (const format of [
+        ["bold", "red"],
+        ["dim", "bgBlue", "underline"],
+        ["bold", "none", "#f80"],
+        "#f80",
+        "#00ff88",
+      ] as (StyleFormat | StyleFormat[])[]) {
+        expect(style(format, text)).toBe(node(format, text));
+        expect(style(format, `${text}c`)).toBe(node(format, `${text}c`));
+      }
+    });
+  },
+);

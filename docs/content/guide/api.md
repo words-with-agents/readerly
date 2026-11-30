@@ -172,7 +172,7 @@ interface ColorInput {
 }
 ```
 
-`colorDecision` applies `--color`/`--no-color`, then `FORCE_COLOR`, then `NO_COLOR`, then a TTY whose `TERM` isn't `dumb`, and names the signal that decided. `colorEnabled` returns only the boolean. `createStyle(true)` always emits escapes, the same bytes `styleText` from `node:util` writes. `createStyle(false)` returns text unchanged. See [Color and glyphs](/guide/color).
+`colorDecision` applies `--color`/`--no-color`, then `FORCE_COLOR`, then `NO_COLOR`, then a TTY whose `TERM` isn't `dumb`, and names the signal that decided. `colorEnabled` returns only the boolean. `createStyle(true)` always emits escapes, the same bytes `styleText` from `node:util` writes on Node 24. `createStyle(false)` returns text unchanged. See [Color and glyphs](/guide/color).
 
 ## readerly/budget
 
@@ -422,4 +422,4 @@ type Entry =
 interface Counts { error: number; warn: number; info: number }
 ```
 
-`StyleFormat` is a single style name that `styleText` from `node:util` also accepts, such as `"red"`, `"bold"` or `"#ff8800"`. `RunState`, `RenderContext`, `Chunk` and `Renderer` are on [Custom renderers](/guide/renderers).
+`StyleFormat` is a single format name accepted by `styleText` from `node:util`, such as `"red"` or `"bold"`. `RunState`, `RenderContext`, `Chunk` and `Renderer` are on [Custom renderers](/guide/renderers).
