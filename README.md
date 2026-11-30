@@ -54,10 +54,10 @@ You write the command once. It reports findings, asks a question and suggests wh
 
 Here is that command as a person at a terminal sees it, and as a coding agent sees it:
 
-<img src="assets/readme-demo.svg" alt="The same acme check run twice. A person at a terminal gets a red ✖ verdict, colored error and warn labels, a dim tree with why: and fix: under each finding, and the prompt Apply 2 safe fixes? (y/N). A coding agent gets plain lines: the verdict first, one line per finding with its fix inline, and the prompt turned into next: acme check --fix." width="100%">
+<img src="assets/readme-demo.svg" alt="The same acme check run twice. A person at a terminal gets a red ✖ verdict, colored error and warn labels, a dim tree with the why: and fix: a finding provides, and the prompt Apply 2 safe fixes? (y/N). A coding agent gets plain lines: the verdict first, one line per finding with its fix inline when it has one, and the prompt turned into next: acme check --fix." width="100%">
 
-- **The person** gets color, a tree under each finding, and a prompt they can answer.
-- **The agent** gets the verdict on line 1, one line per finding with its fix, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
+- **The person** gets color, a tree with the why and fix a finding provides, and a prompt they can answer.
+- **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
 
 Other readers get their own output from the same code:
 
