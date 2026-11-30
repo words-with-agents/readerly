@@ -31,7 +31,6 @@ const readers = [
 type ReaderId = typeof readers[number]['id']
 
 const reader = ref<ReaderId>('agent')
-const note = computed(() => readers.find(r => r.id === reader.value)!.note)
 const tabs = useTemplateRef<HTMLButtonElement[]>('tabs')
 
 /** Arrow keys, Home and End move between the tabs and open the one they land on. */
@@ -92,13 +91,13 @@ function onKey(event: KeyboardEvent, index: number) {
 
         <!-- All three panels share one cell, so the window keeps the tallest one's height and switching never moves the page. -->
         <div class="rl-panels">
-          <div id="rl-panel-agent" role="tabpanel" aria-labelledby="rl-tab-agent" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'agent' }">
+          <div id="rl-panel-agent" role="tabpanel" aria-labelledby="rl-tab-agent" tabindex="0" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'agent' }">
             <pre class="rl-agent">{{ read('agent') }}</pre>
           </div>
-          <div id="rl-panel-person" role="tabpanel" aria-labelledby="rl-tab-person" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'person' }">
+          <div id="rl-panel-person" role="tabpanel" aria-labelledby="rl-tab-person" tabindex="0" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'person' }">
             <pre class="rl-person" v-html="colorPerson(read('person'))" />
           </div>
-          <div id="rl-panel-actions" role="tabpanel" aria-labelledby="rl-tab-actions" class="rl-panel rl-actions" :class="{ 'is-on': reader === 'actions' }">
+          <div id="rl-panel-actions" role="tabpanel" aria-labelledby="rl-tab-actions" tabindex="0" class="rl-panel rl-actions" :class="{ 'is-on': reader === 'actions' }">
             <ul>
               <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
                 <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
@@ -113,7 +112,9 @@ function onKey(event: KeyboardEvent, index: number) {
       </div>
 
       <p class="rl-caption">
-        <span>{{ note }}</span>
+        <span class="rl-caption-notes">
+          <span v-for="r in readers" :key="r.id" :class="{ 'is-on': r.id === reader }">{{ r.note }}</span>
+        </span>
         <NuxtLink to="#run-it-live">Run it live</NuxtLink>
       </p>
     </div>
@@ -401,6 +402,11 @@ function onKey(event: KeyboardEvent, index: number) {
   visibility: visible;
 }
 
+.rl-panel:focus-visible {
+  outline: 2px solid var(--rl-signal);
+  outline-offset: -2px;
+}
+
 /* The two terminals are dark in both themes, like the demo below. */
 .rl-dark {
   background: var(--rl-term-bg);
@@ -519,6 +525,19 @@ function onKey(event: KeyboardEvent, index: number) {
   text-decoration: underline;
   text-decoration-color: var(--ui-border-accented);
   text-underline-offset: 3px;
+}
+
+.rl-caption-notes {
+  display: grid;
+}
+
+.rl-caption-notes > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.rl-caption-notes > .is-on {
+  visibility: visible;
 }
 
 .rl-caption a:hover {
