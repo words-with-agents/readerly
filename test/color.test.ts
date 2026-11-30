@@ -92,34 +92,32 @@ describe("createStyle nesting", () => {
   });
 });
 
-// Node 22 writes nested styles differently and has no hex colors, so the reference is Node 24.
-describe.runIf(Number(process.versions.node.split(".")[0]) >= 24)(
-  "createStyle against styleText",
-  () => {
-    const style = createStyle(true);
-    // Node's own types list fewer names than styleText accepts, so formats are cast.
-    const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
-      styleText(format, text, { validateStream: false });
-    const formats = [...Object.keys(STYLE_CODES), "none"] as StyleFormat[];
+// Earlier Node versions write nested styles differently and reject hex colors, so the reference is 24.21.
+const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
+describe.runIf(major > 24 || (major === 24 && minor >= 21))("createStyle against styleText", () => {
+  const style = createStyle(true);
+  // Node's own types list fewer names than styleText accepts, so formats are cast.
+  const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
+    styleText(format, text, { validateStream: false });
+  const formats = [...Object.keys(STYLE_CODES), "none"] as StyleFormat[];
 
-    it.each(formats)("writes the same bytes for %s, nested in itself", (format) => {
-      for (const text of [`a${node(format, "b")}c`, `a${node(format, "b")}`]) {
-        expect(style(format, text)).toBe(node(format, text));
-      }
-    });
+  it.each(formats)("writes the same bytes for %s, nested in itself", (format) => {
+    for (const text of [`a${node(format, "b")}c`, `a${node(format, "b")}`]) {
+      expect(style(format, text)).toBe(node(format, text));
+    }
+  });
 
-    it("writes the same bytes for lists, hex colors and mixed nesting", () => {
-      const text = `a${node("red", "b")}${node("bold", "x")}${node("dim", "y")}`;
-      for (const format of [
-        ["bold", "red"],
-        ["dim", "bgBlue", "underline"],
-        ["bold", "none", "#f80"],
-        "#f80",
-        "#00ff88",
-      ] as (StyleFormat | StyleFormat[])[]) {
-        expect(style(format, text)).toBe(node(format, text));
-        expect(style(format, `${text}c`)).toBe(node(format, `${text}c`));
-      }
-    });
-  },
-);
+  it("writes the same bytes for lists, hex colors and mixed nesting", () => {
+    const text = `a${node("red", "b")}${node("bold", "x")}${node("dim", "y")}`;
+    for (const format of [
+      ["bold", "red"],
+      ["dim", "bgBlue", "underline"],
+      ["bold", "none", "#f80"],
+      "#f80",
+      "#00ff88",
+    ] as (StyleFormat | StyleFormat[])[]) {
+      expect(style(format, text)).toBe(node(format, text));
+      expect(style(format, `${text}c`)).toBe(node(format, `${text}c`));
+    }
+  });
+});

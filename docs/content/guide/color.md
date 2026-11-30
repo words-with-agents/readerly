@@ -41,7 +41,7 @@ In a `createOut` command, the result is `out.profile.color`, and `out.profile.wh
 
 ## Styling without a dependency
 
-readerly names styles such as `red`, `bold` and `dim` instead of RGB values, with the same names and the same escape codes as `styleText` from `node:util` on Node 24. The terminal's theme picks the real color. `createStyle(enabled)` returns a function that takes a style name, or a list of them, and the text:
+readerly names styles such as `red`, `bold` and `dim` instead of RGB values, with the same names and the same escape codes as `styleText` from `node:util` on Node 24.21. The terminal's theme picks the real color. `createStyle(enabled)` returns a function that takes a style name, or a list of them, and the text:
 
 ```ts [style.ts]
 import { createStyle } from "readerly/color";

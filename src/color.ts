@@ -50,7 +50,7 @@ function reopen(text: string, close: string, replacement: string): string {
 
 const plain: Style = (_format, text) => text;
 
-// Same bytes as Node 24's `styleText(format, text, { validateStream: false })`, nested styles included.
+// Same bytes as Node 24.21's `styleText(format, text, { validateStream: false })`, nested styles included.
 const styled: Style = (format, text) => {
   let open = "";
   let close = "";
