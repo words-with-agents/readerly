@@ -112,8 +112,9 @@ function onKey(event: KeyboardEvent, index: number) {
       </div>
 
       <p class="rl-caption">
-        <span class="rl-caption-notes">
-          <span v-for="r in readers" :key="r.id" :class="{ 'is-on': r.id === reader }">{{ r.note }}</span>
+        <!-- Every note shares one cell, like the panels, so a shorter note never reflows what follows. -->
+        <span class="rl-notes">
+          <span v-for="r in readers" :key="r.id" :class="{ 'is-on': reader === r.id }">{{ r.note }}</span>
         </span>
         <NuxtLink to="#run-it-live">Run it live</NuxtLink>
       </p>
@@ -146,7 +147,7 @@ function onKey(event: KeyboardEvent, index: number) {
   .rl-hero {
     grid-template-columns: minmax(0, 1fr) 37rem;
     column-gap: 3rem;
-    padding-block: 2rem 1.5rem;
+    padding-block: 1rem 1.5rem;
   }
 
   .rl-hero-copy {
@@ -208,7 +209,7 @@ function onKey(event: KeyboardEvent, index: number) {
 
 .rl-code :deep(.ck > pre) {
   font-size: 0.75rem;
-  line-height: 1.5;
+  line-height: 1.45;
 }
 
 .rl-hero-links {
@@ -259,7 +260,7 @@ function onKey(event: KeyboardEvent, index: number) {
   position: relative;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  height: 1.75rem;
+  height: 1.5rem;
 }
 
 .rl-branch::before,
@@ -415,7 +416,7 @@ function onKey(event: KeyboardEvent, index: number) {
 
 .rl-panel pre {
   margin: 0;
-  padding: 0.875rem;
+  padding: 0.75rem 0.875rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.5;
@@ -519,25 +520,25 @@ function onKey(event: KeyboardEvent, index: number) {
   font-size: 0.8125rem;
 }
 
+.rl-notes {
+  display: grid;
+}
+
+.rl-notes > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.rl-notes > .is-on {
+  visibility: visible;
+}
+
 .rl-caption a {
   color: var(--ui-text-highlighted);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-color: var(--ui-border-accented);
   text-underline-offset: 3px;
-}
-
-.rl-caption-notes {
-  display: grid;
-}
-
-.rl-caption-notes > span {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-
-.rl-caption-notes > .is-on {
-  visibility: visible;
 }
 
 .rl-caption a:hover {

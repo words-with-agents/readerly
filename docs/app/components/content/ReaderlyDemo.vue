@@ -101,7 +101,8 @@ const exitCode = computed(() => run.value?.exitCode)
 </script>
 
 <template>
-  <section class="rl-demo" :aria-label="copy.label">
+  <!-- The heading above this demo was `Run it as each reader`; the id keeps links to its old anchor working. -->
+  <section id="run-it-as-each-reader" class="rl-demo" :aria-label="copy.label">
     <div class="rl-demo-readers" role="radiogroup" :aria-label="copy.readersLabel">
       <button
         v-for="id in readerIds"
@@ -172,6 +173,7 @@ const exitCode = computed(() => run.value?.exitCode)
   max-width: 64rem;
   margin: 1.5rem auto 2.5rem;
   padding-inline: 1rem;
+  scroll-margin-top: calc(var(--ui-header-height, 4rem) + 1.5rem);
 }
 
 @media (min-width: 40rem) {
