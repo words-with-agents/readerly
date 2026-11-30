@@ -96,6 +96,23 @@
   margin-top: 1.75rem;
 }
 
+/* The hero sits outside the page's .docs-content, which frames code blocks everywhere else, so frame it the same way. */
+.rl-hero-copy :deep(.ct .ck) {
+  overflow: visible;
+  border-radius: 0 0 calc(var(--ui-radius) * 2) calc(var(--ui-radius) * 2);
+  background: var(--ui-bg-muted);
+  box-shadow: inset 0 0 0 1px var(--ui-border);
+}
+
+.rl-hero-copy :deep(.ck > pre) {
+  margin: 0;
+  padding: 0.8rem 0.9rem;
+  overflow-x: auto;
+  background: transparent !important;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+}
+
 .rl-hero-links {
   display: flex;
   flex-wrap: wrap;
