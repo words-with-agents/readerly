@@ -13,10 +13,9 @@ const generated = new URL('.generated/public/', root)
 // The brand files, from assets/ where the README takes them, so the site and the README can't drift apart.
 const brand = ['logo.svg', 'logo-dark.svg', 'favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-mark-small.svg', 'logo-mark-small-dark.svg']
 
-// The landing demo runs readerly's own src/ in the browser. Three modules import Node built-ins; in the client build
+// The landing demo runs readerly's own src/ in the browser. Two modules import Node built-ins; in the client build
 // they resolve to the shims in app/demo/. The server build never runs the demo.
 const shims: Record<string, string> = {
-  'node:util': 'node-util',
   'node:readline': 'node-readline',
   'node:fs/promises': 'node-fs',
 }
