@@ -18,10 +18,10 @@ pnpm add readerly
 ## Write it once
 
 ```ts [check.ts]
-import { parseArgs } from "node:util";
-import { createOut, readerFlags } from "readerly";
+import { createOut } from "readerly";
 
-export async function check(argv: string[]): Promise<number> {
+// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
+export async function check(argv: string[], fix?: boolean): Promise<number> {
   const out = createOut<{ files: number; durationMs: number }>({
     tool: "acme",
     command: "check",
@@ -31,18 +31,13 @@ export async function check(argv: string[]): Promise<number> {
         ? undefined
         : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
   });
-  const { values } = parseArgs({
-    args: readerFlags(argv).rest,
-    options: { fix: { type: "boolean" } },
-    allowPositionals: true,
-  });
   for (const finding of await scan()) out.diagnostic(finding);
   out.set({ files: 212, durationMs: 840 });
   if (
     await out.confirm({
       name: "fix",
       flag: "--fix",
-      value: values.fix,
+      value: fix,
       default: false,
       message: "Apply 2 safe fixes?",
       reason: "applies 2 safe fixes",

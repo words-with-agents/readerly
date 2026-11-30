@@ -23,13 +23,13 @@ Run one command as yourself and once with --format json, and check both outputs.
 
 ## First command
 
-`createOut` reads the flags, environment and TTY, renders once at `out.end()`, and returns the exit code.
+`createOut` reads the flags, environment and TTY, renders once at `out.end()`, and returns the exit code. Your parser reads `--fix`, as [Wire your argument parser](#wire-your-argument-parser) shows, and passes it in.
 
 ```ts [check.ts]
-import { parseArgs } from "node:util";
-import { createOut, readerFlags } from "readerly";
+import { createOut } from "readerly";
 
-export async function check(argv: string[]): Promise<number> {
+// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
+export async function check(argv: string[], fix?: boolean): Promise<number> {
   const out = createOut<{ files: number; durationMs: number }>({
     tool: "acme",
     command: "check",
@@ -37,22 +37,17 @@ export async function check(argv: string[]): Promise<number> {
     summary: (r) =>
       r.files === undefined ? undefined : `in ${r.files} files (${((r.durationMs ?? 0) / 1000).toFixed(1)}s)`,
   });
-  const { values } = parseArgs({
-    args: readerFlags(argv).rest,
-    options: { fix: { type: "boolean" } },
-    allowPositionals: true,
-  });
   for (const finding of await scan()) out.diagnostic(finding);
   out.set({ files: 212, durationMs: 840 });
-  const fix = await out.confirm({
+  const apply = await out.confirm({
     name: "fix",
     flag: "--fix",
-    value: values.fix,
+    value: fix,
     default: false,
     message: "Apply 2 safe fixes?",
     reason: "applies 2 safe fixes",
   });
-  if (fix) await applyFixes();
+  if (apply) await applyFixes();
   out.next("acme explain <code>", "explains one code");
   return out.end();
 }
@@ -105,26 +100,27 @@ Every run exits `1` because the run has errors. See [Formats](/guide/formats) fo
 
 ## Wire your argument parser
 
-`readerFlags(argv).rest` strips the [shared flags](/guide/flags) so your parser never sees them.
+`readerFlags(argv).rest` strips the [shared flags](/guide/flags) so your parser never sees them, and keeps `--` so an argument after it stays a positional. A parse error, such as an unknown option, becomes a usage failure, so a program running `acme check --json --fiz` still gets a JSON document and exit code 2.
 
-```ts [check.ts]
+```ts [cli.ts]
 import { parseArgs } from "node:util";
 import { createOut, failure, FailureError, readerFlags } from "readerly";
+import { check } from "./check.ts";
 
-export async function check(argv: string[]): Promise<number> {
-  const out = createOut({ tool: "acme", command: "check", argv });
+export async function run(argv: string[]): Promise<number> {
+  let fix: boolean | undefined;
   try {
-    const { values, positionals } = parseArgs({
+    ({ values: { fix } } = parseArgs({
       args: readerFlags(argv).rest,
       options: { fix: { type: "boolean" } },
       allowPositionals: true,
-    });
-    // Pass values.fix to out.confirm as value: undefined when --fix is absent, so a person still gets the prompt.
-    return out.end();
+    }));
   } catch (error) {
+    const out = createOut({ tool: "acme", command: "check", argv });
     return out.fail(new FailureError(failure("usage", (error as Error).message)));
   }
+  return check(argv, fix);
 }
 ```
 
-Pass the command's own arguments to `createOut`, not the full `process.argv`. readerly builds rerun commands from `tool`, `command` and `rest`: passing `argv: ["check", "src"]` prints `acme check check src --fix` instead of `acme check src --fix`. For `cac`, see [Recipes](/guide/recipes#cac).
+Declare `--fix` without a default, so `fix` stays `undefined` when it is absent and a person still gets the prompt. Pass the command's own arguments to `createOut`, not the full `process.argv`. readerly builds rerun commands from `tool`, `command` and `rest`: passing `argv: ["check", "src"]` prints `acme check check src --fix` instead of `acme check src --fix`. For `cac`, see [Recipes](/guide/recipes#cac).
