@@ -42,6 +42,21 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     },
   },
+  // Retired pages, each sent to the page that holds its content now.
+  routeRules: {
+    '/guide': { redirect: '/guide/installation' },
+    '/guide/budget': { redirect: '/guide/agents' },
+    '/guide/color': { redirect: '/guide/flags' },
+    '/guide/json': { redirect: '/guide/formats' },
+    '/guide/renderers': { redirect: '/guide/formats' },
+    '/integrations': { redirect: '/guide/recipes' },
+    '/integrations/argument-parsers': { redirect: '/guide/installation' },
+    '/integrations/github-actions': { redirect: '/guide/formats' },
+    '/integrations/markdown-answers': { redirect: '/guide/recipes' },
+    '/integrations/nostics': { redirect: '/guide/recipes' },
+    '/integrations/progress': { redirect: '/guide/recipes' },
+    '/integrations/testing': { redirect: '/guide/testing' },
+  },
   docs: {
     site: {
       name: 'readerly',
@@ -52,8 +67,7 @@ export default defineNuxtConfig({
     start: {
       section: 'guide',
       links: [
-        { label: 'Guide', to: '/guide' },
-        { label: 'Integrations', to: '/integrations' },
+        { label: 'Guide', to: '/guide/installation' },
         { label: 'API', to: '/guide/api' },
       ],
     },
