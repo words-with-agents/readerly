@@ -7,7 +7,7 @@
 
 Reader-aware output for CLIs. `readerly` works out who is reading a command's output: a person at a terminal, a coding agent, CI, a pipe, or a program that asked for JSON. It then shapes the output, and the input the command accepts, for that reader.
 
-It is private while in development and not published to npm. The design is in [docs/design/design.md](docs/design/design.md), and the logo, colors and glyphs are in [DESIGN.md](DESIGN.md).
+It is at 0.x, so the API can still change between minor versions. The design is in [docs/design/design.md](docs/design/design.md), and the logo, colors and glyphs are in [DESIGN.md](DESIGN.md).
 
 ## Use
 

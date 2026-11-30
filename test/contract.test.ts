@@ -43,12 +43,14 @@ describe("process boundary", () => {
 describe("package", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
     private?: boolean;
+    publishConfig?: unknown;
     dependencies?: unknown;
     exports: Record<string, unknown>;
   };
 
-  it("is private and has no runtime dependencies", () => {
-    expect(pkg.private).toBe(true);
+  it("publishes publicly with provenance and has no runtime dependencies", () => {
+    expect(pkg.private).toBeUndefined();
+    expect(pkg.publishConfig).toEqual({ access: "public", provenance: true });
     expect(pkg.dependencies).toBeUndefined();
   });
 
