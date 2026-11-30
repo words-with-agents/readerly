@@ -172,7 +172,7 @@ interface ColorInput {
 }
 ```
 
-`colorDecision` applies `--color`/`--no-color`, then `FORCE_COLOR`, then `NO_COLOR`, then a TTY whose `TERM` isn't `dumb`, and names the signal that decided. `colorEnabled` returns only the boolean. `createStyle(true)` wraps `styleText` from `node:util` and always emits escapes. `createStyle(false)` returns text unchanged. See [Color and glyphs](/guide/color).
+`colorDecision` applies `--color`/`--no-color`, then `FORCE_COLOR`, then `NO_COLOR`, then a TTY whose `TERM` isn't `dumb`, and names the signal that decided. `colorEnabled` returns only the boolean. `createStyle(true)` always emits escapes, the same bytes `styleText` from `node:util` writes on Node 24.21. `createStyle(false)` returns text unchanged. See [Color and glyphs](/guide/color).
 
 ## readerly/budget
 

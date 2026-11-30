@@ -41,7 +41,7 @@ In a `createOut` command, the result is `out.profile.color`, and `out.profile.wh
 
 ## Styling without a dependency
 
-readerly colors text with `styleText` from `node:util`, and names styles such as `red`, `bold` and `dim` instead of RGB values. The terminal's theme picks the real color. `createStyle(enabled)` returns a function that takes a style name, or a list of them, and the text:
+readerly names styles such as `red`, `bold` and `dim` instead of RGB values, with the same names and the same escape codes as `styleText` from `node:util` on Node 24.21. The terminal's theme picks the real color. `createStyle(enabled)` returns a function that takes a style name, or a list of them, and the text:
 
 ```ts [style.ts]
 import { createStyle } from "readerly/color";
@@ -51,7 +51,7 @@ style("red", "✖");
 style(["bold", "red"], "error");
 ```
 
-When `enabled` is `true`, it always emits escape codes, whatever stream the text ends up on. readerly has already made the decision, so `styleText`'s own stream check is off. When `enabled` is `false`, it returns the text unchanged.
+When `enabled` is `true`, it always emits escape codes, whatever stream the text ends up on, since readerly has already made the decision. When `enabled` is `false`, it returns the text unchanged. It writes the escapes itself instead of calling `styleText`, so loading `readerly/color` imports no Node module: it works in a browser bundle, and Node 24 prints no `NO_COLOR` warning when `FORCE_COLOR` is also set.
 
 ## Glyphs
 

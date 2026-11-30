@@ -28,7 +28,7 @@ readerly is built in three layers, and each one works without the layers above i
 
 readerly is not a CLI framework. Your tool keeps its argument parser: readerly scans the shared flags and hands back the rest. See [Argument parsers](/integrations/argument-parsers).
 
-It has no dependencies. Color comes from `node:util` `styleText` and prompts from `node:readline`. It needs Node 22.12 or later.
+It has no dependencies. It writes color escapes itself and reads prompts through `node:readline`. It needs Node 22.12 or later.
 
 ::card-group
 :::card{title="Installation" icon="i-lucide-download" to="/guide/installation"}

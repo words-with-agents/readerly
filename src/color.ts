@@ -1,5 +1,5 @@
-import { styleText } from "node:util";
-import type { Env, Style } from "./types.ts";
+import { STYLE_CODES } from "./sgr.ts";
+import type { Env, Style, StyleFormat } from "./types.ts";
 
 export interface ColorInput {
   flag?: boolean;
@@ -25,12 +25,47 @@ export function colorEnabled(input: ColorInput): boolean {
   return colorDecision(input).enabled;
 }
 
+const sgr = (code: number | string) => `\u001B[${code}m`;
+const HEX = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
+
+function codes(format: StyleFormat): [open: string, close: string, keepClose: boolean] {
+  if (format.startsWith("#")) {
+    if (!HEX.test(format)) throw new TypeError(`Invalid hex color: ${format}`);
+    const hex = format.length === 4 ? format.slice(1).replaceAll(/./g, "$&$&") : format.slice(1);
+    const rgb = [0, 2, 4].map((at) => Number.parseInt(hex.slice(at, at + 2), 16));
+    return [sgr(`38;2;${rgb.join(";")}`), sgr(39), false];
+  }
+  const pair = Object.hasOwn(STYLE_CODES, format) ? STYLE_CODES[format] : undefined;
+  if (!pair) throw new TypeError(`Unknown style: ${format}`);
+  // Bold and dim share their close code, so an inner close must reopen the outer style.
+  return [sgr(pair[0]), sgr(pair[1]), pair[1] === 22];
+}
+
+// Like styleText, an inner close code reopens the outer style, unless nothing follows it.
+function reopen(text: string, close: string, replacement: string): string {
+  return text.endsWith(close)
+    ? text.slice(0, -close.length).replaceAll(close, replacement) + close
+    : text.replaceAll(close, replacement);
+}
+
 const plain: Style = (_format, text) => text;
 
-const styled: Style = (format, text) =>
-  styleText(typeof format === "string" ? format : [...format], text, { validateStream: false });
+// Same bytes as Node 24.21's `styleText(format, text, { validateStream: false })`, nested styles included.
+const styled: Style = (format, text) => {
+  let open = "";
+  let close = "";
+  let body = text;
+  for (const name of typeof format === "string" ? [format] : format) {
+    if ((name as string) === "none") continue;
+    const [start, end, keepClose] = codes(name);
+    open += start;
+    close = end + close;
+    body = reopen(body, end, keepClose ? end + start : start);
+  }
+  return open + body + close;
+};
 
-/** A `styleText` wrapper that always emits escapes when enabled, and returns text unchanged when not. */
+/** Emits ANSI escapes when enabled, and returns text unchanged when not. */
 export function createStyle(enabled: boolean): Style {
   return enabled ? styled : plain;
 }
