@@ -59,10 +59,44 @@ export function actionRequired(
   );
 }
 
-/** Turns anything thrown into a failure: a `FailureError` keeps its own, the rest are `runtime`. */
+/**
+ * Turns anything thrown into a failure: a `FailureError` keeps its own, the rest are `runtime`.
+ * An error with guidance keeps it, read by shape: a nostics `Diagnostic` gives `code`, `fix`, `docs`
+ * and its first source as `file`; an evlog `EvlogError` gives `code`, `why`, `fix` and `link` as `docs`.
+ */
 export function toFailure(error: unknown): Failure {
   if (error instanceof FailureError) return error.failure;
-  return failure("runtime", error instanceof Error ? error.message : describe(error));
+  if (!(error instanceof Error)) return failure("runtime", describe(error));
+  return failure("runtime", error.message, guidance(error));
+}
+
+function text(value: unknown): string | undefined {
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
+/** The `code`, `why`, `fix`, `docs` and `file` an error carries, without depending on nostics or evlog. */
+function guidance(error: Error): Omit<Failure["error"], "message"> {
+  const read = (key: string): unknown => {
+    try {
+      return Reflect.get(error, key);
+    } catch {
+      return undefined;
+    }
+  };
+  const code = text(read("code"));
+  // nostics' `why` is an alias of `message`, so only a separate one adds anything.
+  const why = text(read("why"));
+  const fix = text(read("fix"));
+  const docs = text(read("docs")) ?? text(read("link"));
+  const sources = read("sources");
+  const file = Array.isArray(sources) ? text(sources[0]) : undefined;
+  return {
+    ...(code === undefined ? {} : { code }),
+    ...(why === undefined || why === error.message ? {} : { why }),
+    ...(fix === undefined ? {} : { fix }),
+    ...(docs === undefined ? {} : { docs }),
+    ...(file === undefined ? {} : { file }),
+  };
 }
 
 function describe(value: unknown): string {

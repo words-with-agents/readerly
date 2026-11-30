@@ -278,7 +278,7 @@ class FailureError extends Error { readonly failure: Failure }
 const exitCodes: { readonly ok: 0; readonly failed: 1; readonly usage: 2 };
 ```
 
-`failure` gives `usage` and `action_required` exit code 2 and the others 1, unless `extra.exitCode` says otherwise. `extra` takes the error fields (`code`, `why`, `fix`, `docs`, `file`) plus `schema`, `status`, `exitCode`, `missing` and `rerun`. `actionRequired` builds the `FailureError` `out.ask` throws, with a `missing` list. `toFailure` keeps a `FailureError`'s failure and turns anything else into `runtime`. See [Failures and exit codes](/guide/failures).
+`failure` gives `usage` and `action_required` exit code 2 and the others 1, unless `extra.exitCode` says otherwise. `extra` takes the error fields (`code`, `why`, `fix`, `docs`, `file`) plus `schema`, `status`, `exitCode`, `missing` and `rerun`. `actionRequired` builds the `FailureError` `out.ask` throws, with a `missing` list. `toFailure` keeps a `FailureError`'s failure and turns anything else into `runtime`, keeping the `code`, `why`, `fix`, `docs` (or evlog's `link`) and first `sources` entry of a nostics or evlog error. See [Failures and exit codes](/guide/failures).
 
 ## readerly/tree
 

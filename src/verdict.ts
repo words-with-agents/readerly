@@ -1,5 +1,5 @@
 // Shared wording for the verdict line, so text, agent and jsonl say the same thing.
-import type { Counts, Status } from "./types.ts";
+import type { Counts, Failure, Status } from "./types.ts";
 
 const nouns = {
   error: ["error", "errors"],
@@ -20,6 +20,10 @@ export function countsText(counts: Counts): string {
 /** The word after `acme check:` on the agent verdict line. */
 export function verdictWord(status: Status): string {
   return status === "ok" ? "ok" : status === "failed" ? "failed" : "action required";
+}
+
+export function failureCode({ code, message }: Failure["error"]): string | undefined {
+  return code && !message.startsWith(`${code}:`) ? code : undefined;
 }
 
 /** `rerun` with `flags` added before a `--`, so a parser still reads them as options. */

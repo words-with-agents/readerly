@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
+import { defineDiagnostics } from "nostics";
 import { describe, expect, it } from "vite-plus/test";
 import { actionRequired } from "../src/envelope.ts";
 import { createOut } from "../src/out.ts";
@@ -124,7 +125,7 @@ describe("an action_required failure, in each format", () => {
     expect(deploy({}, [])).toEqual({
       code: 2,
       stdout: "",
-      stderr: `✖ Account is required.
+      stderr: `✖ ACME_INPUT Account is required.
 ├▶ fix: Pass --account.
 ├▶ missing: --account (ACME_ACCOUNT), one of personal, team
 ╰▶ rerun: acme deploy --prod --account <account>
@@ -135,7 +136,7 @@ describe("an action_required failure, in each format", () => {
   it("agent: the same lines on stdout, verdict first", () => {
     expect(deploy({ AI_AGENT: "claude-code" }, [])).toEqual({
       code: 2,
-      stdout: `acme deploy: action required. Account is required.
+      stdout: `acme deploy: action required. ACME_INPUT Account is required.
 fix: Pass --account.
 missing: --account (ACME_ACCOUNT), one of personal, team
 rerun: acme deploy --prod --account <account>
@@ -178,5 +179,55 @@ rerun: acme deploy --prod --account <account>
       message: "Account is required.",
       data: {},
     });
+  });
+});
+
+describe("failure guidance", () => {
+  const build = (format: string, error: unknown) => {
+    const run = record({ NO_COLOR: "1" }, false);
+    const out = createOut({
+      tool: "acme",
+      command: "build",
+      argv: ["--format", format],
+      io: run.io,
+    });
+    expect(out.fail(error)).toBe(1);
+    return { stdout: run.stdout(), stderr: run.stderr() };
+  };
+
+  it("keeps the agent verdict on line 1 without changing structured metadata", () => {
+    const diagnostics = defineDiagnostics({
+      codes: { ACME_CONFIG: { why: "Config is missing." } },
+    });
+    const file = "my\nproject/acme.config.ts:3:1";
+    const error = diagnostics.ACME_CONFIG({ sources: [file] });
+    expect(build("agent", error).stdout).toBe(
+      "acme build: failed. ACME_CONFIG my project/acme.config.ts:3:1 Config is missing.\n",
+    );
+    expect(JSON.parse(build("json", error).stdout).error).toMatchObject({ file });
+    const records = build("jsonl", error).stdout.trimEnd().split("\n");
+    expect(JSON.parse(records[1]!)).toMatchObject({ type: "error", file });
+  });
+
+  it("flattens line breaks in a failure code in agent output", () => {
+    const error = Object.assign(new Error("Config is missing."), { code: "ACME\rCONFIG" });
+    expect(build("agent", error).stdout).toBe(
+      "acme build: failed. ACME CONFIG Config is missing.\n",
+    );
+  });
+
+  it("does not repeat an error code already present in the message", () => {
+    let error: unknown;
+    try {
+      readFileSync(join(import.meta.dirname, "golden", "missing-config-for-enoent-test"));
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toMatchObject({ code: "ENOENT" });
+    expect(build("text", error).stderr).toMatch(/^✖ ENOENT: /);
+    expect(build("agent", error).stdout).toMatch(/^acme build: failed\. ENOENT: /);
+    expect(JSON.parse(build("json", error).stdout).error).toMatchObject({ code: "ENOENT" });
+    const records = build("jsonl", error).stdout.trimEnd().split("\n");
+    expect(JSON.parse(records[1]!)).toMatchObject({ type: "error", code: "ENOENT" });
   });
 });
