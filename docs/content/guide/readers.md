@@ -118,7 +118,7 @@ With `AI_AGENT=0` and `CLAUDECODE=1` in a TTY, the reader is `terminal` with `re
 
 ## CI providers
 
-`ciName(env)` in [`src/ci.ts`](https://github.com/loadsheet/readerly/blob/main/src/ci.ts) checks these in order. A bare-name variable counts when it is set and not an opt-out value.
+`ciName(env)` in [`src/ci.ts`](https://github.com/words-with-agents/readerly/blob/main/src/ci.ts) checks these in order. A bare-name variable counts when it is set and not an opt-out value.
 
 | `ci.name` | Variable |
 | --- | --- |

@@ -162,7 +162,7 @@ With `--json`, the document has the message only:
 
 ## action_required in every format
 
-[`test/golden.test.ts`](https://github.com/loadsheet/readerly/blob/main/test/golden.test.ts) runs `acme deploy --prod` without an account, which exits with code 2. A person at a terminal gets this on stderr, with stdout empty:
+[`test/golden.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden.test.ts) runs `acme deploy --prod` without an account, which exits with code 2. A person at a terminal gets this on stderr, with stdout empty:
 
 ```text
 ✖ Account is required.

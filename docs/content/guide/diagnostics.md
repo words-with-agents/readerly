@@ -9,7 +9,7 @@ A diagnostic is one finding your command reports, such as a lint error or a conf
 
 ## The record
 
-Every diagnostic is a `DiagnosticRecord` from [`src/types.ts`](https://github.com/loadsheet/readerly/blob/main/src/types.ts). It follows the nostics shape and adds a location.
+Every diagnostic is a `DiagnosticRecord` from [`src/types.ts`](https://github.com/words-with-agents/readerly/blob/main/src/types.ts). It follows the nostics shape and adds a location.
 
 | Field | Type | What it holds |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ In `text`, `agent` and `json`, nothing prints when you call them. readerly colle
 
 ## How text prints them
 
-A person at a terminal gets the `acme check` example from [`test/golden`](https://github.com/loadsheet/readerly/blob/main/test/golden) like this, without the color:
+A person at a terminal gets the `acme check` example from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden) like this, without the color:
 
 ```text
 ✖ 2 errors, 1 warning in 212 files (0.8s)

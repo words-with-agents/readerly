@@ -97,7 +97,7 @@ It prints the record, ready for `out.diagnostic()`:
 {"severity":"error","code":"ACME_E002","message":"config not found","file":"acme.config.ts","line":4,"sources":["acme.config.ts:4"]}
 ```
 
-The mapping, from [`src/nostics.ts`](https://github.com/loadsheet/readerly/blob/main/src/nostics.ts):
+The mapping, from [`src/nostics.ts`](https://github.com/words-with-agents/readerly/blob/main/src/nostics.ts):
 
 | nostics | `DiagnosticRecord` |
 | --- | --- |
@@ -109,4 +109,4 @@ The mapping, from [`src/nostics.ts`](https://github.com/loadsheet/readerly/blob/
 
 A source in `file:line:column` or `file:line` form gives the location. Any other string becomes `file` alone, so `acme.config.ts` gives `file: "acme.config.ts"`. Windows paths such as `C:/a.ts:4:2` keep their drive letter.
 
-[`test/nostics.test.ts`](https://github.com/loadsheet/readerly/blob/main/test/nostics.test.ts) runs these round trips against nostics itself.
+[`test/nostics.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/nostics.test.ts) runs these round trips against nostics itself.

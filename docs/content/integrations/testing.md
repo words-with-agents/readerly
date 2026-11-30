@@ -7,7 +7,7 @@ icon: i-lucide-flask-conical
 
 A readerly command prints something different for each reader, so one test per reader catches a change that only an agent or only CI would see. You don't need a real terminal or real environment variables: `createOut` takes an `Io` with the environment, the three streams and a clock, and reads nothing else from `process`.
 
-readerly tests itself this way in [`test/golden.test.ts`](https://github.com/loadsheet/readerly/blob/main/test/golden.test.ts). The examples below use the same `acme check` command, from [`test/golden/check.ts`](https://github.com/loadsheet/readerly/blob/main/test/golden/check.ts), and ran against those golden files.
+readerly tests itself this way in [`test/golden.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden.test.ts). The examples below use the same `acme check` command, from [`test/golden/check.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden/check.ts), and ran against those golden files.
 
 ## Make the command testable
 
@@ -140,7 +140,7 @@ next: acme explain <code>   (explains one code)
 
 ## Golden files
 
-Keep one file per reader and stream, named after both: `terminal.stdout.txt`, `agent.stdout.txt`, `actions.stderr.txt`, `json.stdout.json`. Compare them with `toBe`, never with a loose match, so a changed space or glyph fails the test. Write each file once from a run you read line by line, then commit it. readerly's own goldens are in [`test/golden/`](https://github.com/loadsheet/readerly/tree/main/test/golden).
+Keep one file per reader and stream, named after both: `terminal.stdout.txt`, `agent.stdout.txt`, `actions.stderr.txt`, `json.stdout.json`. Compare them with `toBe`, never with a loose match, so a changed space or glyph fails the test. Write each file once from a run you read line by line, then commit it. readerly's own goldens are in [`test/golden/`](https://github.com/words-with-agents/readerly/tree/main/test/golden).
 
 To test the order of writes, such as findings before a prompt, keep every chunk in an array tagged with its stream instead of two strings. `test/golden.test.ts` checks that the `ACME010` row comes before the `? ` prompt and the `next:` line after it.
 
@@ -165,4 +165,4 @@ it("takes a fixed detection instead of reading env", async () => {
 
 `AI_AGENT` is set, but the fixed detection says `pipe`, so the command prints `text`.
 
-For a table of environments and flags with the reader and profile each one gets, see [`test/reader-matrix.test.ts`](https://github.com/loadsheet/readerly/blob/main/test/reader-matrix.test.ts).
+For a table of environments and flags with the reader and profile each one gets, see [`test/reader-matrix.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/reader-matrix.test.ts).

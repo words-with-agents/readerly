@@ -111,7 +111,7 @@ const fix = await out.confirm({
 
 A person at a terminal gets `? Apply 2 safe fixes? (y/N) ` on stderr. `y`, `yes`, `true` and `1` confirm, `n`, `no`, `false` and `0` refuse, in any case, and an empty answer takes the default. With `default: true`, the hint is `(Y/n)`.
 
-When no prompt may run, a default of `false` adds a `next:` line with the flag and `reason`. A coding agent gets this from the [golden `agent` output](https://github.com/loadsheet/readerly/blob/main/test/golden/agent.stdout.txt):
+When no prompt may run, a default of `false` adds a `next:` line with the flag and `reason`. A coding agent gets this from the [golden `agent` output](https://github.com/words-with-agents/readerly/blob/main/test/golden/agent.stdout.txt):
 
 ```text
 next: acme check --fix   (applies 2 safe fixes)
@@ -138,7 +138,7 @@ rerun: acme db drop --confirm prod-db
 
 ## Findings print above the prompt
 
-Before a prompt writes anything, readerly renders what the command collected so far. The verdict and rows go to stdout, then the question goes to stderr. A person at a terminal running the golden `acme check` sees the [`terminal.stdout.txt`](https://github.com/loadsheet/readerly/blob/main/test/golden/terminal.stdout.txt) rows first, then:
+Before a prompt writes anything, readerly renders what the command collected so far. The verdict and rows go to stdout, then the question goes to stderr. A person at a terminal running the golden `acme check` sees the [`terminal.stdout.txt`](https://github.com/words-with-agents/readerly/blob/main/test/golden/terminal.stdout.txt) rows first, then:
 
 ```text
 ? Apply 2 safe fixes? (y/N) 

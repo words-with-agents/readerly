@@ -5,7 +5,7 @@ navigation.order: 6
 icon: i-lucide-flag
 ---
 
-Every command built on readerly accepts the same reader flags. `readerFlags(argv)` in [`src/flags.ts`](https://github.com/loadsheet/readerly/blob/main/src/flags.ts) scans for them, and `createOut` calls it with the `argv` you pass.
+Every command built on readerly accepts the same reader flags. `readerFlags(argv)` in [`src/flags.ts`](https://github.com/words-with-agents/readerly/blob/main/src/flags.ts) scans for them, and `createOut` calls it with the `argv` you pass.
 
 | Flag | What it changes |
 | --- | --- |
@@ -41,7 +41,7 @@ Hand `rest` to your argument parser. [Argument parsers](/integrations/argument-p
 
 ## What the flags set in the profile
 
-`resolveProfile()` in [`src/profile.ts`](https://github.com/loadsheet/readerly/blob/main/src/profile.ts) combines the flags with the environment and [detection](/guide/readers) into one `Profile`. `createOut` exposes it as `out.profile`.
+`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) combines the flags with the environment and [detection](/guide/readers) into one `Profile`. `createOut` exposes it as `out.profile`.
 
 | `Profile` field | Set by |
 | --- | --- |

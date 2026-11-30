@@ -9,7 +9,7 @@ icon: i-lucide-braces
 
 ## The json document
 
-A program that runs the golden `acme check --json` gets [`json.stdout.json`](https://github.com/loadsheet/readerly/blob/main/test/golden/json.stdout.json) on stdout:
+A program that runs the golden `acme check --json` gets [`json.stdout.json`](https://github.com/words-with-agents/readerly/blob/main/test/golden/json.stdout.json) on stdout:
 
 ```json
 {
@@ -104,7 +104,7 @@ out.set({ durationMs: 840 });
 
 ## The jsonl stream
 
-A program that runs the golden `acme check --format jsonl` gets [`jsonl.stdout.jsonl`](https://github.com/loadsheet/readerly/blob/main/test/golden/jsonl.stdout.jsonl):
+A program that runs the golden `acme check --format jsonl` gets [`jsonl.stdout.jsonl`](https://github.com/words-with-agents/readerly/blob/main/test/golden/jsonl.stdout.jsonl):
 
 ```text
 {"type":"version","schema":"acme.check/v1","tool":"acme@1.2.0"}
