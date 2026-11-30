@@ -13,7 +13,7 @@ Every command built on readerly accepts the same reader flags. `createOut` scans
 | `--json` | The same as `--format json`. `--format` wins when both are given. |
 | `--full` | Turns the agent [budget](/guide/agents#budget) and the terminal's row cap off, and adds each diagnostic's `why` and `docs`. |
 | `--max-chars <n>` | Sets the budget to `n` characters, a positive integer. `--full` wins over it. |
-| `--color`, `--no-color` | Turns color on or off in `text`. The last one given wins. |
+| `--color`, `--no-color` | Turns color on or off in `text` and your own formats. The last one given wins. |
 | `--no-input`, `--non-interactive` | Turns prompts off. A prompt with a default uses it; one without fails with `action_required`. |
 | `--yes`, `-y` | Answers yes to an `out.confirm` nothing else answered, except one that asks for a typed name. |
 | `--verbose` | Prints the profile's reasons and `out.debug()` lines on stderr. |
@@ -39,7 +39,7 @@ Hand `rest` to your argument parser, as [Get started](/guide/installation#wire-y
 
 ## Color
 
-Only `text` prints color. `agent`, `json` and `jsonl` never print an escape code, even with `--color`. For `text`, readerly takes the first signal that applies:
+`agent`, `json` and `jsonl` never print an escape code, even with `--color`. For `text` and [your own formats](/guide/formats#your-own-format), readerly takes the first signal that applies:
 
 1. `--color` or `--no-color`.
 2. `FORCE_COLOR`: off for `0` or `false`, on for any other value, the empty string included.
