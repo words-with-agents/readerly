@@ -1,6 +1,4 @@
 // The shared contract every readerly module builds on. Types only: this file emits no code.
-import type { styleText } from "node:util";
-
 /** Environment variables, read at call time and never mutated. */
 export type Env = Readonly<Record<string, string | undefined>>;
 
@@ -73,8 +71,45 @@ export interface Profile {
   why: Record<"format" | "color" | "interactive" | "budget", string>;
 }
 
-/** One `node:util` `styleText` format, such as `bold` or `red`. */
-export type StyleFormat = Exclude<Parameters<typeof styleText>[0], readonly unknown[]>;
+/** A foreground color name, as `node:util` `styleText` takes it. */
+type ForegroundColor =
+  | "black"
+  | "blackBright"
+  | "blue"
+  | "blueBright"
+  | "cyan"
+  | "cyanBright"
+  | "gray"
+  | "green"
+  | "greenBright"
+  | "grey"
+  | "magenta"
+  | "magentaBright"
+  | "red"
+  | "redBright"
+  | "white"
+  | "whiteBright"
+  | "yellow"
+  | "yellowBright";
+
+/** One style, such as `bold`, `red`, `bgBlue` or `#ff8800`: the formats `node:util` `styleText` takes. */
+export type StyleFormat =
+  | ForegroundColor
+  | `bg${Capitalize<ForegroundColor>}`
+  | "blink"
+  | "bold"
+  | "dim"
+  | "doubleunderline"
+  | "framed"
+  | "hidden"
+  | "inverse"
+  | "italic"
+  | "none"
+  | "overlined"
+  | "reset"
+  | "strikethrough"
+  | "underline"
+  | `#${string}`;
 
 /** Applies styles to text, or returns it unchanged when color is off. */
 export type Style = (format: StyleFormat | readonly StyleFormat[], text: string) => string;

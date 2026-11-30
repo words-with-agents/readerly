@@ -1,6 +1,8 @@
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, expectTypeOf, it } from "vite-plus/test";
+import { styleText } from "node:util";
 import { colorEnabled, createStyle } from "../src/color.ts";
-import type { Env } from "../src/types.ts";
+import { STYLE_CODES } from "../src/sgr.ts";
+import type { Env, StyleFormat } from "../src/types.ts";
 
 const flags = [undefined, true, false] as const;
 const forceColors = [undefined, "", "0", "false", "1"] as const;
@@ -69,5 +71,38 @@ describe("createStyle", () => {
     const style = createStyle(false);
     expect(style("red", "x")).toBe("x");
     expect(style(["bold", "green"], "ok")).toBe("ok");
+  });
+});
+
+describe("createStyle against styleText", () => {
+  const style = createStyle(true);
+  // Node's own types list fewer names than styleText accepts, so the reference call is cast.
+  const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
+    styleText(format as Parameters<typeof styleText>[0], text, { validateStream: false });
+
+  it("takes every format the installed @types/node lists for styleText", () => {
+    expectTypeOf<Parameters<typeof styleText>[0]>().toExtend<
+      StyleFormat | readonly StyleFormat[]
+    >();
+  });
+
+  it.each([...Object.keys(STYLE_CODES), "none"] as StyleFormat[])(
+    "writes the same bytes for %s, nested in itself",
+    (format) => {
+      const text = `a${node(format, "b")}c`;
+      expect(style(format, text)).toBe(node(format, text));
+    },
+  );
+
+  it("writes the same bytes for lists, hex colors and mixed nesting", () => {
+    const text = `a${node("red", "b")}${node("bold", "x")}${node("dim", "y")}c`;
+    for (const format of [
+      ["bold", "red"],
+      ["dim", "bgBlue", "underline"],
+      ["bold", "none", "#f80"],
+      "#f80",
+      "#00ff88",
+    ] as const)
+      expect(style(format, text)).toBe(node(format, text));
   });
 });
