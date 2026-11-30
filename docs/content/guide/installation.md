@@ -11,9 +11,6 @@ pnpm add readerly
 
 Requires Node 22.12 or later. readerly is ESM only and has no dependencies.
 
-> [!NOTE]
-> readerly is not on npm yet. Until it is, clone the repository, run `pnpm install` and `pnpm build` to write `dist/`, and depend on it by path, such as `"readerly": "file:../readerly"` in your `package.json`, or as a workspace package in a monorepo.
-
 ## First command
 
 ::steps
