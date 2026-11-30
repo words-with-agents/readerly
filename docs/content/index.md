@@ -13,45 +13,47 @@ A command reports its findings once. readerly works out who runs it and prints c
 ```sh pm
 pnpm add readerly
 ```
-::
 
-## Write it once
-
+#code
 ```ts [check.ts]
 import { createOut } from "readerly";
 
-// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
-export async function check(argv: string[], fix?: boolean): Promise<number> {
-  const out = createOut<{ files: number; durationMs: number }>({
-    tool: "acme",
-    command: "check",
-    argv,
-    summary: (result) =>
-      result.files === undefined
-        ? undefined
-        : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
+export async function check(argv: string[], fix?: boolean) {
+  const out = createOut({
+    tool: "acme", command: "check", argv,
   });
+
+  // 1. Report what you found
   for (const finding of await scan()) out.diagnostic(finding);
-  out.set({ files: 212, durationMs: 840 });
-  if (
-    await out.confirm({
-      name: "fix",
-      flag: "--fix",
-      value: fix,
-      default: false,
-      message: "Apply 2 safe fixes?",
-      reason: "applies 2 safe fixes",
-    })
-  )
-    await applyFixes();
+
+  // 2. Ask, like you would ask a person
+  const apply = await out.confirm({
+    name: "fix",
+    flag: "--fix",
+    value: fix,
+    default: false,
+    message: "Apply 2 safe fixes?",
+    reason: "applies 2 safe fixes",
+  });
+  if (apply) await applyFixes();
+
+  // 3. Say what to run next
   out.next("acme explain <code>", "explains one code");
-  return out.end();
+  return out.end({ summary: "in 212 files (0.8s)" });
 }
 ```
 
-## Person and agent output
+#agent
+```text
+$ acme check
+acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
+error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
+warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+next: acme check --fix   (applies 2 safe fixes)
+next: acme explain <code>   (explains one code)
+```
 
-::readerly-compare
 #person
 ```text
 $ acme check
@@ -68,20 +70,13 @@ warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
 next: acme explain <code>   (explains one code)
 ```
 
-#agent
+#actions
 ```text
-$ acme check
-acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
-error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
-error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
-warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
-next: acme check --fix   (applies 2 safe fixes)
-next: acme explain <code>   (explains one code)
+::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
+::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
+::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
 ```
 ::
-
-- **A person at a terminal** gets color, a tree with the why and fix each finding provides, and a prompt they can answer.
-- **A coding agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. The prompt it can't answer becomes a `next:` line with the flag that answers it.
 
 ## Run it as each reader
 
