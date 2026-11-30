@@ -9,7 +9,7 @@ When the reader is a coding agent, readerly prints the `agent` format. This page
 
 ## What an agent gets
 
-The `acme check` example from [`test/golden`](https://github.com/loadsheet/readerly/blob/main/test/golden), as a coding agent gets it:
+The `acme check` example from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden), as a coding agent gets it:
 
 ```text
 acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
@@ -35,7 +35,7 @@ Failures go to stdout in this format too, so an agent sees the error, the fix an
 
 ## Known harnesses
 
-The harness registry in [`src/registry.ts`](https://github.com/loadsheet/readerly/blob/main/src/registry.ts) lists each agent readerly knows. A bare marker name counts when the variable is set and not `0`, `false`, `no`, `off` or empty; `NAME=value` must match exactly.
+The harness registry in [`src/registry.ts`](https://github.com/words-with-agents/readerly/blob/main/src/registry.ts) lists each agent readerly knows. A bare marker name counts when the variable is set and not `0`, `false`, `no`, `off` or empty; `NAME=value` must match exactly.
 
 | `id` | Strong markers | Weak markers | `sessionId` from | Also reads |
 | --- | --- | --- | --- | --- |

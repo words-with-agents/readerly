@@ -25,7 +25,7 @@ The profile for that run, from `resolveProfile` with no flags:
 
 ## What the runner prints
 
-The `acme check` example from [`test/golden/check.ts`](https://github.com/loadsheet/readerly/blob/main/test/golden/check.ts) exits `1`. On stdout, GitHub Actions gets:
+The `acme check` example from [`test/golden/check.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden/check.ts) exits `1`. On stdout, GitHub Actions gets:
 
 ```text
 ✖ 2 errors, 1 warning in 212 files (0.8s)

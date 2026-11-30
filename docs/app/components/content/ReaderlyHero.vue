@@ -64,7 +64,7 @@ function onTabKey(event: KeyboardEvent, index: number) {
         <UButton to="/guide/installation" color="primary" size="lg" trailing-icon="i-lucide-arrow-right">
           Get started
         </UButton>
-        <UButton to="https://github.com/loadsheet/readerly" target="_blank" color="neutral" variant="outline" size="lg" icon="i-simple-icons-github">
+        <UButton to="https://github.com/words-with-agents/readerly" target="_blank" color="neutral" variant="outline" size="lg" icon="i-simple-icons-github">
           GitHub
         </UButton>
       </div>

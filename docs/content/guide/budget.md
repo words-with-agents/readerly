@@ -9,7 +9,7 @@ A coding agent reads a command's output through a host that cuts long output. re
 
 ## The default is 8,000 characters
 
-`DEFAULT_REPORT_BUDGET` in [`src/budget.ts`](https://github.com/loadsheet/readerly/blob/main/src/budget.ts) is `8000`. That is under Claude Code's 30,000-character Bash output limit and Codex's 10,000-token cap. Codex cuts from the middle, so a report that runs over loses the lines an agent needs most, between the verdict and the next steps.
+`DEFAULT_REPORT_BUDGET` in [`src/budget.ts`](https://github.com/words-with-agents/readerly/blob/main/src/budget.ts) is `8000`. That is under Claude Code's 30,000-character Bash output limit and Codex's 10,000-token cap. Codex cuts from the middle, so a report that runs over loses the lines an agent needs most, between the verdict and the next steps.
 
 The profile sets the budget in this order:
 

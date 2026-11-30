@@ -100,7 +100,7 @@ The built-in `text` renderer prints the verdict in the head and starts each tail
 
 ## Real tools through renderers
 
-[`test/golden-tools.test.ts`](https://github.com/loadsheet/readerly/blob/main/test/golden-tools.test.ts) runs fleet's and glosslint's output through `createOut` and compares it byte for byte with their own tests.
+[`test/golden-tools.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden-tools.test.ts) runs fleet's and glosslint's output through `createOut` and compares it byte for byte with their own tests.
 
 fleet keeps its `--json` document and moves human lines to stderr under `--json`:
 

@@ -57,7 +57,7 @@ export default defineNuxtConfig({
         { label: 'API', to: '/guide/api' },
       ],
     },
-    github: { repo: 'loadsheet/readerly', dir: 'docs/content' },
+    github: { repo: 'words-with-agents/readerly', dir: 'docs/content' },
     seoAudit: 'error',
     parser: 'parser.ts',
   },

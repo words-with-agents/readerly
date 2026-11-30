@@ -5,7 +5,7 @@ navigation.order: 5
 icon: i-lucide-file-text
 ---
 
-A format is how a command's output is written. readerly has four built in, and a tool can add its own. This page shows the `acme check` example from [`test/golden`](https://github.com/loadsheet/readerly/blob/main/test/golden) in each.
+A format is how a command's output is written. readerly has four built in, and a tool can add its own. This page shows the `acme check` example from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden) in each.
 
 | Format | Picked for | Color | Writes |
 | --- | --- | --- | --- |
@@ -125,7 +125,7 @@ A `version` record first, one record per diagnostic, log or next step as the com
 
 ## How readerly picks the format
 
-`resolveProfile()` in [`src/profile.ts`](https://github.com/loadsheet/readerly/blob/main/src/profile.ts) takes the first of these that is set:
+`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) takes the first of these that is set:
 
 1. `--format <name>`.
 2. `--json`, the same as `--format json`. When both are given, `--format` wins.

@@ -11,7 +11,7 @@ readerly decides color once per run, with one rule, and prints the same small se
 
 Only the `text` format prints color. `agent`, `json` and `jsonl` never print an escape code, even with `--color`, so an agent or a parser never has to strip one.
 
-For `text`, `colorDecision()` in [`src/color.ts`](https://github.com/loadsheet/readerly/blob/main/src/color.ts) takes the first signal that applies:
+For `text`, `colorDecision()` in [`src/color.ts`](https://github.com/words-with-agents/readerly/blob/main/src/color.ts) takes the first signal that applies:
 
 1. `--color` turns color on, and `--no-color` turns it off. The last one given wins.
 2. `FORCE_COLOR`, when set, turns color off for `0` or `false` and on for any other value, the empty string included.

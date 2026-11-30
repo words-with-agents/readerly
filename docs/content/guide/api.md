@@ -319,7 +319,7 @@ function withFlag(rerun: string, flags: string): string
 
 ## Types
 
-All from [`src/types.ts`](https://github.com/loadsheet/readerly/blob/main/src/types.ts), exported from `readerly`.
+All from [`src/types.ts`](https://github.com/words-with-agents/readerly/blob/main/src/types.ts), exported from `readerly`.
 
 ```ts
 type Env = Readonly<Record<string, string | undefined>>;

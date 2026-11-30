@@ -21,7 +21,7 @@
   "author": "onmax",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/loadsheet/readerly.git"
+    "url": "git+https://github.com/words-with-agents/readerly.git"
   },
   "files": [
     "dist"
