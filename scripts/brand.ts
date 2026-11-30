@@ -70,6 +70,9 @@ const glyphs: Record<string, { width: number; d: string }> = {
   y: { width: 14, d: "M1.5 -12.5V-7A5.5 5.5 0 0 0 12.5 -7M12.5 -12.5V0.5A5.5 5.5 0 0 1 7 6H4" },
 };
 const kerning: Record<string, number> = { re: 2.2, rl: 2.8 };
+/** Where the ink of the wordmark ends, round caps included: the top of the `d` and `l`, the tail of the `y`. */
+const inkTop = -20;
+const inkBottom = 6 + stroke / 2;
 
 function wordmark(): { paths: string; width: number } {
   const word = "readerly";
@@ -97,17 +100,26 @@ function lockup(t: Theme): string {
   const { paths, width } = wordmark();
   const x = 32 + gap - 4;
   const total = +(x + width * scale + 1).toFixed(1);
-  const words = `<g transform="translate(${x} ${+(16 + 7 * scale).toFixed(2)}) scale(${scale})" fill="none" stroke="${t.ink}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`;
-  return svg(`0 0 ${total} 32`, Math.round(total * 2), 64, mark(paint(t)) + words);
+  const baseline = 16 + 7 * scale;
+  // The mark fills the 32-unit grid; the `y` tail hangs below it, so the height leaves room for it.
+  const height = +(baseline + inkBottom * scale + 1).toFixed(1);
+  const words = `<g transform="translate(${x} ${+baseline.toFixed(2)}) scale(${scale})" fill="none" stroke="${t.ink}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`;
+  return svg(
+    `0 0 ${total} ${height}`,
+    Math.round(total * 2),
+    Math.round(height * 2),
+    mark(paint(t)) + words,
+  );
 }
 
 function wordmarkOnly(t: Theme): string {
   const { paths, width } = wordmark();
   const w = +(width + 2).toFixed(1);
+  const h = inkBottom - inkTop + 2;
   return svg(
-    `-1 -21 ${w} 28`,
+    `-1 ${inkTop - 1} ${w} ${h}`,
     Math.round(w * 2),
-    56,
+    Math.round(h * 2),
     `<g fill="none" stroke="${t.ink}" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round">${paths}</g>`,
   );
 }
