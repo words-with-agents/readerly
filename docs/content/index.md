@@ -16,23 +16,23 @@ pnpm add readerly
 
 #code
 ```ts [check.ts]
-import { createOut } from "readerly";
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
 
 const argv = process.argv.slice(2);
-const fix = argv.includes("--fix") || undefined; // unset: ask
+const { values: { fix } } = parseArgs({
+  args: readerFlags(argv).rest,
+  options: { fix: { type: "boolean" } }, allowPositionals: true,
+});
 const out = createOut({ tool: "acme", command: "check", argv });
-
-// 1. Report what you found
 for (const finding of await scan()) out.diagnostic(finding);
 
-// 2. Ask, like you would ask a person
 const apply = await out.confirm({
   name: "fix", flag: "--fix", value: fix, default: false,
   message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
 });
 if (apply) await applyFixes();
 
-// 3. Say what to run next
 out.next("acme explain <code>", "explains one code");
 process.exitCode = out.end({ summary: "in 212 files (0.8s)" });
 ```
