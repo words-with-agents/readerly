@@ -1,8 +1,22 @@
 {
   "name": "readerly",
   "version": "0.0.0",
-  "private": true,
   "description": "Reader-aware output for CLIs: detects whether a person, a coding agent, CI or a pipe reads the output and shapes it for that reader.",
+  "keywords": [
+    "agent",
+    "ai-agent",
+    "ansi",
+    "ci",
+    "cli",
+    "color",
+    "github-actions",
+    "json",
+    "output",
+    "terminal",
+    "tty"
+  ],
+  "homepage": "https://readerly.loadsheet.dev",
+  "bugs": "https://github.com/words-with-agents/readerly/issues",
   "license": "MIT",
   "author": "onmax",
   "repository": {
@@ -64,6 +78,10 @@
       "default": "./dist/out.mjs"
     },
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
     "build": "tsdown",
