@@ -52,9 +52,36 @@ export async function check(argv: string[]): Promise<number> {
 
 You write the command once. It reports findings, asks a question and suggests what to run next, and never checks who is reading. `createOut` does that check, from the flags, the environment (`CI`, `AI_AGENT`, the markers coding agents set) and the TTY, and picks the output.
 
-Here is that command as a person at a terminal sees it, and as a coding agent sees it:
+Here is that command as a person at a terminal sees it, and as a coding agent sees it.
 
-<img src="assets/readme-demo.svg" alt="The same acme check run twice. A person at a terminal gets a red ✖ verdict, colored error and warn labels, a dim tree with the why: and fix: a finding provides, and the prompt Apply 2 safe fixes? (y/N). A coding agent gets plain lines: the verdict first, one line per finding with its fix inline when it has one, and the prompt turned into next: acme check --fix." width="100%">
+**A person at a terminal**
+
+```text
+$ acme check
+✖ 2 errors, 1 warning in 212 files (0.8s)
+
+error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
+├▶ why: The value is fixed at build time
+╰▶ fix: Read it inside the handler
+error ACME004  src/db.ts:3:1  Top-level await in a server entry
+╰▶ fix: Move the call into the plugin setup
+warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
+? Apply 2 safe fixes? (y/N) n
+
+next: acme explain <code>   (explains one code)
+```
+
+**A coding agent**
+
+```text
+$ acme check
+acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
+error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
+warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+next: acme check --fix   (applies 2 safe fixes)
+next: acme explain <code>   (explains one code)
+```
 
 - **The person** gets color, a tree with the why and fix a finding provides, and a prompt they can answer.
 - **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
@@ -69,7 +96,7 @@ Other readers get their own output from the same code:
 | `--format json`        | one JSON document                             |
 | `--format jsonl`       | one JSON record per line                      |
 
-[test/golden](test/golden) has the exact output for each reader, and [scripts/readme-demo.ts](scripts/readme-demo.ts) draws the picture above from it.
+[test/golden](test/golden) has the exact output for each reader, and a test checks the samples above against it.
 
 The layers below `createOut` work on their own as subpath exports:
 
