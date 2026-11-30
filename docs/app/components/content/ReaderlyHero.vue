@@ -73,9 +73,9 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
           </figcaption>
           <ul>
             <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
-              <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" />
+              <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
               <div>
-                <p><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
+                <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
                 <p>{{ a.message }}</p>
               </div>
             </li>
@@ -431,6 +431,16 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
 
 .rl-actions li strong {
   color: var(--ui-text-highlighted);
+}
+
+/* The icon is decorative, so the severity is spoken from this hidden word instead. */
+.rl-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .rl-actions li code {
