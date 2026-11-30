@@ -3,7 +3,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "vite-plus/test";
-import { runCheck, type Run, type Scenario, type Stream } from "../docs/app/demo/run.ts";
+import { annotations, colorPerson } from "../docs/app/demo/hero.ts";
+import {
+  ansiToHtml,
+  runCheck,
+  type Run,
+  type Scenario,
+  type Stream,
+} from "../docs/app/demo/run.ts";
 
 const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
 
@@ -80,5 +87,39 @@ describe("the docs demo", () => {
     expect(stdout).not.toBe(stripVTControlCharacters(stdout));
     expect(stdout).toContain("Applied 2 fixes.");
     expect(text(run, "echo")).toBe("y\n");
+  });
+
+  it("the landing hero colors the person's output as the colored run does", async () => {
+    const run = await demo({ ...tty, env: { TERM: "xterm-256color" } }, "n");
+    const colored = run.writes.map((w) => w.text).join("");
+    expect(colorPerson(`$ acme check\n${stripVTControlCharacters(colored)}`)).toBe(
+      `<span class="rl-dim">$</span> acme check\n${ansiToHtml(colored)}`,
+    );
+  });
+
+  it("the landing hero reads GitHub Actions lines as annotations", () => {
+    expect(annotations(golden("actions.stderr.txt"))).toEqual([
+      {
+        level: "error",
+        title: "ACME001",
+        file: "src/app.ts",
+        line: "14",
+        message: "Route handler reads process.env at module scope",
+      },
+      {
+        level: "error",
+        title: "ACME004",
+        file: "src/db.ts",
+        line: "3",
+        message: "Top-level await in a server entry",
+      },
+      {
+        level: "warning",
+        title: "ACME010",
+        file: "vite.config.ts",
+        line: "8",
+        message: "Alias shadows a workspace package",
+      },
+    ]);
   });
 });

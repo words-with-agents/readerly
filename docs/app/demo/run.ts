@@ -168,7 +168,7 @@ export function runCheck(scenario: Scenario, update: (run: Run) => void): RunHan
 
 const fgClass: Record<number, string> = { 31: 'red', 32: 'green', 33: 'yellow', 36: 'cyan', 90: 'dim' }
 
-const escapeHtml = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+export const escapeHtml = (text: string): string => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 
 /** SGR escapes to spans with `rl-bold`, `rl-dim` and `rl-<color>` classes; any other escape is dropped. */
 export function ansiToHtml(text: string): string {
