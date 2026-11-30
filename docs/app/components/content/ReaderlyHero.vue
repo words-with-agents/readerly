@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// `::readerly-hero`: the headline, the pitch and the install line in the default slot, then one command and what three
-// readers get from it. `#code` renders as the site's code block; `#agent`, `#person` and `#actions` are the plain text
-// each reader gets (test/readme.test.ts holds them to the goldens), drawn here as a terminal and as GitHub annotations.
+// `::readerly-hero`: the headline, the pitch and the install line in the default slot; beside them, one command and a
+// tab for each of three readers. `#code` renders as the site's code block; `#agent`, `#person` and `#actions` are the
+// plain text each reader gets (test/readme.test.ts holds them to the goldens), drawn here as a terminal and as GitHub
+// annotations.
 import type { VNode } from 'vue'
 import { annotations, colorPerson } from '~/demo/hero'
 
@@ -21,6 +22,27 @@ function textOf(nodes: (VNode | string)[] | undefined): string {
 }
 
 const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).replace(/\n+$/, '')
+
+const readers = [
+  { id: 'agent', label: 'Coding agent', icon: 'i-lucide-bot', note: 'Verdict first, one line per finding, no escape codes' },
+  { id: 'person', label: 'Terminal', icon: 'i-lucide-square-terminal', note: 'Color, a why and fix tree, a prompt' },
+  { id: 'actions', label: 'GitHub Actions', icon: 'i-simple-icons-githubactions', note: 'Annotations on the diff' },
+] as const
+type ReaderId = typeof readers[number]['id']
+
+const reader = ref<ReaderId>('agent')
+const note = computed(() => readers.find(r => r.id === reader.value)!.note)
+const tabs = useTemplateRef<HTMLButtonElement[]>('tabs')
+
+/** Arrow keys, Home and End move between the tabs and open the one they land on. */
+function onKey(event: KeyboardEvent, index: number) {
+  const last = readers.length - 1
+  const next = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key]
+  if (next === undefined) return
+  event.preventDefault()
+  reader.value = readers[next]!.id
+  tabs.value?.[next]?.focus()
+}
 </script>
 
 <template>
@@ -43,57 +65,69 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
         <slot name="code" />
       </div>
 
-      <div class="rl-outs">
-        <figure class="rl-out rl-dark">
-          <span class="rl-wire" aria-hidden="true" />
-          <figcaption>
-            <UIcon name="i-lucide-bot" />
-            <strong>A coding agent</strong>
-            <span class="rl-note">Verdict first, one line per finding, no escape codes</span>
-          </figcaption>
-          <pre class="rl-agent">{{ read('agent') }}</pre>
-        </figure>
-
-        <figure class="rl-out rl-dark">
-          <span class="rl-wire" aria-hidden="true" />
-          <figcaption>
-            <UIcon name="i-lucide-square-terminal" />
-            <strong>A person at a terminal</strong>
-            <span class="rl-note">Color, a why and fix tree, a prompt</span>
-          </figcaption>
-          <pre class="rl-person" v-html="colorPerson(read('person'))" />
-        </figure>
-
-        <figure class="rl-out rl-actions">
-          <span class="rl-wire" aria-hidden="true" />
-          <figcaption>
-            <UIcon name="i-simple-icons-githubactions" />
-            <strong>GitHub Actions</strong>
-            <span class="rl-note">Annotations on the diff</span>
-          </figcaption>
-          <ul>
-            <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
-              <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
-              <div>
-                <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
-                <p>{{ a.message }}</p>
-              </div>
-            </li>
-          </ul>
-        </figure>
+      <!-- One line out of the code, branching to the three tabs, as in the readerly mark. -->
+      <div class="rl-branch" aria-hidden="true">
+        <i v-for="r in readers" :key="r.id" :class="{ 'is-on': r.id === reader }" />
       </div>
+
+      <div class="rl-window" :class="`is-${reader}`">
+        <div class="rl-tabs" role="tablist" aria-label="Who reads the output">
+          <button
+            v-for="(r, i) in readers"
+            :id="`rl-tab-${r.id}`"
+            :key="r.id"
+            ref="tabs"
+            type="button"
+            role="tab"
+            :aria-selected="r.id === reader"
+            :aria-controls="`rl-panel-${r.id}`"
+            :tabindex="r.id === reader ? 0 : -1"
+            @click="reader = r.id"
+            @keydown="onKey($event, i)"
+          >
+            <UIcon :name="r.icon" aria-hidden="true" />
+            {{ r.label }}
+          </button>
+        </div>
+
+        <!-- All three panels share one cell, so the window keeps the tallest one's height and switching never moves the page. -->
+        <div class="rl-panels">
+          <div id="rl-panel-agent" role="tabpanel" aria-labelledby="rl-tab-agent" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'agent' }">
+            <pre class="rl-agent">{{ read('agent') }}</pre>
+          </div>
+          <div id="rl-panel-person" role="tabpanel" aria-labelledby="rl-tab-person" class="rl-panel rl-dark" :class="{ 'is-on': reader === 'person' }">
+            <pre class="rl-person" v-html="colorPerson(read('person'))" />
+          </div>
+          <div id="rl-panel-actions" role="tabpanel" aria-labelledby="rl-tab-actions" class="rl-panel rl-actions" :class="{ 'is-on': reader === 'actions' }">
+            <ul>
+              <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
+                <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
+                <div>
+                  <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
+                  <p>{{ a.message }}</p>
+                </div>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <p class="rl-caption">
+        <span>{{ note }}</span>
+        <NuxtLink to="#run-it-live">Run it live</NuxtLink>
+      </p>
     </div>
   </section>
 </template>
 
 <style scoped>
 .rl-hero {
-  --rl-gap: 1rem;
-  --rl-gutter: 1.75rem;
-  --rl-stem: 0.625rem;
-  --rl-arm-y: 1.1rem;
-  --rl-wire: var(--ui-text-highlighted);
+  --rl-wire: var(--ui-border-accented);
+  --rl-panel-radius: calc(var(--ui-radius) * 2);
 
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 3rem;
   width: 100%;
   max-width: 76rem;
   margin-inline: auto;
@@ -106,9 +140,16 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
   }
 }
 
-@media (min-width: 64rem) {
+/* Side by side from 75rem: the copy on the left, the readers top right at the width the longest terminal line needs. */
+@media (min-width: 75rem) {
   .rl-hero {
-    padding-block: 3rem 1.5rem;
+    grid-template-columns: minmax(0, 1fr) 37rem;
+    column-gap: 3rem;
+    padding-block: 2rem 1.5rem;
+  }
+
+  .rl-hero-copy {
+    align-self: center;
   }
 }
 
@@ -141,13 +182,13 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
 .rl-hero :deep(.ct .ck),
 .rl-code > :deep(.ck) {
   overflow: visible;
-  border-radius: 0 0 calc(var(--ui-radius) * 2) calc(var(--ui-radius) * 2);
+  border-radius: 0 0 var(--rl-panel-radius) var(--rl-panel-radius);
   background: var(--ui-bg-muted);
   box-shadow: inset 0 0 0 1px var(--ui-border);
 }
 
 .rl-code > :deep(.ck) {
-  border-radius: calc(var(--ui-radius) * 2);
+  border-radius: var(--rl-panel-radius);
 }
 
 .rl-hero :deep(.ck > pre) {
@@ -166,6 +207,7 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
 
 .rl-code :deep(.ck > pre) {
   font-size: 0.75rem;
+  line-height: 1.5;
 }
 
 .rl-hero-links {
@@ -175,25 +217,15 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
   margin-top: 1.75rem;
 }
 
-/* One command on the left, a line out of it that branches into the three readers, as in the readerly mark. Below 72rem
-   the readers stack under the code and the branch runs down their left edge, like readerly's own tree. */
 .rl-readers {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  row-gap: var(--rl-gap);
-  margin-top: 3rem;
+  width: 100%;
+  max-width: 40rem;
+  min-width: 0;
 }
 
-@media (min-width: 72rem) {
-  .rl-hero {
-    --rl-gutter: 3rem;
-    --rl-stem: 1.5rem;
-    --rl-arm-y: 50%;
-  }
-
+@media (min-width: 75rem) {
   .rl-readers {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    align-items: center;
+    align-self: start;
   }
 }
 
@@ -206,149 +238,181 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
   margin: 0;
 }
 
-/* The line out of the code: down to the branch when stacked, right to it beside the readers. A dot marks where it leaves. */
+/* A dot where the line leaves the code. */
 .rl-code::after {
   content: "";
   position: absolute;
   top: 100%;
-  left: var(--rl-stem);
-  width: 2px;
-  height: var(--rl-gap);
+  left: 50%;
+  z-index: 1;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
   background: var(--rl-wire);
+  transform: translate(-50%, -50%);
 }
 
-@media (min-width: 72rem) {
-  .rl-code::before {
-    content: "";
-    position: absolute;
-    top: 50%;
-    right: -5px;
-    z-index: 1;
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--rl-wire);
-    transform: translateY(-50%);
-  }
-
-  .rl-code::after {
-    top: 50%;
-    left: 100%;
-    width: var(--rl-stem);
-    height: 2px;
-    transform: translateY(-50%);
-  }
-}
-
-.rl-outs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--rl-gap);
-  min-width: 0;
-  padding-left: var(--rl-gutter);
-}
-
-.rl-out {
+/* The branch: a stem down from the code, a bar across, and an arm with an arrowhead onto the middle of each tab. The arm
+   of the open tab is lit. */
+.rl-branch {
   position: relative;
-  min-width: 0;
-  margin: 0;
-  overflow: visible;
-  border-radius: calc(var(--ui-radius) * 2);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  height: 1.75rem;
 }
 
-/* Each reader's piece of the branch: its share of the stem, then an arm and an arrowhead into the panel. */
-.rl-wire {
-  position: absolute;
-  inset: 0 auto 0 calc(-1 * var(--rl-gutter));
-  width: var(--rl-gutter);
-  pointer-events: none;
-}
-
-.rl-wire::before {
+.rl-branch::before,
+.rl-branch::after {
   content: "";
   position: absolute;
-  top: 0;
-  bottom: calc(-1 * var(--rl-gap) - 1px);
-  left: calc(var(--rl-stem) - 1px);
-  width: 2px;
   background: var(--rl-wire);
 }
 
-.rl-out:last-child .rl-wire::before {
-  bottom: auto;
-  height: var(--rl-arm-y);
+.rl-branch::before {
+  top: 0;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: 50%;
 }
 
-.rl-wire::after {
-  content: "";
-  position: absolute;
-  top: var(--rl-arm-y);
-  left: calc(var(--rl-stem) - 1px);
-  width: calc(var(--rl-gutter) - var(--rl-stem) - 3px);
+.rl-branch::after {
+  top: calc(50% - 1px);
+  left: calc(100% / 6 - 1px);
+  right: calc(100% / 6 - 1px);
   height: 2px;
-  background: linear-gradient(to right, var(--rl-wire) calc(100% - 7px), transparent 0);
-  transform: translateY(-50%);
 }
 
-.rl-out figcaption::before {
+.rl-branch i {
+  position: relative;
+  --rl-arm: var(--rl-wire);
+}
+
+.rl-branch i.is-on {
+  --rl-arm: var(--rl-signal);
+}
+
+.rl-branch i::before {
   content: "";
   position: absolute;
-  top: var(--rl-arm-y);
-  left: -10px;
-  border-block: 5px solid transparent;
-  border-left: 8px solid var(--rl-signal);
-  transform: translateY(-50%);
+  top: 50%;
+  bottom: 5px;
+  left: calc(50% - 1px);
+  width: 2px;
+  background: var(--rl-arm);
 }
 
-@media (min-width: 72rem) {
-  .rl-out:first-child .rl-wire::before {
-    top: var(--rl-arm-y);
-  }
+.rl-branch i::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  border-inline: 5px solid transparent;
+  border-top: 7px solid var(--rl-arm);
+  transform: translateX(-50%);
 }
 
-.rl-out figcaption {
+.rl-branch i.is-on::before {
+  z-index: 1;
+}
+
+/* The tabs sit on top of the open panel like a window's tabs: the open one takes the panel's colors. */
+.rl-window {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--rl-panel-radius);
+}
+
+.rl-window.is-agent,
+.rl-window.is-person {
+  border-color: #26292d;
+}
+
+.rl-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--ui-bg-muted);
+}
+
+.rl-tabs button {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  column-gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 0.5rem 0.5rem;
+  border-bottom: 1px solid var(--ui-border);
+  color: var(--ui-text-muted);
   font-size: 0.8125rem;
-  line-height: 1.5;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.rl-note {
-  flex-basis: 100%;
+.rl-tabs button + button {
+  border-left: 1px solid var(--ui-border);
 }
 
-@media (min-width: 40rem) {
-  .rl-note {
-    flex-basis: auto;
-    margin-left: auto;
+.rl-tabs button:hover {
+  color: var(--ui-text-highlighted);
+}
+
+.rl-tabs button:focus-visible {
+  outline: 2px solid var(--rl-signal);
+  outline-offset: -2px;
+}
+
+.rl-tabs button[aria-selected="true"] {
+  border-bottom-color: transparent;
+  box-shadow: inset 0 2px 0 var(--rl-signal);
+}
+
+.rl-window.is-agent .rl-tabs button[aria-selected="true"],
+.rl-window.is-person .rl-tabs button[aria-selected="true"] {
+  background: var(--rl-term-bg);
+  color: var(--rl-term-bold);
+}
+
+.rl-window.is-actions .rl-tabs button[aria-selected="true"] {
+  background: var(--ui-bg-elevated);
+  color: var(--ui-text-highlighted);
+}
+
+@media (max-width: 30rem) {
+  .rl-tabs button {
+    font-size: 0.75rem;
   }
+
+  .rl-tabs button :deep(.iconify) {
+    display: none;
+  }
+}
+
+.rl-panels {
+  display: grid;
+}
+
+.rl-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  visibility: hidden;
+}
+
+.rl-panel.is-on {
+  visibility: visible;
 }
 
 /* The two terminals are dark in both themes, like the demo below. */
 .rl-dark {
-  border: 1px solid #26292d;
   background: var(--rl-term-bg);
   color: var(--rl-term-ink);
 }
 
-.rl-dark figcaption {
-  border-bottom: 1px solid #26292d;
-  color: var(--rl-term-bold);
-}
-
-.rl-dark .rl-note {
-  color: var(--rl-term-dim);
-}
-
-.rl-out pre {
+.rl-panel pre {
   margin: 0;
-  padding: 0.75rem 0.875rem;
+  padding: 0.875rem;
   font-family: var(--font-mono);
   font-size: 0.75rem;
-  line-height: 1.6;
+  line-height: 1.5;
   font-variant-emoji: text;
 }
 
@@ -381,17 +445,7 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
 
 /* GitHub's annotations follow the site's theme: they live on a web page, not in a terminal. */
 .rl-actions {
-  border: 1px solid var(--ui-border);
   background: var(--ui-bg-elevated);
-}
-
-.rl-actions figcaption {
-  border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-text-highlighted);
-}
-
-.rl-actions .rl-note {
-  color: var(--ui-text-muted);
 }
 
 .rl-actions ul {
@@ -403,7 +457,7 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
 .rl-actions li {
   display: flex;
   gap: 0.5rem;
-  padding: 0.5rem 0.875rem;
+  padding: 0.6rem 0.875rem;
   font-size: 0.8125rem;
   line-height: 1.45;
 }
@@ -447,5 +501,27 @@ const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).r
   color: var(--ui-text-muted);
   font-family: var(--font-mono);
   font-size: 0.75rem;
+}
+
+.rl-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0.6rem 0 0;
+  color: var(--ui-text-muted);
+  font-size: 0.8125rem;
+}
+
+.rl-caption a {
+  color: var(--ui-text-highlighted);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--ui-border-accented);
+  text-underline-offset: 3px;
+}
+
+.rl-caption a:hover {
+  text-decoration-color: currentColor;
 }
 </style>
