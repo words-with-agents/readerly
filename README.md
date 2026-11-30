@@ -5,9 +5,21 @@
   </picture>
 </h1>
 
+[![npm version](https://comark-ui.onmax.me/badge.svg?source=npm-version&package=readerly&label=readerly&icon=npm)](https://www.npmjs.com/package/readerly)
+[![npm downloads](https://comark-ui.onmax.me/badge.svg?source=npm-downloads&package=readerly&period=month&icon=npm)](https://www.npmjs.com/package/readerly)
+[![CI](https://comark-ui.onmax.me/badge.svg?source=github-actions&repository=words-with-agents%2Freaderly&workflow=ci.yml&icon=github)](https://github.com/words-with-agents/readerly/actions/workflows/ci.yml)
+[![license: MIT](https://comark-ui.onmax.me/badge.svg?label=license&value=MIT)](./LICENSE)
+[![docs](https://comark-ui.onmax.me/badge.svg?label=docs&value=readerly.loadsheet.dev)](https://readerly.loadsheet.dev)
+
 Reader-aware output for CLIs. `readerly` works out who is reading a command's output: a person at a terminal, a coding agent, CI, a pipe, or a program that asked for JSON. It then shapes the output, and the input the command accepts, for that reader.
 
-It is at 0.x, so the API can still change between minor versions. The design is in [docs/design/design.md](docs/design/design.md), and the logo, colors and glyphs are in [DESIGN.md](DESIGN.md).
+It is at 0.x, so the API can still change between minor versions.
+
+[Docs](https://readerly.loadsheet.dev) · [Installation](https://readerly.loadsheet.dev/guide/installation) · [Readers](https://readerly.loadsheet.dev/guide/readers) · [For agents](https://readerly.loadsheet.dev/guide/agents) · [Formats](https://readerly.loadsheet.dev/guide/formats) · [GitHub Actions](https://readerly.loadsheet.dev/integrations/github-actions)
+
+```sh
+pnpm add readerly
+```
 
 ## Use
 
@@ -38,17 +50,26 @@ export async function check(argv: string[]): Promise<number> {
 }
 ```
 
-The same command prints, depending on who reads it:
+You write the command once. It reports findings, asks a question and suggests what to run next, and never checks who is reading. `createOut` does that check, from the flags, the environment (`CI`, `AI_AGENT`, the markers coding agents set) and the TTY, and picks the output.
+
+Here is that command as a person at a terminal sees it, and as a coding agent sees it:
+
+<img src="assets/readme-demo.svg" alt="The same acme check run twice. A person at a terminal gets a red ✖ verdict, colored error and warn labels, a dim tree with why: and fix: under each finding, and the prompt Apply 2 safe fixes? (y/N). A coding agent gets plain lines: the verdict first, one line per finding with its fix inline, and the prompt turned into next: acme check --fix." width="100%">
+
+- **The person** gets color, a tree under each finding, and a prompt they can answer.
+- **The agent** gets the verdict on line 1, one line per finding with its fix, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
+
+Other readers get their own output from the same code:
 
 | Reader                 | Output                                        |
 | ---------------------- | --------------------------------------------- |
 | A person at a terminal | the findings and a prompt                     |
-| GitHub Actions         | the findings, with annotations                |
 | A coding agent         | a compact report that fits a character budget |
+| GitHub Actions         | the findings, with annotations on the diff    |
 | `--format json`        | one JSON document                             |
 | `--format jsonl`       | one JSON record per line                      |
 
-[test/golden](test/golden) has the exact output for each reader.
+[test/golden](test/golden) has the exact output for each reader, and [scripts/readme-demo.ts](scripts/readme-demo.ts) draws the picture above from it.
 
 The layers below `createOut` work on their own as subpath exports:
 
