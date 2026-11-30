@@ -100,6 +100,13 @@ A thrown `Error("ENOSPC: no space left on device")` is a `runtime` failure. A co
 acme build: failed. ENOSPC: no space left on device.
 ```
 
+A thrown nostics `Diagnostic` or evlog `EvlogError` keeps its guidance, read by shape, so readerly depends on neither. `code`, `why`, `fix`, and `docs` (evlog's `link`) carry over, and the first of a diagnostic's `sources` becomes `file`. The code and file go before the message, as in a diagnostic's row:
+
+```text
+acme build: failed. ACME_E001 acme.config.ts:3:1 Config is missing.
+fix: Run acme init.
+```
+
 ## action_required
 
 `acme deploy --prod` without an account exits with code 2. A person at a terminal gets this on stderr, with stdout empty; a coding agent gets the same lines on stdout after a verdict, as [Prompts and input](/guide/prompts#asking-for-a-value) shows.

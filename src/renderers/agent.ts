@@ -172,7 +172,8 @@ function missingLine(m: Missing): string {
 function failureReport(run: RunState, failure: Failure, profile: Profile): string {
   const { error } = failure;
   const { full, budget } = profile;
-  const verdictText = `${title(run)}: ${verdictWord(failure.status)}. ${stop(oneLine(error.message))}`;
+  const head = [error.code, error.file, stop(oneLine(error.message))].filter(Boolean).join(" ");
+  const verdictText = `${title(run)}: ${verdictWord(failure.status)}. ${head}`;
   const optional = {
     why: full && error.why !== undefined ? `why: ${oneLine(error.why)}` : undefined,
     fix: error.fix === undefined ? undefined : `fix: ${oneLine(error.fix)}`,

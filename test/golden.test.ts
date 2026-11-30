@@ -124,7 +124,7 @@ describe("an action_required failure, in each format", () => {
     expect(deploy({}, [])).toEqual({
       code: 2,
       stdout: "",
-      stderr: `✖ Account is required.
+      stderr: `✖ ACME_INPUT Account is required.
 ├▶ fix: Pass --account.
 ├▶ missing: --account (ACME_ACCOUNT), one of personal, team
 ╰▶ rerun: acme deploy --prod --account <account>
@@ -135,7 +135,7 @@ describe("an action_required failure, in each format", () => {
   it("agent: the same lines on stdout, verdict first", () => {
     expect(deploy({ AI_AGENT: "claude-code" }, [])).toEqual({
       code: 2,
-      stdout: `acme deploy: action required. Account is required.
+      stdout: `acme deploy: action required. ACME_INPUT Account is required.
 fix: Pass --account.
 missing: --account (ACME_ACCOUNT), one of personal, team
 rerun: acme deploy --prod --account <account>

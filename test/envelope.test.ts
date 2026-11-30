@@ -1,3 +1,4 @@
+import { defineDiagnostics } from "nostics";
 import { describe, expect, it } from "vite-plus/test";
 import { FailureError, actionRequired, exitCodes, failure, toFailure } from "../src/envelope.ts";
 
@@ -83,5 +84,48 @@ describe("toFailure", () => {
     expect(toFailure("plain").error.message).toBe("plain");
     expect(toFailure(42).error.message).toBe("42");
     expect(toFailure(undefined).error.message).toBe("undefined");
+  });
+
+  it("keeps a nostics diagnostic's code, fix, docs and first source", () => {
+    const diagnostics = defineDiagnostics({
+      docsBase: "https://example.com/errors",
+      codes: { ACME_E001: { why: "Config is missing.", fix: "Run acme init." } },
+    });
+    const error = diagnostics.ACME_E001({ sources: ["acme.config.ts:3:1", "src/app.ts:1:1"] });
+    expect(toFailure(error)).toEqual({
+      kind: "runtime",
+      status: "failed",
+      exitCode: 1,
+      error: {
+        code: "ACME_E001",
+        message: "Config is missing.",
+        fix: "Run acme init.",
+        docs: "https://example.com/errors/acme_e001",
+        file: "acme.config.ts:3:1",
+      },
+    });
+  });
+
+  it("keeps an evlog error's code, why, fix and link", () => {
+    // The fields of evlog's EvlogError, without depending on evlog.
+    const error = Object.assign(new Error("Failed to sync repository"), {
+      code: "GITHUB_RATE_LIMIT",
+      status: 503,
+      why: "GitHub API rate limit exceeded",
+      fix: "Wait 1 hour or use a different token",
+      link: "https://docs.github.com/en/rest/rate-limit",
+    });
+    expect(toFailure(error).error).toEqual({
+      code: "GITHUB_RATE_LIMIT",
+      message: "Failed to sync repository",
+      why: "GitHub API rate limit exceeded",
+      fix: "Wait 1 hour or use a different token",
+      docs: "https://docs.github.com/en/rest/rate-limit",
+    });
+  });
+
+  it("ignores guidance fields that are not text", () => {
+    const error = Object.assign(new Error("boom"), { code: 42, fix: "", sources: [7] });
+    expect(toFailure(error).error).toEqual({ message: "boom" });
   });
 });

@@ -118,7 +118,8 @@ function failureTree(failure: Failure, style: Style): string {
   for (const m of failure.missing ?? []) branches.push(["missing", missingText(m)]);
   if (failure.rerun) branches.push(["rerun", failure.rerun]);
   if (error.docs) branches.push(["see", error.docs]);
-  return tree(`${style("red", "✖")} ${error.message}`, branches, style);
+  const head = [error.code, error.file, error.message].filter(Boolean).join(" ");
+  return tree(`${style("red", "✖")} ${head}`, branches, style);
 }
 
 function missingText(m: Missing): string {
