@@ -5,6 +5,9 @@ packages:
 
 catalogMode: prefer
 
+# The ViteHub main preview packages depend on each other through pkg.pr.new URLs.
+blockExoticSubdeps: false
+
 catalog:
   "@types/node": ^26.6.6
   nostics: ^1.4.0
@@ -15,9 +18,12 @@ catalog:
   vite-plus: ^1.4.0
 
 minimumReleaseAgeExclude:
-  # The docs site runs on ViteHub 0.5.1, which docs/ patches.
+  # The docs site runs on a ViteHub main preview from pkg.pr.new, which docs/ patches.
   - "vite-hub"
   - "@vite-hub/*"
+  - "@iconify-json/lucide@1.2.162"
+  - "@iconify-json/simple-icons@1.2.105"
+  - "@iconify-json/vscode-icons@1.2.102"
 
 allowBuilds:
   esbuild: false
@@ -25,4 +31,4 @@ allowBuilds:
   workerd: true
 
 patchedDependencies:
-  "@vite-hub/docs@0.5.1": patches/@vite-hub__docs@0.5.1.patch
+  "@vite-hub/docs@0.0.0-preview-d20d574": patches/@vite-hub__docs@0.0.0-preview-d20d574.patch

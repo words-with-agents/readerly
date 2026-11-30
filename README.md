@@ -15,7 +15,7 @@ Reader-aware output for CLIs. `readerly` works out who is reading a command's ou
 
 It is at 0.x, so the API can still change between minor versions.
 
-[Docs](https://readerly.loadsheet.dev) · [Installation](https://readerly.loadsheet.dev/guide/installation) · [Readers](https://readerly.loadsheet.dev/guide/readers) · [For agents](https://readerly.loadsheet.dev/guide/agents) · [Formats](https://readerly.loadsheet.dev/guide/formats) · [GitHub Actions](https://readerly.loadsheet.dev/integrations/github-actions)
+[Docs](https://readerly.loadsheet.dev) · [Installation](https://readerly.loadsheet.dev/guide/installation) · [Readers](https://readerly.loadsheet.dev/guide/readers) · [For agents](https://readerly.loadsheet.dev/guide/agents) · [Formats](https://readerly.loadsheet.dev/guide/formats) · [GitHub Actions](https://readerly.loadsheet.dev/guide/formats#github-actions)
 
 ```sh
 pnpm add readerly
@@ -26,7 +26,8 @@ pnpm add readerly
 ```ts
 import { createOut } from "readerly";
 
-export async function check(argv: string[]): Promise<number> {
+// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
+export async function check(argv: string[], fix?: boolean): Promise<number> {
   const out = createOut<{ files: number }>({
     tool: "acme",
     command: "check",
@@ -39,6 +40,7 @@ export async function check(argv: string[]): Promise<number> {
     await out.confirm({
       name: "fix",
       flag: "--fix",
+      value: fix,
       default: false,
       message: "Apply 2 safe fixes?",
       reason: "applies 2 safe fixes",

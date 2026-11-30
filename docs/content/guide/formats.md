@@ -1,58 +1,48 @@
 ---
 title: Formats
-description: The four output formats readerly prints, text, agent, json and jsonl, with the exact output of one command in each, and how readerly picks one.
-navigation.order: 5
+description: The four formats readerly prints, text, agent, json and jsonl, how it picks one, the JSON and JSONL contract, GitHub annotations and your own formats.
+navigation.order: 4
 icon: i-lucide-file-text
 ---
 
-A format is how a command's output is written. readerly has four built in, and a tool can add its own. This page shows the `acme check` example from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden) in each.
+A format is how a command's output is written. readerly has four, picks one per run, and a tool can add its own.
 
 | Format | Picked for | Color | Writes |
 | --- | --- | --- | --- |
-| `text` | A person at a terminal, CI, a pipe | When the [color rule](/guide/color) allows | Findings on stdout; prompts, progress and failures on stderr |
-| `agent` | A coding agent | Never | The report and failures on stdout, 8,000 characters by default |
+| `text` | A person at a terminal, CI, a pipe | When the [color rule](/guide/flags#color) allows | Findings on stdout; prompts, progress and failures on stderr |
+| `agent` | A coding agent | Never | The report and failures on stdout, under a [budget](/guide/agents#budget) |
 | `json` | `--format json` or `--json` | Never | One document on stdout, also on failure |
-| `jsonl` | `--format jsonl` | Never | One JSON record per line on stdout, as entries happen |
+| `jsonl` | `--format jsonl` | Never | One record per line on stdout, as entries happen |
 
-## `text`
+[Diagnostics](/guide/diagnostics) shows the `text` layout and [Coding agents](/guide/agents) the `agent` one.
 
-A verdict line, the diagnostics with a `├▶ ╰▶` tree for `why` and `fix`, then the `next:` lines. Errors print before warnings and infos. At a terminal it shows 50 rows by default and hides the rest behind a `… N more` line; CI, pipes and `--full` get every row. [Diagnostics](/guide/diagnostics) covers the layout.
+## How readerly picks one
 
-A person at a terminal gets this on stdout, with the prompt `? Apply 2 safe fixes? (y/N) ` on stderr between the warning and the blank line:
+`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) takes the first of these that is set:
+
+1. `--format <name>`.
+2. `--json`, the same as `--format json`. When both are given, `--format` wins.
+3. The `<TOOL>_FORMAT` environment variable: the tool name in upper case, with every character other than a letter or digit turned into `_`. `acme` reads `ACME_FORMAT`, `vite-doctor` reads `VITE_DOCTOR_FORMAT`.
+4. Detection: `agent` when the [reader](/guide/readers) is an agent, `text` for every other reader.
+
+The format never changes who the reader is. `--format text` under an agent still prints no prompt. A `<TOOL>_FORMAT` value that is not a format is ignored, and `--verbose` says so:
 
 ```text
-✖ 2 errors, 1 warning in 212 files (0.8s)
-
-error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
-├▶ why: The value is fixed at build time
-╰▶ fix: Read it inside the handler
-error ACME004  src/db.ts:3:1  Top-level await in a server entry
-╰▶ fix: Move the call into the plugin setup
-warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
-
-next: acme explain <code>   (explains one code)
+format: text (ACME_FORMAT=yaml ignored, not one of text, agent, json, jsonl; detected pipe (stdout not a TTY))
 ```
 
-## `agent`
-
-The verdict on line 1, one line per diagnostic, no color, no glyphs and no prompts, under a [budget](/guide/budget). A coding agent gets:
+An unknown `--format` value, or `--format` with no value, is a usage failure with exit code 2, printed in the format the other flags and detection pick. In `text` it goes to stderr:
 
 ```text
-acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
-error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
-error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
-warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
-next: acme check --fix   (applies 2 safe fixes)
-next: acme explain <code>   (explains one code)
+✖ --format yaml is not a format. Use one of: text, agent, json, jsonl.
+╰▶ fix: Pass --format with one of: text, agent, json, jsonl.
 ```
 
-The prompt it couldn't ask became `next: acme check --fix`. [Coding agents](/guide/agents) explains each part.
+## The json document
 
-## `json`
+`acme check --json` prints [`json.stdout.json`](https://github.com/words-with-agents/readerly/blob/main/test/golden/json.stdout.json):
 
-One document with `schema`, `status`, `summary`, `diagnostics`, `result` and `next`. `out.log()` lines are left out. `acme check --format json` prints:
-
-```text
+```json
 {
   "schema": "acme.check/v1",
   "status": "failed",
@@ -107,9 +97,21 @@ One document with `schema`, `status`, `summary`, `diagnostics`, `result` and `ne
 }
 ```
 
-## `jsonl`
+| Field | What it holds |
+| --- | --- |
+| `schema` | `<tool>.<command>/v1`, or `<tool>.run/v1` without a `command`. Pass `schema` to `createOut` to name it, and bump the version when the shape of `result` changes. |
+| `status` | `"ok"`, `"failed"` or `"action_required"`. |
+| `summary` | The counts, as `{ error, warn, info }`. |
+| `diagnostics` | Every [`DiagnosticRecord`](/guide/diagnostics#the-record) in the order added, with `data` if set. No row cap, no budget. |
+| `result` | What `out.set()` merged, starting from `{}`. |
+| `next` | Each `out.next()` as `{ command, reason }`, plus the lines skipped prompts add. |
+| `answer` | Only when the command called `out.write()`. |
 
-A `version` record first, one record per diagnostic, log or next step as the command reports it, and a `result` record last. Every record has a `type`. `acme check --format jsonl` prints:
+Logs from `out.log()` are left out. On a failure the document keeps only what a caller needs to act: `schema`, `status`, `error`, and `missing` and `rerun` when the failure has them. [Failures and exit codes](/guide/failures) shows one.
+
+## The jsonl stream
+
+`acme check --format jsonl` prints [`jsonl.stdout.jsonl`](https://github.com/words-with-agents/readerly/blob/main/test/golden/jsonl.stdout.jsonl):
 
 ```text
 {"type":"version","schema":"acme.check/v1","tool":"acme@1.2.0"}
@@ -121,54 +123,75 @@ A `version` record first, one record per diagnostic, log or next step as the com
 {"type":"result","status":"failed","message":"2 errors, 1 warning in 212 files (0.8s)","data":{"files":212,"durationMs":840}}
 ```
 
-[JSON and JSONL](/guide/json) documents every field.
+Every record has `type` first, following Terraform's machine-readable UI: a `version` record first, a readable `message` on every record after it, and readers ignore types they don't know. Diagnostics, logs and `next` records go out the moment they are added; `error`, `answer` and `result` go out when the run ends.
 
-## How readerly picks the format
+| `type` | When | Fields |
+| --- | --- | --- |
+| `version` | First | `schema`, `tool` as `name@version`, or `name` without a `version` |
+| `diagnostic` | Each `out.error`, `warn`, `info` or `diagnostic` | The record's fields |
+| `log` | Each `out.log()` | `message` |
+| `next` | Each `out.next()` | `message` (the command), `reason` |
+| `error` | On a failure, before `result` | The error fields, `missing`, `rerun` |
+| `answer` | At the end, before `result`, when `out.write()` set one | `message` |
+| `result` | Last, at `out.end()` or `out.fail()` | `status`, `message` (the verdict), `data` (`result`; on a failure whose `result` can't be serialized, `{}`) |
 
-`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) takes the first of these that is set:
+## What a parser can rely on
 
-1. `--format <name>`.
-2. `--json`, the same as `--format json`. When both are given, `--format` wins.
-3. The `<TOOL>_FORMAT` environment variable. `formatEnvName(tool)` gives its name: the tool name in upper case, with every character other than a letter or digit turned into `_`. `acme` reads `ACME_FORMAT`, and `vite-doctor` reads `VITE_DOCTOR_FORMAT`.
-4. Detection: `agent` when the reader is an agent, `text` for every other reader.
+- Only the document or the records on stdout. `--verbose` and `out.debug()` go to stderr, and `out.progress()` prints nothing.
+- No ANSI escapes, whatever `--color` or `FORCE_COLOR` say.
+- No prompts and no waiting on stdin, unless the caller passes `--input @-`.
+- `status` and the exit code agree: `ok` is 0 and `action_required` is 2. `failed` is 1 by default, 2 for a usage failure, or the [`exitCode`](/guide/failures#your-own-exit-codes) the tool set.
 
-A `<TOOL>_FORMAT` value that is not a format is ignored, and `--verbose` says so:
+## GitHub Actions
 
-```text
-format: text (ACME_FORMAT=yaml ignored, not one of text, agent, json, jsonl; detected pipe (stdout not a TTY))
+On GitHub Actions the reader is `ci` and the format is `text`, without color or prompts. readerly also writes workflow commands to stderr, and the pull request marks each line. A workflow needs no flag:
+
+```yaml [.github/workflows/check.yml]
+- run: npx acme check
 ```
 
-The format never changes who the reader is. `--format text` under an agent still prints no prompt. See [Readers](/guide/readers).
-
-## A bad `--format`
-
-An unknown `--format` value is a usage failure with exit code 2. readerly sets the bad flag aside, picks the format from the other flags and detection, and prints the failure in that format. In `text` it goes to stderr:
+Next to the `text` report, the `acme check` example writes:
 
 ```text
-✖ --format yaml is not a format. Use one of: text, agent, json, jsonl.
-╰▶ fix: Pass --format with one of: text, agent, json, jsonl.
+::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
+::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
+::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
 ```
 
-`--format` with no value prints the same failure, starting with `--format needs a value.`. Under an agent, the failure is the `agent` report on stdout, and with `--json` it is a JSON document with `"status": "failed"`.
+- Annotations appear only when the reader is `ci`, the provider is `github-actions` and the format is `text`. `--json` and `--format jsonl` turn them off, and no flag selects them.
+- Errors become `::error`, warnings `::warning`. Infos and records without a `file` get none.
+- At most 10 errors and 10 warnings are annotated.
+- A declared or strong coding agent on the runner gets the `agent` format and no annotations, the same report it gets on a laptop.
 
-## Your own formats
+They go to stderr, so `acme check > report.txt` keeps the file clean. To write them yourself, see [`githubAnnotations`](/guide/api#readerlygithub).
 
-A tool adds a format with `formats`, and renders it with `renderers`:
+## Your own format
+
+Add a name to `formats` and give it a renderer:
 
 ```ts [check.ts]
-const out = createOut({
-  tool: "acme",
-  command: "check",
-  argv,
-  formats: ["count"],
-  renderers: {
-    count: { render: (run) => ({ stdout: `${run.counts.error}\n` }) },
+import { createOut, type Renderer } from "readerly";
+
+const grep: Renderer = {
+  render(run) {
+    if (run.failure) return { stderr: `error: ${run.failure.error.message}\n` };
+    const rows = run.entries.flatMap((entry) =>
+      entry.type === "diagnostic"
+        ? [`${entry.diagnostic.file}: ${entry.diagnostic.severity} ${entry.diagnostic.code} ${entry.diagnostic.message}`]
+        : [],
+    );
+    return { stdout: rows.map((row) => `${row}\n`).join("") };
   },
-});
+};
+
+const out = createOut({ tool: "acme", command: "check", argv, formats: ["grep"], renderers: { grep } });
 ```
 
-`acme check --format count` and `ACME_FORMAT=count acme check` both print the error count. The new name joins the list in the `--format` error, as in `Use one of: text, agent, json, jsonl, count.`. A format in `formats` without a renderer makes `createOut` throw `No renderer for format count.` when that format is picked. [Custom renderers](/guide/renderers) covers `renderers` and `render`.
+With two diagnostics, `acme check --format grep` prints:
 
-## GitHub annotations are not a format
+```text
+src/app.ts: error ACME001 Route handler reads process.env at module scope
+vite.config.ts: warn ACME010 Alias shadows a workspace package
+```
 
-On GitHub Actions, the `text` format also writes `::error` and `::warning` workflow commands to stderr, and the runner shows them on the diff. They sit next to `text`, not in place of it, and no flag selects them. See [GitHub Actions](/integrations/github-actions).
+`--format grep` and `ACME_FORMAT=grep` now work, and the `--format` error lists `grep` with the built-in four. readerly still owns the exit code, the rerun command and the reader flags. `renderers` can also replace a built-in format, such as `{ json }`. A name in `formats` without a renderer makes `createOut` throw `No renderer for format grep.` The [API](/guide/api#renderers) covers `Renderer`, `RunState` and the parts around prompts.

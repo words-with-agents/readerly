@@ -13,14 +13,29 @@ const generated = new URL('.generated/public/', root)
 // The brand files, from assets/ where the README takes them, so the site and the README can't drift apart.
 const brand = ['logo.svg', 'logo-dark.svg', 'favicon.svg', 'logo-mark.svg', 'logo-mark-dark.svg', 'logo-mark-small.svg', 'logo-mark-small-dark.svg']
 
-// The landing demo runs readerly's own src/ in the browser. Three modules import Node built-ins; in the client build
+// The landing demo runs readerly's own src/ in the browser. Two modules import Node built-ins; in the client build
 // they resolve to the shims in app/demo/. The server build never runs the demo.
 const shims: Record<string, string> = {
-  'node:util': 'node-util',
   'node:readline': 'node-readline',
   'node:fs/promises': 'node-fs',
 }
 const shim = (id: string) => shims[id] ? fileURLToPath(new URL(`app/demo/${shims[id]}.ts`, root)) : undefined
+
+// Retired pages, each sent to the section that holds its content now. Their agent copies under /raw go to the new page's copy.
+const retired: Record<string, string> = {
+  '/guide': '/guide/installation',
+  '/guide/budget': '/guide/agents#budget',
+  '/guide/color': '/guide/flags#color',
+  '/guide/json': '/guide/formats#the-json-document',
+  '/guide/renderers': '/guide/api#renderers',
+  '/integrations': '/guide/recipes',
+  '/integrations/argument-parsers': '/guide/installation#wire-your-argument-parser',
+  '/integrations/github-actions': '/guide/formats#github-actions',
+  '/integrations/markdown-answers': '/guide/recipes#markdown-answers',
+  '/integrations/nostics': '/guide/recipes#nostics',
+  '/integrations/progress': '/guide/recipes#progress',
+  '/integrations/testing': '/guide/testing',
+}
 
 export default defineNuxtConfig({
   modules: [
@@ -42,6 +57,13 @@ export default defineNuxtConfig({
       link: [{ rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
     },
   },
+  routeRules: Object.fromEntries(Object.entries(retired).flatMap(([from, to]) => {
+    const page = to.split('#')[0]
+    return [
+      [from, { redirect: to }],
+      [`/raw${from}.md`, { redirect: `/raw${page}.md` }],
+    ]
+  })),
   docs: {
     site: {
       name: 'readerly',
@@ -52,8 +74,7 @@ export default defineNuxtConfig({
     start: {
       section: 'guide',
       links: [
-        { label: 'Guide', to: '/guide' },
-        { label: 'Integrations', to: '/integrations' },
+        { label: 'Get started', to: '/guide/installation' },
         { label: 'API', to: '/guide/api' },
       ],
     },

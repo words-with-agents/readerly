@@ -2,43 +2,27 @@
 // `::readerly-demo`: the `acme check` command from the golden tests, run in the browser through readerly's own
 // createOut for the reader you pick. The output pane shows the bytes it writes, stdout and stderr in order; the side
 // panel shows the profile's `why` for each decision. A terminal run stops at the real confirm prompt until you answer.
-import type { Run, RunHandle, Scenario, Stream } from '~/demo/run'
+import type { Run, RunHandle, Scenario } from '~/demo/run'
 import { copy } from '~/demo/copy'
 import { ansiToHtml, runCheck } from '~/demo/run'
 
 type ReaderId = keyof typeof copy.readers
 const readerIds = Object.keys(copy.readers) as ReaderId[]
 
-// Each harness by the strong marker it sets in the environment of the commands it runs (src/registry.ts), and one that
-// names itself with AI_AGENT.
-const harnesses = [
-  { id: 'claude-code', label: 'Claude Code', env: { CLAUDECODE: '1' } },
-  { id: 'codex', label: 'Codex', env: { CODEX_THREAD_ID: '0199d6c4-3f1e-7c2a-9b0d-5e8f1a2b3c4d' } },
-  { id: 'cursor', label: 'Cursor CLI', env: { CURSOR_AGENT: '1' } },
-  { id: 'gemini', label: 'Gemini CLI', env: { GEMINI_CLI: '1' } },
-  { id: 'opencode', label: 'OpenCode', env: { OPENCODE: '1' } },
-  { id: 'declared', label: 'AI_AGENT=my-agent', env: { AI_AGENT: 'my-agent' } },
-] as const
-type HarnessId = typeof harnesses[number]['id']
-
+// A coding agent by the strong marker Claude Code sets in the environment of the commands it runs (src/registry.ts).
+const agentEnv = { CLAUDECODE: '1' }
 const reader = ref<ReaderId>('terminal')
-const harness = ref<HarnessId>('claude-code')
-const more = ref(0)
-const full = ref(false)
-const view = ref<'both' | Stream>('both')
 
 const terminalEnv = { TERM: 'xterm-256color' }
 
 const scenario = computed<Scenario & { shown: Record<string, string>, pipe?: boolean }>(() => {
-  const argv = full.value ? ['--full'] : []
+  const argv: string[] = []
   const tty = { stdoutTTY: true, stderrTTY: true, stdinTTY: true }
   const off = { stdoutTTY: false, stderrTTY: false, stdinTTY: false }
-  const base = { more: more.value }
+  const base = { more: 0 }
   switch (reader.value) {
-    case 'agent': {
-      const env = harnesses.find(h => h.id === harness.value)!.env
-      return { ...base, ...off, env: { ...env }, argv, shown: env }
-    }
+    case 'agent':
+      return { ...base, ...off, env: { ...agentEnv }, argv, shown: agentEnv }
     case 'actions': {
       const env = { CI: 'true', GITHUB_ACTIONS: 'true' }
       return { ...base, ...off, env, argv, shown: env }
@@ -78,7 +62,6 @@ onMounted(() => {
 onBeforeUnmount(() => handle?.cancel())
 
 const chunks = computed(() => (run.value?.writes ?? [])
-  .filter(w => view.value === 'both' || w.stream === view.value || (view.value === 'stderr' && w.stream === 'echo'))
   .map(w => ({ stream: w.stream, html: ansiToHtml(w.text) })))
 
 const prompting = computed(() => run.value?.prompting === true)
@@ -138,18 +121,6 @@ const exitCode = computed(() => run.value?.exitCode)
       <div class="rl-demo-term">
         <div class="rl-demo-bar">
           <code class="rl-demo-cmd"><span class="rl-dim">$</span> {{ commandLine }}</code>
-          <div class="rl-demo-streams" role="radiogroup" :aria-label="copy.streamsLabel">
-            <button
-              v-for="(label, id) in copy.streams"
-              :key="id"
-              type="button"
-              role="radio"
-              :aria-checked="view === id"
-              @click="view = id"
-            >
-              {{ label }}
-            </button>
-          </div>
         </div>
         <pre
           ref="pane"
@@ -173,26 +144,6 @@ const exitCode = computed(() => run.value?.exitCode)
       </div>
 
       <aside class="rl-demo-side">
-        <div v-if="reader === 'agent'" class="rl-demo-field">
-          <label for="rl-demo-harness">{{ copy.harnessLabel }}</label>
-          <select id="rl-demo-harness" v-model="harness" class="rl-demo-select">
-            <option v-for="h in harnesses" :key="h.id" :value="h.id">
-              {{ h.label }}
-            </option>
-          </select>
-        </div>
-        <div class="rl-demo-field">
-          <label for="rl-demo-more">{{ copy.moreLabel }} <output>{{ more }}</output></label>
-          <input id="rl-demo-more" v-model.number="more" type="range" min="0" max="150" step="5" class="rl-demo-range">
-          <p class="rl-demo-hint">
-            {{ copy.moreHint }}
-          </p>
-        </div>
-        <label class="rl-demo-check">
-          <input v-model="full" type="checkbox">
-          <code>{{ copy.fullLabel }}</code>
-        </label>
-
         <h3 class="rl-demo-why-title">
           {{ copy.whyTitle }}
         </h3>
@@ -312,25 +263,6 @@ const exitCode = computed(() => run.value?.exitCode)
   font-size: 0.8125rem;
 }
 
-.rl-demo-streams {
-  display: flex;
-  gap: 0.125rem;
-}
-
-.rl-demo-streams button {
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.375rem;
-  color: var(--rl-term-dim);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-
-.rl-demo-streams button[aria-checked="true"] {
-  background: rgb(255 255 255 / 8%);
-  color: var(--rl-term-bold);
-}
-
 .rl-demo-out {
   height: 26rem;
   margin: 0;
@@ -426,58 +358,7 @@ const exitCode = computed(() => run.value?.exitCode)
   font-size: 0.875rem;
 }
 
-.rl-demo-field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.375rem;
-}
-
-.rl-demo-field label {
-  display: flex;
-  justify-content: space-between;
-  color: var(--ui-text-highlighted);
-  font-weight: 600;
-}
-
-.rl-demo-field output {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.rl-demo-select {
-  padding: 0.375rem 0.5rem;
-  border: 1px solid var(--ui-border-accented);
-  border-radius: var(--ui-radius);
-  background: var(--ui-bg);
-  color: var(--ui-text-highlighted);
-  font-size: 1rem;
-}
-
-@media (min-width: 40rem) {
-  .rl-demo-select {
-    font-size: 0.875rem;
-  }
-}
-
-.rl-demo-range {
-  accent-color: var(--rl-signal);
-}
-
-.rl-demo-hint {
-  color: var(--ui-text-muted);
-  font-size: 0.8125rem;
-  line-height: 1.45;
-}
-
-.rl-demo-check {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  accent-color: var(--rl-signal);
-}
-
 .rl-demo-why-title {
-  margin-top: 0.25rem;
   color: var(--ui-text-highlighted);
   font-size: 0.8125rem;
   font-weight: 600;
