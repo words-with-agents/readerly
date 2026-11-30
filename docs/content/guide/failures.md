@@ -64,14 +64,14 @@ In `text`, a failure goes to stderr, so `acme build > report.txt` keeps it out o
 ::code-group
 
 ```text [text (stderr)]
-✖ acme.config.ts has no entry.
+✖ ACME_CONFIG acme.config.ts acme.config.ts has no entry.
 ├▶ why: The build needs one entry point
 ├▶ fix: Add entry: "src/index.ts" to acme.config.ts
 ╰▶ see: https://acme.dev/config#entry
 ```
 
 ```text [agent]
-acme build: failed. acme.config.ts has no entry.
+acme build: failed. ACME_CONFIG acme.config.ts acme.config.ts has no entry.
 fix: Add entry: "src/index.ts" to acme.config.ts
 ```
 

@@ -10,7 +10,7 @@ import type {
   RunState,
   Severity,
 } from "../types.ts";
-import { countsText, verdictWord, withFlag } from "../verdict.ts";
+import { countsText, failureCode, verdictWord, withFlag } from "../verdict.ts";
 
 type Kind = "next" | Severity | "log" | "answer";
 
@@ -26,7 +26,7 @@ interface Line {
 }
 
 function oneLine(text: string): string {
-  return text.replace(/\s*\n\s*/g, " ");
+  return text.replace(/\s*[\r\n\u2028\u2029]\s*/g, " ");
 }
 
 /** Joins sentences with `. `, without doubling the stop a sentence already has. */
@@ -172,8 +172,10 @@ function missingLine(m: Missing): string {
 function failureReport(run: RunState, failure: Failure, profile: Profile): string {
   const { error } = failure;
   const { full, budget } = profile;
-  const head = [error.code, error.file, stop(oneLine(error.message))].filter(Boolean).join(" ");
-  const verdictText = `${title(run)}: ${verdictWord(failure.status)}. ${head}`;
+  const head = [failureCode(error), error.file, stop(oneLine(error.message))]
+    .filter(Boolean)
+    .join(" ");
+  const verdictText = `${title(run)}: ${verdictWord(failure.status)}. ${oneLine(head)}`;
   const optional = {
     why: full && error.why !== undefined ? `why: ${oneLine(error.why)}` : undefined,
     fix: error.fix === undefined ? undefined : `fix: ${oneLine(error.fix)}`,
