@@ -1,9 +1,11 @@
 ---
-title: Installation
-description: Install readerly, wrap one command with createOut, and run it as a person, as a coding agent and as a JSON consumer to see each output.
-navigation.order: 2
+title: Get started
+description: Install readerly, wrap one command with createOut, wire readerFlags into node:util parseArgs, and run it as a person, a coding agent and JSON.
+navigation.order: 1
 icon: i-lucide-download
 ---
+
+Install `readerly`, wrap one command with `createOut`, and pass the remaining flags to your argument parser.
 
 ```sh pm
 pnpm add readerly
@@ -11,25 +13,31 @@ pnpm add readerly
 
 Requires Node 22.12 or later. readerly is ESM only and has no dependencies.
 
+::callout{title="Ask your coding agent to add it"}
+```text
+Add readerly to this CLI, following https://readerly.loadsheet.dev/guide/installation.
+Wrap each command with createOut, report findings with out.diagnostic, and return out.end() as the exit code.
+Run one command as yourself and once with --format json, and check both outputs.
+```
+::
+
 ## First command
 
-::steps
-### Wrap a command with `createOut`
-
-`createOut` takes the tool's name, the command and its `argv`. The command reports through `out` and returns `out.end()`, the exit code.
+`createOut` reads the flags, environment and TTY, renders once at `out.end()`, and returns the exit code.
 
 ```ts [check.ts]
 import { createOut } from "readerly";
 
 export async function check(argv: string[]): Promise<number> {
-  const out = createOut<{ files: number }>({
+  const out = createOut<{ files: number; durationMs: number }>({
     tool: "acme",
     command: "check",
     argv,
-    summary: (result) => (result.files === undefined ? undefined : `in ${result.files} files`),
+    summary: (r) =>
+      r.files === undefined ? undefined : `in ${r.files} files (${((r.durationMs ?? 0) / 1000).toFixed(1)}s)`,
   });
   for (const finding of await scan()) out.diagnostic(finding);
-  out.set({ files: 212 });
+  out.set({ files: 212, durationMs: 840 });
   const fix = await out.confirm({
     name: "fix",
     flag: "--fix",
@@ -41,18 +49,14 @@ export async function check(argv: string[]): Promise<number> {
   out.next("acme explain <code>", "explains one code");
   return out.end();
 }
-
-process.exitCode = await check(process.argv.slice(2));
 ```
 
-`scan()` stands for your tool's own work. Here it returns two errors and one warning.
+## Run it twice
 
-### Run it in a terminal
-
-A person at a terminal gets the findings, then the prompt on stderr. After Enter, the rest prints:
+A person at a terminal gets the findings on stdout, then the prompt on stderr. After pressing Enter, `next:` follows:
 
 ```text
-✖ 2 errors, 1 warning in 212 files
+✖ 2 errors, 1 warning in 212 files (0.8s)
 
 error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
 ├▶ why: The value is fixed at build time
@@ -65,92 +69,55 @@ warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
 next: acme explain <code>   (explains one code)
 ```
 
-In a color terminal, `✖` and `error` are red, `warn` yellow and the tree glyphs dim.
-
-### Run it as an agent would
-
-Set `AI_AGENT`, as a coding agent's shell does:
-
-```sh
-AI_AGENT=claude-code acme check
-```
-
-A coding agent gets one line per finding and no prompt. The prompt it skipped becomes a `next:` line with the flag:
+Run it with `AI_AGENT=claude-code acme check`. A coding agent gets the verdict on line 1, one line per finding, no prompt, and a `next:` line for the skipped `--fix` flag:
 
 ```text
-acme check: failed. 2 errors, 1 warning in 212 files.
-error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
-error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
-warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
+…
 next: acme check --fix   (applies 2 safe fixes)
-next: acme explain <code>   (explains one code)
 ```
 
-Piped with `acme check | cat`, the command prints the terminal's `text` without the prompt, and the same `next: acme check --fix` line.
+See [Coding agents](/guide/agents) for the full agent output.
 
-### Ask for JSON
+Run `acme check --format json` for a machine-readable document on stdout:
 
-```sh
-acme check --format json
-```
-
-A program gets one document on stdout:
-
-```text
+```json
 {
   "schema": "acme.check/v1",
   "status": "failed",
-  "summary": {
-    "error": 2,
-    "warn": 1,
-    "info": 0
-  },
-  "diagnostics": [
-    {
-      "severity": "error",
-      "code": "ACME001",
-      "message": "Route handler reads process.env at module scope",
-      "why": "The value is fixed at build time",
-      "fix": "Read it inside the handler",
-      "file": "src/app.ts",
-      "line": 14,
-      "column": 3
-    },
-    {
-      "severity": "error",
-      "code": "ACME004",
-      "message": "Top-level await in a server entry",
-      "fix": "Move the call into the plugin setup",
-      "file": "src/db.ts",
-      "line": 3,
-      "column": 1
-    },
-    {
-      "severity": "warn",
-      "code": "ACME010",
-      "message": "Alias shadows a workspace package",
-      "file": "vite.config.ts",
-      "line": 8,
-      "column": 5
-    }
-  ],
-  "result": {
-    "files": 212
-  },
+  "summary": { "error": 2, "warn": 1, "info": 0 },
+  "diagnostics": [ /* 3 records */ ],
+  "result": { "files": 212, "durationMs": 840 },
   "next": [
-    {
-      "command": "acme check --fix",
-      "reason": "applies 2 safe fixes"
-    },
-    {
-      "command": "acme explain <code>",
-      "reason": "explains one code"
-    }
+    { "command": "acme check --fix", "reason": "applies 2 safe fixes" }
   ]
 }
 ```
 
-Every run exits `1`, because the run has errors.
-::
+Every run exits `1` because the run has errors. See [Formats](/guide/formats) for the full JSON document and JSONL stream.
 
-Next: [Readers](/guide/readers) explains how readerly told these runs apart.
+## Wire your argument parser
+
+`readerFlags(argv).rest` strips the [shared flags](/guide/flags) so your parser never sees them.
+
+```ts [check.ts]
+import { parseArgs } from "node:util";
+import { createOut, failure, FailureError, readerFlags } from "readerly";
+
+export async function check(argv: string[]): Promise<number> {
+  const out = createOut({ tool: "acme", command: "check", argv });
+  try {
+    const { values, positionals } = parseArgs({
+      args: readerFlags(argv).rest,
+      options: { fix: { type: "boolean", default: false } },
+      allowPositionals: true,
+    });
+    // Use values.fix and positionals.
+    return out.end();
+  } catch (error) {
+    return out.fail(new FailureError(failure("usage", (error as Error).message)));
+  }
+}
+```
+
+Pass the command's own arguments to `createOut`, not the full `process.argv`. readerly builds rerun commands from `tool`, `command` and `rest`: passing `argv: ["check", "src"]` prints `acme check check src --fix` instead of `acme check src --fix`. For `cac`, see [Recipes](/guide/recipes#cac).

@@ -1,15 +1,15 @@
 ---
 title: Coding agents
-description: What a coding agent gets from a readerly command, which harnesses readerly knows by their env vars, and how a tool declares itself with AI_AGENT.
-navigation.order: 4
+description: What a coding agent gets from a readerly command, the one-line layout, verdict on line 1, next lines, the 8,000-character budget and --full.
+navigation.order: 3
 icon: i-lucide-bot
 ---
 
-When the reader is a coding agent, readerly prints the `agent` format. This page covers what that output holds and how readerly knows which agent is running.
+When the reader is a coding agent, readerly prints the `agent` format: plain text on stdout, verdict on line 1, no prompts, and an 8,000-character budget.
 
 ## What an agent gets
 
-The `acme check` example from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden), as a coding agent gets it:
+A coding agent running `acme check` from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden) gets:
 
 ```text
 acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
@@ -20,82 +20,63 @@ next: acme check --fix   (applies 2 safe fixes)
 next: acme explain <code>   (explains one code)
 ```
 
-- **No color and no glyphs.** No escape codes, no `✖`, no tree. Each diagnostic is one line, with its `fix` on the same line. `why` and `docs` appear only with `--full`.
-- **The verdict on line 1.** Hosts cut the middle of long output, so the first line says whether the run failed and what it counted.
-- **No prompts.** An agent can't answer one. When a prompt has a default, readerly uses it and adds a `next:` line with the flag that changes it, here `acme check --fix`. When it has none, `out.confirm` throws an `action_required` failure that names the flag, and `out.fail()` prints it with exit code 2. See [Prompts and input](/guide/prompts).
-- **A budget of 8,000 characters.** That is under Claude Code's 30,000-character Bash output limit and Codex's 10,000-token cap. readerly keeps or drops whole lines: `next:` lines first, then errors, warnings, infos and logs. The last line names what it dropped and how to get it back:
+- **Verdict on line 1.** Agent hosts cut the middle of long output, so line 1 always names the command, status and full counts.
+- **No color and no glyphs.** No escape codes, no `✖`, no tree. Each diagnostic is one line with its `fix:` appended. `why:` and `docs:` appear only with `--full`.
+- **No prompts.** When a prompt has a default, readerly uses it and appends a `next:` line with the flag that changes it (`acme check --fix`). Without a default, the command fails with `action_required` and exit code 2. See [Prompts and input](/guide/prompts).
+- **Failures on stdout.** Failures print to stdout in this format too, so an agent sees the error, fix and rerun command in one read.
+
+## Budget
+
+`DEFAULT_REPORT_BUDGET` in [`src/budget.ts`](https://github.com/words-with-agents/readerly/blob/main/src/budget.ts) is `8000` characters, below Claude Code's 30,000-character Bash limit and Codex's 10,000-token cap.
+
+| Case | `profile.budget` | `profile.why.budget` |
+| --- | --- | --- |
+| `--full` | `Infinity` | `--full` |
+| `--max-chars <n>` | `n` | `--max-chars` |
+| format `agent` | `8000` | `format agent` |
+| agent reader on `text` | `8000` | `agent reader on text` |
+| anything else | `Infinity` | `no budget for <reader> on <format>` |
+
+Only the `agent` renderer enforces `profile.budget`. `text`, `json` and `jsonl` print every line regardless.
+
+## What survives truncation
+
+The `agent` renderer keeps or drops whole lines and never slices a line mid-sentence:
+
+1. **Verdict first.** Line 1 always prints with the full counts.
+2. **`next:` lines before rows.** Suggested commands survive a tight budget.
+3. **Errors before warnings.** Then errors, warnings, infos and logs. No warning enters while an error is hidden.
+4. **One of each code.** Inside each severity, rows group by code and fill round-robin, so 120 copies of one warning never crowd out another code.
+
+The first line that would pass the budget stops the plan. Everything after it moves into the `hidden:` footer.
+
+## The `hidden:` footer
+
+When anything is dropped, the last line names every hidden kind (`error`, `warn`, `info`, `log`, or `lines` of an `out.write()` answer) and gives two rerun commands:
 
 ```text
-hidden: 23 warn. rerun: acme check --full, or acme check --format json
+warn ACME010 packages/pkg-91/vite.config.ts:8:5 Alias shadows a workspace package
+next: acme lint --fix   (applies 3 safe fixes)
+hidden: 29 warn. rerun: acme lint --full, or acme lint --format json
 ```
 
-`--max-chars <n>` sets another budget and `--full` removes it. [Budget](/guide/budget) has the details.
+readerly reserves space for the longest possible footer before planning the cut. If the budget is smaller than the verdict and footer combined, those required lines still print past the budget.
 
-Failures go to stdout in this format too, so an agent sees the error, the fix and the command to rerun in one read.
+## `--max-chars` and `--full`
 
-## Known harnesses
+`--max-chars <n>` sets the budget to any positive integer. A lint with 3 errors and 120 warnings under `--max-chars 600` prints 511 characters:
 
-The harness registry in [`src/registry.ts`](https://github.com/words-with-agents/readerly/blob/main/src/registry.ts) lists each agent readerly knows. A bare marker name counts when the variable is set and not `0`, `false`, `no`, `off` or empty; `NAME=value` must match exactly.
+```text
+acme lint: failed. 3 errors, 120 warnings.
+error ACME001 src/routes/r1.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+error ACME001 src/routes/r2.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+error ACME001 src/routes/r3.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+next: acme lint --fix   (applies 3 safe fixes)
+hidden: 120 warn. rerun: acme lint --full, or acme lint --format json
+```
 
-| `id` | Strong markers | Weak markers | `sessionId` from | Also reads |
-| --- | --- | --- | --- | --- |
-| `claude-code` | `CLAUDECODE` | | `CLAUDE_CODE_SESSION_ID` | `CLAUDE_EFFORT` as `effort` |
-| `codex` | `CODEX_THREAD_ID`, `CODEX_SANDBOX`, `CODEX_CI` | | `CODEX_THREAD_ID` | `CODEX_VERSION` as `version` |
-| `gemini`\* | `GEMINI_CLI` | | | |
-| `cline`\* | `CLINE_ACTIVE` | | | |
-| `opencode` | `OPENCODE` | | `OPENCODE_SESSION_ID` | |
-| `cursor` | `CURSOR_AGENT`, `CURSOR_EXTENSION_HOST_ROLE=agent-exec` | `CURSOR_TRACE_ID` | `CURSOR_CONVERSATION_ID` | |
-| `augment`\* | `AUGMENT_AGENT` | | | |
-| `amp`\* | `AMP_CURRENT_THREAD_ID` | | `AMP_CURRENT_THREAD_ID` | |
-| `copilot`\* | | | | |
-| `grok`\* | | `GROK_SESSION_ID`, `GROK_AGENT_ID` | `GROK_SESSION_ID` | |
-| `kiro`\* | | `TERM_PROGRAM=kiro` | | |
-| `goose`\* | | `GOOSE_TERMINAL` | | |
-| `replit`\* | | `REPL_ID` | | |
-| `windsurf`\* | | `WINDSURF_CASCADE_TERMINAL` | | |
-| `pi`\* | | | | |
-| `t3-code` | | `T3CODE_THREAD_ID` | `T3CODE_THREAD_ID` | |
+`--full` removes the budget and adds `why:` and `docs:` to each line. A non-positive-integer `--max-chars` is a usage failure with exit code 2.
 
-\* Markers taken from the harness's source or docs, not from a live run.
+On a failure under a tight budget, the verdict, `missing:` and `rerun:` always stay, even if they exceed `--max-chars`. `fix:` drops first with `hidden: fix. rerun: <command> --full` (and if a custom profile combines `full: true` with a finite budget, `docs:` and `why:` drop before `fix:`).
 
-`copilot` and `pi` have no marker. readerly finds them only through `AI_AGENT`, such as `AI_AGENT=github_copilot_vscode_agent`. A bare `AGENT` variable is one more weak marker for any harness: `AGENT=goose` reports `goose`, and `AGENT=1` reports `unknown`.
-
-When `T3CODE_THREAD_ID` is set and the agent is not T3 Code itself, `AgentInfo.wrapper` is `{ id: "t3-code", threadId }`: a Claude Code run inside T3 Code reports both.
-
-## Declared, strong and weak
-
-`AgentInfo.strength` says how readerly found the agent.
-
-| `strength` | Source | Trusted |
-| --- | --- | --- |
-| `declared` | `AI_AGENT` | Always. It is checked before any marker. |
-| `strong` | A variable the harness sets only while a model runs the command | Always, also in a TTY and in CI |
-| `weak` | A variable that can also sit in a person's shell | Only when stdout is not a TTY and the run is not in CI |
-
-The full order is in [Readers](/guide/readers#detection-order).
-
-## Declaring an agent
-
-A harness, or a wrapper script around one, declares itself by setting `AI_AGENT`. readerly reads the value like this:
-
-1. A value that doesn't match `^[A-Za-z0-9_.-]{1,64}$` gives the id `unknown`.
-2. readerly lowercases it and splits it on `_`. A last segment of `agent` or `harness` becomes `mode`.
-3. A version segment of digits joined by `-` or `.` becomes `version`, with `-` turned into `.`.
-4. The id is the longest registry prefix followed by `_`, `-` or the end of the value. Otherwise it is the rest of the value; `1`, `true`, `yes` and `on` give `unknown`.
-
-| `AI_AGENT` | `id` | `version` | `mode` |
-| --- | --- | --- | --- |
-| `claude-code_2-1-332_agent` | `claude-code` | `2.1.332` | `agent` |
-| `codex` | `codex` | | |
-| `opencode_1.4.2` | `opencode` | `1.4.2` | |
-| `github_copilot_vscode_agent` | `copilot` | | `agent` |
-| `new-tool_3-0_agent` | `new-tool` | `3.0` | `agent` |
-| `1` | `unknown` | | |
-
-`AgentInfo.raw` keeps the value as given. `AI_AGENT=0` declares that no agent runs; see [Readers](/guide/readers).
-
-## Agents in CI
-
-A coding agent can run inside a CI job, such as Claude Code in GitHub Actions. A declared or strong agent wins over CI: the reader is `agent`, and `Detection.ci` still names the provider. A weak marker never wins in CI, so `CURSOR_TRACE_ID` in a GitHub Actions job leaves the reader `ci`.
-
-An agent in CI gets the `agent` format and no GitHub annotations. Annotations go only with the `text` format, for the `ci` reader on GitHub Actions. See [GitHub Actions](/integrations/github-actions).
+To use the budget planner without `createOut`, see [`planBudget`](/guide/api#readerlybudget).

@@ -15,7 +15,7 @@ Reader-aware output for CLIs. `readerly` works out who is reading a command's ou
 
 It is at 0.x, so the API can still change between minor versions.
 
-[Docs](https://readerly.loadsheet.dev) · [Installation](https://readerly.loadsheet.dev/guide/installation) · [Readers](https://readerly.loadsheet.dev/guide/readers) · [For agents](https://readerly.loadsheet.dev/guide/agents) · [Formats](https://readerly.loadsheet.dev/guide/formats) · [GitHub Actions](https://readerly.loadsheet.dev/integrations/github-actions)
+[Docs](https://readerly.loadsheet.dev) · [Installation](https://readerly.loadsheet.dev/guide/installation) · [Readers](https://readerly.loadsheet.dev/guide/readers) · [For agents](https://readerly.loadsheet.dev/guide/agents) · [Formats](https://readerly.loadsheet.dev/guide/formats) · [GitHub Actions](https://readerly.loadsheet.dev/guide/formats#github-actions)
 
 ```sh
 pnpm add readerly

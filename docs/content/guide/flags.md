@@ -1,32 +1,32 @@
 ---
 title: Shared flags
-description: The reader flags every readerly command accepts, such as --format, --full, --no-input and --verbose, what each changes, and how the rest reach your parser.
-navigation.order: 6
+description: The reader flags every readerly command accepts, how readerly scans them out of argv, the color rule, and how --verbose explains each decision.
+navigation.order: 8
 icon: i-lucide-flag
 ---
 
-Every command built on readerly accepts the same reader flags. `readerFlags(argv)` in [`src/flags.ts`](https://github.com/words-with-agents/readerly/blob/main/src/flags.ts) scans for them, and `createOut` calls it with the `argv` you pass.
+Every command built on readerly accepts the same reader flags. `createOut` scans them out of the `argv` you pass, with `readerFlags(argv)` from [`src/flags.ts`](https://github.com/words-with-agents/readerly/blob/main/src/flags.ts).
 
 | Flag | What it changes |
 | --- | --- |
-| `--format <name>` | The [format](/guide/formats): `text`, `agent`, `json`, `jsonl`, or one the tool adds. An unknown name is a usage failure, exit code 2. |
+| `--format <name>` | The [format](/guide/formats): `text`, `agent`, `json`, `jsonl`, or one the tool adds. |
 | `--json` | The same as `--format json`. `--format` wins when both are given. |
-| `--full` | Turns the agent [budget](/guide/budget) and the terminal's row cap off. Adds each diagnostic's `why` and `docs` in `agent`, and a `see:` branch with its `docs` in `text`. |
-| `--max-chars <n>` | Sets the budget to `n` characters. `n` must be a positive integer, or the run is a usage failure. `--full` wins over it. |
-| `--color`, `--no-color` | Turns color on or off in `text`. The last one given wins. See [Color](/guide/color). |
-| `--no-input`, `--non-interactive` | Turns prompts off. A prompt with a default uses it, and one without fails with `action_required`. |
-| `--yes`, `-y` | Answers yes to an `out.confirm` that no flag, `--input` or env value answered, except one that asks for a typed name. |
+| `--full` | Turns the agent [budget](/guide/agents#budget) and the terminal's row cap off, and adds each diagnostic's `why` and `docs`. |
+| `--max-chars <n>` | Sets the budget to `n` characters, a positive integer. `--full` wins over it. |
+| `--color`, `--no-color` | Turns color on or off in `text`. The last one given wins. |
+| `--no-input`, `--non-interactive` | Turns prompts off. A prompt with a default uses it; one without fails with `action_required`. |
+| `--yes`, `-y` | Answers yes to an `out.confirm` nothing else answered, except one that asks for a typed name. |
 | `--verbose` | Prints the profile's reasons and `out.debug()` lines on stderr. |
 | `--quiet` | In `text`, drops `out.log()` lines, info rows and the progress line. The verdict still counts the infos. |
-| `--input <json\|@file\|@->` | Passes answers to prompts as a JSON object, a file, or stdin. See [Prompts and input](/guide/prompts). |
+| `--input <json\|@file\|@->` | Passes answers as JSON, a file or stdin. See [Prompts and input](/guide/prompts#input-as-json). |
 
-`--verbose` and `--quiet` cancel each other, and the last one given wins. There is no `-v` or `-q`. `-v` usually means `--version`, so readerly leaves both to your tool.
+`--verbose` and `--quiet` cancel each other, and the last one given wins. There is no `-v` or `-q`: `-v` usually means `--version`, so readerly leaves both to your tool.
 
 ## How the scan works
 
-`readerFlags` never throws, and it doesn't change the array you pass. A flag that takes a value accepts `--format json` or `--format=json`. When the value is missing, or the next argument starts with `--`, the value is empty, and `resolveProfile` reports `--format needs a value.` or `--max-chars needs a value.`.
+`readerFlags` never throws and doesn't change the array you pass. A flag that takes a value accepts `--format json` or `--format=json`. A missing value, or a next argument that starts with `--`, leaves it empty, and the run fails with `--format needs a value.`
 
-Everything else goes to `rest`, in order: positional arguments, your tool's own flags, `-v`. The scan stops at `--`, which goes to `rest` with every argument after it, so `acme lint -- --json` passes `--json` to your tool.
+Everything else goes to `rest`, in order: positional arguments, your tool's own flags, `-v`. The scan stops at `--`, so `acme lint -- --json` passes `--json` to your tool.
 
 ```ts [flags.ts]
 import { readerFlags } from "readerly/profile";
@@ -35,30 +35,24 @@ readerFlags(["check", "--json", "src", "--fix", "--max-chars", "10"]);
 // { json: true, maxChars: "10", rest: ["check", "src", "--fix"], full: false, … }
 ```
 
-Hand `rest` to your argument parser. [Argument parsers](/integrations/argument-parsers) has examples with `node:util` `parseArgs`.
+Hand `rest` to your argument parser, as [Get started](/guide/installation#wire-your-argument-parser) shows. readerly also builds rerun commands such as `acme check src` from `rest`, so reader flags never appear in a `next:` or `hidden:` line unless a line needs `--full`.
 
-`createOut` also builds the rerun command from `rest`, such as `acme check src` in a `next:` or `hidden:` line. Reader flags never appear in it, and readerly adds `--full` or `--format json` where a line needs them.
+## Color
 
-## What the flags set in the profile
+Only `text` prints color. `agent`, `json` and `jsonl` never print an escape code, even with `--color`. For `text`, readerly takes the first signal that applies:
 
-`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) combines the flags with the environment and [detection](/guide/readers) into one `Profile`. `createOut` exposes it as `out.profile`.
+1. `--color` or `--no-color`.
+2. `FORCE_COLOR`: off for `0` or `false`, on for any other value, the empty string included.
+3. `NO_COLOR` with any non-empty value turns color off.
+4. Color is off when stdout is not a TTY, even for what readerly writes to stderr.
+5. `TERM=dumb` turns color off.
+6. Otherwise, color is on.
 
-| `Profile` field | Set by |
-| --- | --- |
-| `format` | `--format`, `--json`, `<TOOL>_FORMAT`, then detection |
-| `color` | `--color`, `--no-color`, then the [color rule](/guide/color); always `false` in `agent`, `json` and `jsonl` |
-| `interactive` | `true` only for the `terminal` reader on `text`, without `--no-input`, with stdin and stderr on a TTY |
-| `budget` | `--full` (no limit), `--max-chars`, then 8,000 for the `agent` format or an agent reading `text`; no limit otherwise |
-| `full` | `--full` |
-| `yes` | `--yes`, `-y` |
-| `verbosity` | `verbose`, `quiet` or `normal` |
-| `annotations` | `"github"` for the `ci` reader on GitHub Actions with `text`; not set otherwise |
-| `detection` | The `Detection` from `detect()`, or the one you passed |
-| `why` | One reason each for `format`, `color`, `interactive` and `budget` |
+`out.profile.color` holds the result. Use it when you color something yourself; [API](/guide/api#readerlycolor) covers `colorDecision` and `createStyle`.
 
-## Seeing why with `--verbose`
+## Seeing why with --verbose
 
-With `--verbose`, `createOut` writes `profile.why` to stderr once, the first time the command prints anything, one line per decision. A coding agent running `acme check --verbose` gets this on stderr:
+With `--verbose`, `createOut` writes `profile.why` to stderr once, the first time the command prints anything. A coding agent running `acme check --verbose` gets:
 
 ```text
 format: agent (detected agent (AI_AGENT))
@@ -76,4 +70,4 @@ interactive: false (reader is pipe)
 budget: Infinity (no budget for pipe on json)
 ```
 
-When a command prints something different from what you expected, run it with `--verbose` first. Each line names the flag, variable or detection result that decided it.
+When a command prints something you didn't expect, run it with `--verbose` first. Each line names the flag, variable or detection result that decided it.

@@ -10,54 +10,49 @@ seo.title: readerly · One output, shaped for each reader
 
 A command reports its findings once. readerly works out who runs it and prints color and prompts for a person, short lines for a coding agent, annotations for CI, and JSON for a program.
 
-#agents
-```text
-Add readerly to this CLI, following https://readerly.loadsheet.dev/guide/installation.
-Wrap each command with createOut, report findings with out.diagnostic, and return out.end() as the exit code.
-Run one command as yourself and once with --format json, and check both outputs.
-```
-
-#humans
 ```sh pm
 pnpm add readerly
 ```
 ::
 
-## Run it as each reader
+## Write it once
 
-This is `acme check`, the example from the guide, running readerly's source in your browser. Pick a reader and watch the same findings change shape.
+```ts [check.ts]
+import { createOut } from "readerly";
 
-::readerly-demo
-::
+export async function check(argv: string[]): Promise<number> {
+  const out = createOut<{ files: number; durationMs: number }>({
+    tool: "acme",
+    command: "check",
+    argv,
+    summary: (result) =>
+      result.files === undefined
+        ? undefined
+        : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
+  });
+  for (const finding of await scan()) out.diagnostic(finding);
+  out.set({ files: 212, durationMs: 840 });
+  if (
+    await out.confirm({
+      name: "fix",
+      flag: "--fix",
+      default: false,
+      message: "Apply 2 safe fixes?",
+      reason: "applies 2 safe fixes",
+    })
+  )
+    await applyFixes();
+  out.next("acme explain <code>", "explains one code");
+  return out.end();
+}
+```
 
-## Who reads the output
+## Person and agent output
 
-readerly tells [readers](/guide/readers) apart from the environment and whether each stream is a terminal, so the tool needs no option for it.
-
-::card-group
-:::card{title="People" icon="i-lucide-square-terminal" to="/guide/diagnostics"}
-Color, a tree under each finding, prompts on stderr
-:::
-
-:::card{title="Coding agents" icon="i-lucide-bot" to="/guide/agents"}
-One line per finding, no prompts, under 8,000 characters
-:::
-
-:::card{title="GitHub Actions" icon="i-simple-icons-githubactions" to="/integrations/github-actions"}
-Annotations on the lines they point at
-:::
-
-:::card{title="Programs" icon="i-lucide-braces" to="/guide/json"}
-One JSON document, or one record per line
-:::
-::
-
-## Same findings, two readers
-
-A person gets the reason under each finding. An agent gets the verdict on line 1 and the command that fixes it.
-
-::code-group
-```text [Terminal]
+::readerly-compare
+#person
+```text
+$ acme check
 ✖ 2 errors, 1 warning in 212 files (0.8s)
 
 error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
@@ -66,11 +61,14 @@ error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
 error ACME004  src/db.ts:3:1  Top-level await in a server entry
 ╰▶ fix: Move the call into the plugin setup
 warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
+? Apply 2 safe fixes? (y/N) n
 
 next: acme explain <code>   (explains one code)
 ```
 
-```text [Coding agent]
+#agent
+```text
+$ acme check
 acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
 error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
 error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
@@ -80,4 +78,14 @@ next: acme explain <code>   (explains one code)
 ```
 ::
 
-readerly has no dependencies and needs Node 22.12 or later. It isn't a CLI framework: your tool keeps its [argument parser](/integrations/argument-parsers).
+- **A person at a terminal** gets color, a tree with the why and fix each finding provides, and a prompt they can answer.
+- **A coding agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. The prompt it can't answer becomes a `next:` line with the flag that answers it.
+
+## Run it as each reader
+
+This is `acme check`, running readerly's source in your browser. Pick a reader to see the same findings change shape.
+
+::readerly-demo
+::
+
+readerly has no dependencies, needs Node 22.12 or later, is ESM only, and is not a CLI framework.

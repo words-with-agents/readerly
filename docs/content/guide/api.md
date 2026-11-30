@@ -1,13 +1,11 @@
 ---
 title: API
-description: "Reference for every readerly entry point: createOut with its options and methods, the lower-level functions by subpath, and the shared types."
-navigation.order: 14
+description: "Reference for every readerly entry point: createOut with its options and methods, custom renderers, the lower-level functions by subpath, and the shared types."
+navigation.order: 11
 icon: i-lucide-code
 ---
 
-readerly has one main entry point and eleven subpaths. Most commands need only `createOut`. The subpaths export the parts it is built from, for tools that keep their own output code.
-
-## Entry points
+Most commands need only `createOut`. The subpaths export the parts it is built from, for tools that keep their own output code.
 
 | Import | Exports |
 | --- | --- |
@@ -24,19 +22,15 @@ readerly has one main entry point and eleven subpaths. Most commands need only `
 | `readerly/tree` | `tree` |
 | `readerly/nostics` | `fromNostics`, `nosticsReporter`, `DiagnosticLike`, `NosticsMethod` |
 
-The shared types, such as `Profile`, `Detection` and `DiagnosticRecord`, come from `readerly`. The built-in renderers are not exported. Reach them through `createOut`.
+The built-in renderers are not exported. Reach them through `createOut`.
 
-## readerly/out
-
-### createOut
+## createOut
 
 ```ts
 function createOut<Result extends object = object>(options: OutOptions<Result>): Out<Result>
 ```
 
-Resolves the profile from `argv`, `io` and detection, then collects entries and renders them once through the renderer for the picked format. `Result` types `out.set()` and `run.result`. Throws `No renderer for format <name>.` when the format has no renderer. A bad `--format` or `--max-chars` doesn't throw. It becomes a usage failure that `end()` and `fail()` print with exit code 2. See [Failures and exit codes](/guide/failures#bad-reader-flags).
-
-### OutOptions
+Resolves the profile from `argv`, `io` and detection, collects entries, and renders them once through the renderer for the picked format. `Result` types `out.set()` and `run.result`. It throws `No renderer for format <name>.` when the format has no renderer. A bad `--format` or `--max-chars` doesn't throw; see [Failures and exit codes](/guide/failures#bad-reader-flags).
 
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -44,7 +38,7 @@ Resolves the profile from `argv`, `io` and detection, then collects entries and 
 | `command` | `string` | | The subcommand, such as `check`. |
 | `version` | `string` | | Goes in jsonl's `version` record as `tool@version`. |
 | `schema` | `string` | `` `${tool}.${command ?? "run"}/v1` `` | The json and jsonl schema name. |
-| `argv` | `readonly string[]` | | The arguments after the command. readerly reads the [reader flags](/guide/flags) and keeps the rest for `rerun`. |
+| `argv` | `readonly string[]` | | The arguments after the command. readerly reads the [reader flags](/guide/flags) and keeps the rest for reruns. |
 | `formats` | `readonly string[]` | | Formats the tool accepts beyond the built-in four. |
 | `renderers` | `Partial<Record<string, Renderer<Result>>>` | | Replaces the renderer of each format named. |
 | `render` | `Renderer<Result>["render"]` | | Replaces every format's rendering. Wins over `renderers`. |
@@ -53,126 +47,125 @@ Resolves the profile from `argv`, `io` and detection, then collects entries and 
 | `io` | `Partial<Io>` | `processIo()` | The env, streams, stdin and clock. Missing fields come from the process. |
 | `detection` | `Detection` | `detect()` | Detection to use instead of detecting from `io`. |
 
-### Out
-
-| Method | What it does |
+| Member | What it does |
 | --- | --- |
-| `readonly profile: Profile` | The resolved profile. |
+| `readonly profile: Profile` | The resolved [profile](#readerlyprofile). |
 | `log(text: string): void` | A line for people. `text` streams it to stdout, `jsonl` writes a `log` record, `agent` budgets it, `json` drops it, `--quiet` hides it in `text`. |
 | `debug(text: string): void` | A line on stderr, only with `--verbose`. |
-| `error(d: string \| DiagnosticInput): void` | Adds an error. |
-| `warn(d: string \| DiagnosticInput): void` | Adds a warning. |
-| `info(d: string \| DiagnosticInput): void` | Adds an info. |
+| `error`, `warn`, `info(d: string \| DiagnosticInput): void` | Adds a [diagnostic](/guide/diagnostics) of that severity. `DiagnosticInput` is a record without `severity`. |
 | `diagnostic(d: DiagnosticRecord): void` | Adds a record with its own `severity`. |
 | `set(fields: Partial<Result>): void` | Merges `fields` into the result with `Object.assign`. |
 | `next(command: string, reason?: string): void` | Suggests a command to run next. |
-| `progress(label: string): Progress` | Progress on stderr in `text`, unless `--quiet`. A no-op in other formats. |
+| `progress(label: string): Progress` | Progress on stderr in `text`, unless `--quiet`. A no-op in other formats. See [Recipes](/guide/recipes#progress). |
 | `confirm(question: ConfirmQuestion): Promise<boolean>` | Resolves a yes or no. See [Prompts and input](/guide/prompts). |
 | `ask(question: AskQuestion): Promise<string>` | Resolves a string value. |
-| `write(answer: string): void` | Sets an answer the tool rendered itself. |
+| `write(answer: string): void` | Sets an answer the tool rendered itself. A second call replaces it. |
 | `fail(error: unknown): number` | Renders the failure and returns its exit code. |
-| `end(verdict?: Verdict): number` | Renders the run and returns its exit code: 0 ok, 1 failed, 2 action_required. |
+| `end(verdict?: { status?: Status; summary?: string }): number` | Renders the run and returns its exit code: 0 ok, 1 failed, 2 action_required. `summary` replaces the option for this run. |
 
-Call `end` or `fail` once. A second call throws `out.end or out.fail was already called.` With `--verbose`, the first output also writes the profile's choices to stderr, one per line, such as `format: text (detected terminal (stdout.isTTY))`.
+Call `end` or `fail` once. A second call throws `out.end or out.fail was already called.`
 
-### Related types
+## Renderers
 
-```ts
-type DiagnosticInput = Omit<DiagnosticRecord, "severity">;
-type ConfirmQuestion = Omit<ConfirmSpec, "profile" | "input" | "flush" | "onDefault" | "io">;
-type AskQuestion = Omit<AskSpec, "profile" | "input" | "flush" | "onDefault" | "io">;
+A renderer turns what the command collected into the strings for one format. [Formats](/guide/formats#your-own-format) shows a custom one. `renderers` replaces the formats you name and keeps the built-in ones for the rest; `render` replaces every format with one function that reads `ctx.profile.format`.
 
-interface Verdict {
-  status?: Status;
-  /** Replaces `OutOptions.summary` for this run. */
-  summary?: string;
+```ts [types.ts]
+interface Chunk {
+  stdout?: string;
+  stderr?: string;
+}
+
+interface Renderer<Result extends object = object> {
+  entry?(entry: Entry, run: RunState<Result>, ctx: RenderContext): Chunk | undefined;
+  render(run: RunState<Result>, ctx: RenderContext): Chunk;
 }
 ```
+
+`entry` runs once per entry as you add it, for output that streams: `text` prints logs this way and `jsonl` each record. Return `undefined` to print nothing yet. `render` runs at the end and before prompts, and returns everything else. A renderer returns strings and never writes; readerly writes the chunk's `stdout`, then its `stderr`. Renderers are synchronous and pure, so you can test one with a `RunState` built by hand.
+
+`RunState` is what the command collected:
+
+| Field | What it holds |
+| --- | --- |
+| `tool`, `command`, `version`, `schema` | From `createOut`. |
+| `rerun` | The invocation without reader flags, shell-quoted, such as `acme check src 'my dir'`. |
+| `entries` | Diagnostics, logs and next steps, in the order you added them. |
+| `counts` | `{ error, warn, info }` across every diagnostic. |
+| `result` | What `out.set()` merged, as `Partial<Result>`. |
+| `status`, `summary` | The verdict's status and the words after the counts. |
+| `failure` | Set by `out.fail()` and by a bad reader flag. |
+| `answer` | What `out.write()` set. |
+| `part` | `whole`, `head` or `tail`. |
+| `before` | The counts, status and summary the last part showed. |
+
+`RenderContext` holds `profile`, a `style` function that colors only when `profile.color` is on, and `maxRows`: the option for a terminal reader on `text`, `Infinity` in CI, pipes and with `--full`.
+
+A command that never prompts gets one `render` with `part: "whole"`. A prompt changes that, because findings print above the question:
+
+1. Before the first prompt, `render` gets `part: "head"` with everything so far.
+2. Before each later prompt that has something new, and at `out.end()`, it gets `part: "tail"`. `entries` holds only what came since the last part; `counts` still covers every diagnostic.
+3. `before` holds what the last part showed, so a tail can repeat the verdict only when it changed.
+
+A renderer for one document, such as `json`, never sees a head, because prompts only run on `text`. [`test/golden-tools.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden-tools.test.ts) runs two real tools' output through custom renderers.
 
 ## readerly/detect
 
 ```ts
 function detect(input?: DetectInput): Detection
-
-interface DetectInput {
-  env?: Env;
-  stdout?: { isTTY?: boolean; columns?: number };
-  stderr?: { isTTY?: boolean };
-  stdin?: { isTTY?: boolean };
-  /** Skips detection: `true` makes the reader an agent, `false` rules one out. */
-  agent?: boolean;
-}
-```
-
-Works out the reader and why. Synchronous, and writes nothing. Each missing field comes from the real process. `detect({ env: { AI_AGENT: "claude-code" } })` with no TTYs returns reader `agent`, reason `AI_AGENT` and agent `{ id: "claude-code", raw: "claude-code", strength: "declared" }`. See [Readers](/guide/readers).
-
-```ts
 function ciName(env: Env): string | undefined
-```
-
-The CI provider the env names, such as `github-actions`, `generic` for a bare `CI`, or `undefined` outside CI and when `CI` is `0`, `false`, `no` or `off`.
-
-```ts
 const harnesses: readonly HarnessRow[]
-type Marker = string | readonly [name: string, value: string];
-interface HarnessRow {
-  id: string;
-  prefix?: string | readonly string[];
-  strong?: readonly Marker[];
-  weak?: readonly Marker[];
-  session?: string;
-  effort?: string;
-  version?: string;
-  verified?: boolean;
-}
 ```
 
-The harness registry `detect` reads. A bare `Marker` means the variable is set and not falsy, and a tuple means it equals the value. Strong markers are set only while a model runs the command. Weak ones count only off a TTY and outside CI. See [Coding agents](/guide/agents).
+`detect` works out the reader and why. It is synchronous and writes nothing. `DetectInput` takes `env`, `stdout`, `stderr` and `stdin` (each `{ isTTY }`, `stdout` also `columns`), and `agent: boolean` to skip agent detection; each missing field comes from the real process. `detect({ env: { AI_AGENT: "claude-code" } })` with no TTYs returns reader `agent`, reason `AI_AGENT` and agent `{ id: "claude-code", raw: "claude-code", strength: "declared" }`. See [Readers](/guide/readers).
+
+`ciName` gives the CI provider the env names, such as `github-actions`, `generic` for a bare `CI`, or `undefined` outside CI and when `CI` is `0`, `false`, `no` or `off`.
+
+`harnesses` is the registry `detect` reads. Each `HarnessRow` has an `id`, and `strong` and `weak` markers: a bare name means the variable is set and not falsy, a `[name, value]` tuple means it equals the value. Strong markers are set only while a model runs the command; weak ones count only off a TTY and outside CI. The row type is in [`src/detect.ts`](https://github.com/words-with-agents/readerly/blob/main/src/detect.ts).
 
 ## readerly/profile
 
 ```ts
 function resolveProfile(input: ProfileInput): Profile
-
-interface ProfileInput {
-  tool: string;
-  flags?: ReaderFlags;
-  argv?: readonly string[];
-  detection?: Detection;
-  env?: Env;
-  formats?: readonly string[];
-}
-```
-
-Turns flags, env and detection into a `Profile`. Throws a usage `FailureError` on a bad `--format` or `--max-chars`. `createOut` calls it for you.
-
-```ts
 function formatEnvName(tool: string): string
-```
-
-The variable that sets a tool's format: `formatEnvName("vite-doctor")` is `VITE_DOCTOR_FORMAT`.
-
-```ts
 function readerFlags(argv: readonly string[]): ReaderFlags
 ```
 
-Scans `argv` for the reader flags without throwing. It stops at `--` and leaves everything else in `rest` for your parser. `readerFlags(["src", "--json", "--max-chars=600", "-y", "--", "--full"])` returns `json: true`, `yes: true`, `maxChars: "600"` and `rest: ["src", "--", "--full"]`. See [Shared flags](/guide/flags).
+`resolveProfile` turns flags, env and detection into a `Profile`, and throws a usage `FailureError` on a bad `--format` or `--max-chars`. `createOut` calls it for you. `formatEnvName("vite-doctor")` is `VITE_DOCTOR_FORMAT`. `readerFlags` scans `argv` without throwing; see [Shared flags](/guide/flags#how-the-scan-works).
+
+| `Profile` field | Set by |
+| --- | --- |
+| `format` | `--format`, `--json`, `<TOOL>_FORMAT`, then detection |
+| `color` | `--color`, `--no-color`, then the [color rule](/guide/flags#color); always `false` in `agent`, `json` and `jsonl` |
+| `interactive` | `true` only for the `terminal` reader on `text`, without `--no-input`, with stdin and stderr on a TTY |
+| `budget` | `--full` (`Infinity`), `--max-chars`, then 8,000 for the `agent` format or an agent reading `text`; `Infinity` otherwise |
+| `full` | `--full` |
+| `yes` | `--yes`, `-y` |
+| `verbosity` | `verbose`, `quiet` or `normal` |
+| `annotations` | `"github"` for the `ci` reader on GitHub Actions with `text`; not set otherwise |
+| `detection` | The `Detection` from `detect()`, or the one you passed |
+| `why` | One reason each for `format`, `color`, `interactive` and `budget`, as `--verbose` prints them |
 
 ## readerly/color
 
 ```ts
-function colorDecision(input: ColorInput): { enabled: boolean; why: string }
+function colorDecision(input: { flag?: boolean; env: Env; isTTY: boolean }): { enabled: boolean; why: string }
 function colorEnabled(input: ColorInput): boolean
 function createStyle(enabled: boolean): Style
-
-interface ColorInput {
-  flag?: boolean;
-  env: Env;
-  isTTY: boolean;
-}
 ```
 
-`colorDecision` applies `--color`/`--no-color`, then `FORCE_COLOR`, then `NO_COLOR`, then a TTY whose `TERM` isn't `dumb`, and names the signal that decided. `colorEnabled` returns only the boolean. `createStyle(true)` always emits escapes, the same bytes `styleText` from `node:util` writes on Node 24.21. `createStyle(false)` returns text unchanged. See [Color and glyphs](/guide/color).
+`colorDecision` applies the [color rule](/guide/flags#color) and names the signal that decided, the same string `--verbose` prints. `colorEnabled` returns only the boolean.
+
+```ts [color.ts]
+import { colorDecision, createStyle } from "readerly/color";
+
+colorDecision({ env: { FORCE_COLOR: "0" }, isTTY: true });
+// { enabled: false, why: "FORCE_COLOR=0" }
+
+const style = createStyle(out.profile.color);
+style(["bold", "red"], "error");
+```
+
+`createStyle(true)` always emits escapes, since readerly has already decided: the same names and bytes as `styleText` from `node:util` on Node 24.21, written without importing any Node module, so it also works in a browser bundle. It takes style names such as `red` and `dim`, so the terminal's theme picks the real color. `createStyle(false)` returns text unchanged.
 
 ## readerly/budget
 
@@ -182,17 +175,31 @@ function planBudget(fixed: number, groups: readonly BudgetGroup[], maxChars: num
 function shownGroups(groups: readonly BudgetGroup[], units: readonly BudgetUnit[]): GroupShown[]
 function hiddenCounts(groups: readonly BudgetGroup[], shown: readonly GroupShown[]): BudgetHidden
 function hasHidden(hidden: BudgetHidden): boolean
-
-interface BudgetGroup { tier: number; header: number; rows: number[]; detail: number }
-type BudgetUnit =
-  | { kind: "header"; group: number }
-  | { kind: "row"; group: number }
-  | { kind: "detail"; group: number };
-interface GroupShown { header: boolean; rows: number; detail: boolean }
-interface BudgetHidden { groups: number; rows: number; detail: number }
 ```
 
-`planBudget` returns the units that fit in `maxChars` after `fixed`. `shownGroups` turns them into what each group shows, `hiddenCounts` counts what is left out, and `hasHidden` says whether anything is. See [Budget](/guide/budget#using-planbudget-on-its-own).
+`planBudget` is the planner the `agent` renderer uses, without any text. You give it sizes in characters, and it returns the units that fit in `maxChars` after `fixed`, what the head and footer cost. [Coding agents](/guide/agents#budget) explains the order it keeps lines in.
+
+```ts [plan.ts]
+import { hasHidden, hiddenCounts, planBudget, shownGroups, type BudgetGroup } from "readerly/budget";
+
+const groups: BudgetGroup[] = [
+  { tier: 1, header: 40, rows: [60, 60, 60], detail: 120 },
+  { tier: 2, header: 40, rows: [50, 50], detail: 80 },
+];
+const shown = shownGroups(groups, planBudget(20, groups, 300));
+const hidden = hiddenCounts(groups, shown);
+console.log(JSON.stringify(shown));
+console.log(JSON.stringify(hidden), hasHidden(hidden));
+```
+
+Each `BudgetGroup` is one group of rows, such as every finding of one code. `tier` orders groups, lower first; `header` is the group's heading at its longest, `rows` the size of each row, and `detail` what showing every row in detail would add. The tier 1 group fits with all three rows, 240 characters with `fixed`. The tier 2 header and its first row would pass 300, so the plan stops:
+
+```text
+[{"header":true,"rows":3,"detail":false},{"header":false,"rows":0,"detail":false}]
+{"groups":1,"rows":2,"detail":5} true
+```
+
+Detail is added only when nothing else is hidden, one whole group at a time.
 
 ## readerly/github
 
@@ -200,29 +207,53 @@ interface BudgetHidden { groups: number; rows: number; detail: number }
 function githubAnnotations(list: readonly DiagnosticRecord[], cap?: number): string
 ```
 
-GitHub Actions workflow commands for the errors and warnings that have a `file`, at most `cap` of each kind, 10 by default, one per line. It returns the string and prints nothing. An error at `src/app.ts:14:3` with code `ACME001` becomes:
+The GitHub Actions workflow commands that the `text` renderer writes on GitHub Actions, as [Formats](/guide/formats#github-actions) shows. It returns one line per annotation and prints nothing. A custom renderer or another tool can call it:
 
-```text
-::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env
+```ts [annotate.ts]
+import { githubAnnotations } from "readerly/github";
+
+process.stderr.write(
+  githubAnnotations([
+    {
+      severity: "error",
+      code: "ACME020",
+      message: "Port 3000:3001 is taken, 100% of the time",
+      docs: "https://acme.dev/codes/ACME020",
+      file: "src/a,b.ts",
+      line: 2,
+      column: 7,
+    },
+    { severity: "warn", message: "No file, so no annotation" },
+  ]),
+);
 ```
 
-See [GitHub Actions](/integrations/github-actions).
+It writes one line:
+
+```text
+::error title=ACME020,file=src/a%2Cb.ts,line=2,col=7::Port 3000:3001 is taken, 100%25 of the time%0Ahttps://acme.dev/codes/ACME020
+```
+
+- Infos and records without a `file` are skipped and don't use up the cap. The cap, 10 by default, counts errors and warnings separately, in input order.
+- `title` is the `code`, then come `file`, `line` and `col`. A range on one line adds `endLine` and `endColumn`; a range over several lines gives `line` and `endLine` only.
+- `docs` goes on a second line of the message.
+- Messages escape `%`, `\r` and `\n`. Property values also escape `:` and `,`.
 
 ## readerly/progress
 
 ```ts
 function createProgress(label: string, options?: ProgressOptions): Progress
-
-interface ProgressOptions {
-  stderr?: Writer;
-  now?: () => number;
-  shortLabel?: string;
-  intro?: string;
-  unit?: string;
-}
 ```
 
-Progress on stderr for a step that takes over 2 seconds. On a terminal it draws one line with a bar, the share done and the time left, rewrites it in place and clears it on `stop()`. Elsewhere it prints a line every 5 seconds. `shortLabel` replaces `label` on a narrow terminal, `intro` prints once before the first line off a terminal, and `unit` names what `done` and `total` count, `files` by default. See [Progress](/integrations/progress).
+The same progress line as `out.progress`, without `createOut`. It always prints, so you decide when to call it. [Recipes](/guide/recipes#progress) shows what it prints.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `stderr` | `process.stderr` | Where the line goes. `isTTY` picks the bar or the plain line. |
+| `now` | `Date.now` | The clock, in milliseconds. |
+| `shortLabel` | `label` | The label for a terminal too narrow for `label`. |
+| `intro` | none | A line printed once before the first progress line, off a terminal only. |
+| `unit` | `files` | What `done` and `total` count, in the plain line. |
 
 ## readerly/prompt
 
@@ -233,37 +264,9 @@ function confirm(spec: ConfirmSpec): Promise<boolean>
 function readInput<T = Record<string, unknown>>(source: string | undefined, io?: Partial<Io>): Promise<T | undefined>
 ```
 
-`canPrompt` is true for a terminal reader on `text` with stdin and stderr TTYs and no `--no-input`. `ask` and `confirm` resolve a value from the flag, `--input`, the env, a prompt, the default, or throw `action_required`. `readInput` parses an `--input` value: inline JSON, `@file`, or `@-` for stdin. It returns `undefined` when `source` is.
+`canPrompt` is `profile.interactive`'s rule: a terminal reader on `text`, stdin and stderr TTYs, no `--no-input`. `ask` and `confirm` resolve a value through the steps on [Prompts and input](/guide/prompts#asking-for-a-value). `readInput` parses an `--input` value: inline JSON, `@file`, or `@-` for stdin, and returns `undefined` when `source` is.
 
-```ts
-interface PromptSpec {
-  name: string;
-  message: string;
-  profile: Profile;
-  flag?: string;
-  env?: string;
-  input?: Readonly<Record<string, unknown>>;
-  rerun?: string;
-  code?: string;
-  required?: string;
-  flush?: () => void;
-  onDefault?: (flag: string | undefined) => void;
-  io?: Partial<Io>;
-}
-interface AskSpec extends PromptSpec {
-  value?: string;
-  default?: string;
-  choices?: readonly string[];
-}
-interface ConfirmSpec extends PromptSpec {
-  value?: boolean | string;
-  default?: boolean;
-  requireExact?: string;
-  reason?: string;
-}
-```
-
-`createOut` fills in `profile`, `input`, `flush`, `onDefault` and `io`. Called directly, `flush` runs before a prompt writes anything and `onDefault` runs when the default answers without asking.
+`AskSpec` and `ConfirmSpec` take the fields `out.ask` and `out.confirm` take, plus `profile`, `input`, `flush`, `onDefault` and `io`, which `createOut` fills in. Called directly, `flush` runs before a prompt writes anything and `onDefault` runs when the default answers without asking. The declarations are in [`src/prompt.ts`](https://github.com/words-with-agents/readerly/blob/main/src/prompt.ts).
 
 ## readerly/envelope
 
@@ -271,22 +274,11 @@ interface ConfirmSpec extends PromptSpec {
 function failure(kind: FailureKind, message: string, extra?: FailureExtra): Failure
 function actionRequired(message: string, missing: Missing[], extra?: Omit<FailureExtra, "missing" | "status" | "exitCode">): FailureError
 function toFailure(error: unknown): Failure
-class FailureError extends Error {
-  readonly failure: Failure;
-  constructor(failure: Failure);
-}
+class FailureError extends Error { readonly failure: Failure }
 const exitCodes: { readonly ok: 0; readonly failed: 1; readonly usage: 2 };
-
-interface FailureExtra extends Omit<Failure["error"], "message"> {
-  schema?: string;
-  status?: Status;
-  exitCode?: number;
-  missing?: Missing[];
-  rerun?: string;
-}
 ```
 
-`failure` gives `usage` and `action_required` exit code 2 and the others 1, unless `extra.exitCode` says otherwise. `toFailure` keeps a `FailureError`'s failure and turns anything else into `runtime`. See [Failures and exit codes](/guide/failures).
+`failure` gives `usage` and `action_required` exit code 2 and the others 1, unless `extra.exitCode` says otherwise. `extra` takes the error fields (`code`, `why`, `fix`, `docs`, `file`) plus `schema`, `status`, `exitCode`, `missing` and `rerun`. `actionRequired` builds the `FailureError` `out.ask` throws, with a `missing` list. `toFailure` keeps a `FailureError`'s failure and turns anything else into `runtime`. See [Failures and exit codes](/guide/failures).
 
 ## readerly/tree
 
@@ -294,7 +286,28 @@ interface FailureExtra extends Omit<Failure["error"], "message"> {
 function tree(headline: string, branches: ReadonlyArray<readonly [label: string, text: string]>, style?: Style): string
 ```
 
-A headline and its `├▶ label: text` branches, the last one `╰▶`, with no trailing newline. With a style, the headline and labels are bold and the glyphs dim. See [Diagnostics](/guide/diagnostics#using-tree-on-its-own).
+The shape `text` prints diagnostics in, for any headline and branches, with no trailing newline:
+
+```ts [explain.ts]
+import { tree } from "readerly/tree";
+
+console.log(
+  tree("ACME001 Route handler reads process.env", [
+    ["why", "The value is fixed at build time"],
+    ["fix", "Read it inside the handler"],
+  ]),
+);
+```
+
+It prints:
+
+```text
+ACME001 Route handler reads process.env
+├▶ why: The value is fixed at build time
+╰▶ fix: Read it inside the handler
+```
+
+Pass `createStyle(true)` as the third argument to make the headline and labels bold and the glyphs dim.
 
 ## readerly/nostics
 
@@ -304,9 +317,19 @@ function nosticsReporter(sink: DiagnosticSink): (d: DiagnosticLike, options?: { 
 type NosticsMethod = "log" | "warn" | "error";
 ```
 
-`fromNostics` maps a nostics diagnostic, matched by shape, to a record: `code` from `code` or `name`, `message` from `message` or `why`, and the first source as the location. The severity defaults to `warn`. `nosticsReporter` hands each diagnostic to a sink such as `out`, with `error` mapped to error, `warn` to warn and `log` to info. See [nostics](/integrations/nostics).
+`nosticsReporter` hands each diagnostic to a sink such as `out`, as [Recipes](/guide/recipes#nostics) shows. `fromNostics` converts one: a nostics `Diagnostic`, its `toJSON()`, or any object of that shape. nostics has no level, so the severity defaults to `warn`.
 
-## Root-only exports
+| nostics | `DiagnosticRecord` |
+| --- | --- |
+| `code`, else `name` | `code` |
+| `message`, else `why` | `message` |
+| `why`, when it differs from `message` | `why` |
+| `fix`, `docs`, `data` | the same fields |
+| `sources` | `sources`, and the first one as `file`, `line` and `column` |
+
+A source in `file:line:column` or `file:line` form gives the location. Any other string becomes `file` alone. Windows paths such as `C:/a.ts:4:2` keep their drive letter.
+
+## Root-only exports and types
 
 ```ts
 function processIo(): Io
@@ -315,111 +338,17 @@ function verdictWord(status: Status): string
 function withFlag(rerun: string, flags: string): string
 ```
 
-`processIo` reads `process.env`, the process streams and `Date.now()` each time a field is read. `countsText` gives `2 errors, 1 warning`, or `no problems`. `verdictWord` gives `ok`, `failed` or `action required`. `withFlag` adds flags before a `--`: `withFlag("acme check src -- extra", "--fix")` is `acme check src --fix -- extra`.
+`processIo` reads `process.env`, the process streams and `Date.now()` each time a field is read. `countsText` gives `2 errors, 1 warning`, or `no problems`. `verdictWord` gives `ok`, `failed` or `action required`. `withFlag("acme check src -- extra", "--fix")` is `acme check src --fix -- extra`.
 
-## Types
-
-All from [`src/types.ts`](https://github.com/words-with-agents/readerly/blob/main/src/types.ts), exported from `readerly`.
+The shared types come from `readerly`, declared in [`src/types.ts`](https://github.com/words-with-agents/readerly/blob/main/src/types.ts):
 
 ```ts
 type Env = Readonly<Record<string, string | undefined>>;
 type Reader = "agent" | "ci" | "terminal" | "pipe";
 type Format = "text" | "agent" | "json" | "jsonl" | (string & {});
-type Verbosity = "quiet" | "normal" | "verbose";
 type Severity = "error" | "warn" | "info";
 type Status = "ok" | "failed" | "action_required";
 type FailureKind = "usage" | "config" | "runtime" | "action_required";
-type Style = (format: StyleFormat | readonly StyleFormat[], text: string) => string;
-
-interface AgentInfo {
-  id: string;
-  raw?: string;
-  version?: string;
-  mode?: "agent" | "harness";
-  strength: "declared" | "strong" | "weak";
-  sessionId?: string;
-  effort?: string;
-  wrapper?: { id: string; threadId?: string };
-}
-
-interface Detection {
-  reader: Reader;
-  reason: string;
-  agent?: AgentInfo;
-  ci?: { name: string };
-  stdout: { isTTY: boolean; columns?: number };
-  stderr: { isTTY: boolean };
-  stdin: { isTTY: boolean };
-}
-
-interface ReaderFlags {
-  format?: string;
-  json: boolean;
-  full: boolean;
-  maxChars?: string;
-  color?: boolean;
-  noInput: boolean;
-  yes: boolean;
-  verbose: boolean;
-  quiet: boolean;
-  input?: string;
-  rest: string[];
-}
-
-interface Profile {
-  format: Format;
-  color: boolean;
-  interactive: boolean;
-  budget: number;
-  full: boolean;
-  yes: boolean;
-  verbosity: Verbosity;
-  annotations?: "github";
-  detection: Detection;
-  why: Record<"format" | "color" | "interactive" | "budget", string>;
-}
-
-interface DiagnosticRecord {
-  severity: Severity;
-  code?: string;
-  message: string;
-  why?: string;
-  fix?: string;
-  docs?: string;
-  file?: string;
-  line?: number;
-  column?: number;
-  endLine?: number;
-  endColumn?: number;
-  sources?: string[];
-  data?: unknown;
-}
-
-interface Missing { field: string; flag?: string; env?: string; choices?: readonly string[] }
-
-interface Failure {
-  schema?: string;
-  kind: FailureKind;
-  status: Status;
-  exitCode: number;
-  error: { code?: string; message: string; why?: string; fix?: string; docs?: string; file?: string };
-  missing?: Missing[];
-  rerun?: string;
-}
-
-interface Writer { write(chunk: string): unknown; isTTY?: boolean; columns?: number }
-interface StdinLike { isTTY?: boolean; [Symbol.asyncIterator]?(): AsyncIterator<unknown> }
-interface Io { env: Env; stdout: Writer; stderr: Writer; stdin: StdinLike; now(): number }
-
-interface DiagnosticSink { diagnostic(d: DiagnosticRecord): void }
-interface ProgressUpdate { done: number; total: number; doneBytes?: number; totalBytes?: number }
-interface Progress { update(progress: ProgressUpdate): void; stop(): void }
-
-type Entry =
-  | { type: "diagnostic"; diagnostic: DiagnosticRecord }
-  | { type: "log"; message: string }
-  | { type: "next"; command: string; reason?: string };
-interface Counts { error: number; warn: number; info: number }
 ```
 
-`StyleFormat` is a single format name accepted by `styleText` from `node:util`, such as `"red"` or `"bold"`. `RunState`, `RenderContext`, `Chunk` and `Renderer` are on [Custom renderers](/guide/renderers).
+`DiagnosticRecord` is on [Diagnostics](/guide/diagnostics#the-record), `Io` on [Testing](/guide/testing#a-fake-io), `Profile` [above](#readerlyprofile), and the `Failure` document on [Failures and exit codes](/guide/failures#action_required).
