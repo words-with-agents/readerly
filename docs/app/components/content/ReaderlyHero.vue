@@ -209,7 +209,7 @@ function onKey(event: KeyboardEvent, index: number) {
 
 .rl-code :deep(.ck > pre) {
   font-size: 0.75rem;
-  line-height: 1.45;
+  line-height: 1.375;
 }
 
 .rl-hero-links {

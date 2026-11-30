@@ -17,24 +17,25 @@ pnpm add readerly
 #code
 ```ts [check.ts]
 import { parseArgs } from "node:util";
-import { createOut, readerFlags } from "readerly";
-
-const argv = process.argv.slice(2);
-const { values: { fix } } = parseArgs({
-  args: readerFlags(argv).rest,
-  options: { fix: { type: "boolean" } }, allowPositionals: true,
-});
-const out = createOut({ tool: "acme", command: "check", argv });
-for (const finding of await scan()) out.diagnostic(finding);
-
-const apply = await out.confirm({
-  name: "fix", flag: "--fix", value: fix, default: false,
-  message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
-});
-if (apply) await applyFixes();
-
-out.next("acme explain <code>", "explains one code");
-process.exitCode = out.end({ summary: "in 212 files (0.8s)" });
+import { createOut, failure, FailureError, readerFlags } from "readerly";
+async function check(argv: string[]) {
+  const out = createOut({ tool: "acme", command: "check", argv });
+  let fix: boolean | undefined;
+  try {
+    fix = parseArgs({ args: readerFlags(argv).rest, allowPositionals: true,
+      options: { fix: { type: "boolean" } } }).values.fix;
+  } catch (error) {
+    return out.fail(new FailureError(failure("usage", (error as Error).message)));
+  }
+  for (const finding of await scan()) out.diagnostic(finding);
+  if (await out.confirm({
+    name: "fix", flag: "--fix", value: fix, default: false,
+    message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
+  })) await applyFixes();
+  out.next("acme explain <code>", "explains one code");
+  return out.end({ summary: "in 212 files (0.8s)" });
+}
+process.exitCode = await check(process.argv.slice(2));
 ```
 
 #agent
