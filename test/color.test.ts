@@ -92,9 +92,9 @@ describe("createStyle nesting", () => {
   });
 });
 
-// Earlier Node versions write nested styles differently and reject hex colors, so the reference is 24.21.
+// Node 22, 24.0 and 26.0 write nested styles differently or reject hex colors, so the reference is 24.21.
 const [major = 0, minor = 0] = process.versions.node.split(".").map(Number);
-describe.runIf(major > 24 || (major === 24 && minor >= 21))("createStyle against styleText", () => {
+describe.runIf(major === 24 && minor >= 21)("createStyle against styleText", () => {
   const style = createStyle(true);
   // Node's own types list fewer names than styleText accepts, so formats are cast.
   const node = (format: StyleFormat | readonly StyleFormat[], text: string) =>
