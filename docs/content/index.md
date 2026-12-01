@@ -15,27 +15,34 @@ pnpm add readerly
 ```
 
 #code
-```ts [check.ts]
+```ts
 import { parseArgs } from "node:util";
 import { createOut, failure, FailureError, readerFlags } from "readerly";
-async function check(argv: string[]) {
+
+async function check() {
+  const argv = process.argv.slice(2);
   const out = createOut({ tool: "acme", command: "check", argv });
-  let fix: boolean | undefined;
+  let fixFlag;
   try {
-    fix = parseArgs({ args: readerFlags(argv).rest, allowPositionals: true,
+    fixFlag = parseArgs({ args: readerFlags(argv).rest, allowPositionals: true,
       options: { fix: { type: "boolean" } } }).values.fix;
   } catch (error) {
-    return out.fail(new FailureError(failure("usage", (error as Error).message)));
+    const message = error instanceof Error ? error.message : String(error);
+    return out.fail(new FailureError(failure("usage", message)));
   }
+
   for (const finding of await scan()) out.diagnostic(finding);
-  if (await out.confirm({
-    name: "fix", flag: "--fix", value: fix, default: false,
+
+  const fix = await out.confirm({
+    name: "fix", flag: "--fix", value: fixFlag, default: false,
     message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
-  })) await applyFixes();
+  });
+  if (fix) await applyFixes();
+
   out.next("acme explain <code>", "explains one code");
   return out.end({ summary: "in 212 files (0.8s)" });
 }
-process.exitCode = await check(process.argv.slice(2));
+process.exitCode = await check();
 ```
 
 #agent
