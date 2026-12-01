@@ -440,11 +440,14 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 }
 
 .rl-code {
+  --rl-code-fade: 3rem;
+
   flex: 1;
   min-height: 0;
   overflow: auto;
-  overscroll-behavior: contain;
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
+  overscroll-behavior-x: contain;
+  padding-block-end: var(--rl-code-fade);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--rl-code-fade)), transparent);
 }
 
 .rl-editor:not(.is-front) {
@@ -470,7 +473,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 /* The reader windows */
 .rl-app {
   grid-area: 1 / 1;
-  align-self: start;
+  align-self: end;
   z-index: 2;
   display: flex;
   flex-direction: column;
