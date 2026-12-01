@@ -39,12 +39,16 @@ const front = ref<WindowId>('agent')
 /** Set while a change comes from the keyboard: keyboard users move fast, so windows switch without motion. */
 const instant = ref(false)
 
-const note = computed(() => readers.find(r => r.id === open.value)!.note)
-
 /** The dock: the editor brings check.ts forward; a reader swaps the open reader window and brings it forward. */
 function show(id: WindowId, event?: MouseEvent) {
   instant.value = event?.detail === 0
   if (id !== 'code') open.value = id
+  front.value = id
+}
+
+function raiseOnFocus(id: WindowId) {
+  if (front.value === id) return
+  instant.value = true
   front.value = id
 }
 
@@ -118,7 +122,12 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
     <div class="rl-desk" :class="{ 'is-instant': instant }">
       <!-- The editor stays at the back; clicking it brings it forward, as on a desktop. -->
-      <div class="rl-win rl-editor" :class="{ 'is-front': front === 'code' }" @pointerdown="front = 'code'">
+      <div
+        class="rl-win rl-editor"
+        :class="{ 'is-front': front === 'code' }"
+        @pointerdown="front = 'code'"
+        @focusin="raiseOnFocus('code')"
+      >
         <div class="rl-bar">
           <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
           <span class="rl-title">check.ts</span>
@@ -137,6 +146,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
         role="group"
         aria-label="Coding agent output, in Claude Code"
         @pointerdown="front = 'agent'"
+        @focusin="raiseOnFocus('agent')"
       >
         <div class="rl-bar">
           <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
@@ -186,6 +196,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
         role="group"
         aria-label="Terminal output"
         @pointerdown="front = 'person'"
+        @focusin="raiseOnFocus('person')"
       >
         <div class="rl-bar">
           <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
@@ -201,6 +212,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
         role="group"
         aria-label="GitHub Actions annotations"
         @pointerdown="front = 'actions'"
+        @focusin="raiseOnFocus('actions')"
       >
         <div class="rl-bar">
           <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
@@ -252,7 +264,9 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
       </div>
 
       <p class="rl-caption">
-        <span>{{ note }}</span>
+        <span class="rl-notes">
+          <span v-for="reader in readers" :key="reader.id" :class="{ 'is-on': open === reader.id }">{{ reader.note }}</span>
+        </span>
         <NuxtLink to="#run-it-live">Run it live</NuxtLink>
       </p>
     </div>
@@ -547,6 +561,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 .rl-cc-user {
   color: var(--rl-term-dim);
+  overflow-wrap: anywhere;
 }
 
 .rl-cc-user b {
@@ -863,6 +878,20 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   margin: 0.75rem 0 0;
   color: var(--ui-text-muted);
   font-size: 0.8125rem;
+}
+
+.rl-notes {
+  display: grid;
+  min-width: 0;
+}
+
+.rl-notes > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.rl-notes > .is-on {
+  visibility: visible;
 }
 
 .rl-caption a {

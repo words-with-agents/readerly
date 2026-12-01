@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { PassThrough } from "node:stream";
+import { parseArgs } from "node:util";
+import { compileFunction } from "node:vm";
 import { expect, it } from "vite-plus/test";
+import { createOut, readerFlags, type Env, type Io, type OutOptions } from "../src/index.ts";
+import { findings } from "./golden/check.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
@@ -36,4 +41,54 @@ it("the docs landing hero shows the same person and agent samples, and the GitHu
   expect(sample(landing, "#person")).toBe(person);
   expect(sample(landing, "#agent")).toBe(agent);
   expect(sample(landing, "#actions")).toBe(read("test/golden/actions.stderr.txt"));
+});
+
+it("the landing hero's check.ts reports findings and honors confirmation", async () => {
+  const snippet = read("docs/content/index.md").match(/^#code\n```ts\n([\s\S]*?)```/m)?.[1];
+  expect(snippet).toBeDefined();
+  const check = compileFunction(
+    `return (async () => {\n${snippet!.replace(/^import .*;\n/gm, "")}\n})();`,
+    ["process", "parseArgs", "createOut", "readerFlags", "scan", "applyFixes"],
+  );
+  const run = async (env: Env, argv: string[] = [], answer?: string) => {
+    const isTTY = answer !== undefined;
+    const stdin = Object.assign(new PassThrough(), { isTTY });
+    const output = { stdout: "", stderr: "" };
+    const sink = (stream: keyof typeof output) => ({
+      isTTY,
+      write(text: string) {
+        output[stream] += text;
+        if (stream === "stderr" && text.startsWith("? ")) {
+          setImmediate(() => stdin.end(`${answer}\n`));
+        }
+        return true;
+      },
+    });
+    const io: Io = { env, stdin, stdout: sink("stdout"), stderr: sink("stderr"), now: () => 0 };
+    const process = { argv: ["node", "check.ts", ...argv], exitCode: 0 };
+    let applied = false;
+    await check(
+      process,
+      parseArgs,
+      (options: OutOptions) => createOut({ ...options, io }),
+      readerFlags,
+      () => findings,
+      () => {
+        applied = true;
+      },
+    );
+    expect(process.exitCode).toBe(1);
+    return { ...output, applied };
+  };
+
+  const agent = { AI_AGENT: "claude-code" };
+  expect((await run(agent)).stdout).toBe(read("test/golden/agent.stdout.txt"));
+  expect((await run({ CI: "true", GITHUB_ACTIONS: "true" })).stderr).toBe(
+    read("test/golden/actions.stderr.txt"),
+  );
+  expect((await run(agent, ["--fix"])).applied).toBe(true);
+  expect((await run(agent, ["--", "--fix"])).applied).toBe(false);
+  const terminal = await run({ TERM: "xterm-256color", NO_COLOR: "1" }, [], "y");
+  expect(terminal.stderr).toBe(read("test/golden/terminal.stderr.txt"));
+  expect(terminal.applied).toBe(true);
 });

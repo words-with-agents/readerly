@@ -16,15 +16,18 @@ pnpm add readerly
 
 #code
 ```ts
-import { createOut } from "readerly";
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
 
 const argv = process.argv.slice(2);
+const { values } = parseArgs({ args: readerFlags(argv).rest, allowPositionals: true,
+  options: { fix: { type: "boolean" } } });
 const out = createOut({ tool: "acme", command: "check", argv });
 
 for (const finding of await scan()) out.diagnostic(finding);
 
 const fix = await out.confirm({
-  name: "fix", flag: "--fix",
+  name: "fix", flag: "--fix", value: values.fix, default: false,
   message: "Apply 2 safe fixes?", reason: "applies 2 safe fixes",
 });
 if (fix) await applyFixes();
