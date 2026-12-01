@@ -137,130 +137,134 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
         </div>
       </div>
 
-      <!-- The three reader windows share one cell, so the desk keeps the tallest one's height and switching never moves
-           the page. The closed ones stay mounted, out of the tab order, so a switch can fade one out as the next comes in. -->
-      <div
-        class="rl-win rl-app rl-dark rl-claude"
-        :class="{ 'is-open': open === 'agent', 'is-front': front === 'agent' }"
-        :inert="open !== 'agent'"
-        role="group"
-        aria-label="Coding agent output, in Claude Code"
-        @pointerdown="front = 'agent'"
-        @focusin="raiseOnFocus('agent')"
-      >
-        <div class="rl-bar">
-          <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
-          <span class="rl-title">claude — ~/acme</span>
-        </div>
-        <div class="rl-pane">
-          <p class="rl-cc-user">
-            &gt; <b>run the checks and fix what's safe</b>
-          </p>
-          <p><span class="rl-cc-dot" aria-hidden="true">⏺</span> <b>Bash</b>(acme check)</p>
-          <div class="rl-cc-result">
-            <span aria-hidden="true">⎿</span>
-            <pre>{{ agentOutput }}</pre>
+      <!-- The reader windows and the dock, offset down and right so they overlap the editor. -->
+      <div class="rl-apps">
+        <!-- The three reader windows share one cell, so the desk keeps the tallest one's height and switching never moves
+             the page. Each window keeps its own height inside it. The closed ones stay mounted, out of the tab order, so a
+             switch can fade one out as the next comes in. -->
+        <div
+          class="rl-win rl-app rl-dark rl-claude"
+          :class="{ 'is-open': open === 'agent', 'is-front': front === 'agent' }"
+          :inert="open !== 'agent'"
+          role="group"
+          aria-label="Coding agent output, in Claude Code"
+          @pointerdown="front = 'agent'"
+          @focusin="raiseOnFocus('agent')"
+        >
+          <div class="rl-bar">
+            <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
+            <span class="rl-title">claude — ~/acme</span>
           </div>
-          <p><span class="rl-cc-dot is-say" aria-hidden="true">⏺</span> Two errors have safe fixes. Running the suggested command.</p>
-          <p><span class="rl-cc-dot" aria-hidden="true">⏺</span> <b>Bash</b>(acme check --fix)</p>
-          <div class="rl-cc-result">
-            <span aria-hidden="true">⎿</span>
-            <span class="rl-dim">Running…</span>
-          </div>
-          <div v-if="asked" aria-live="polite">
+          <div class="rl-pane">
             <p class="rl-cc-user">
-              &gt; <b>{{ asked }}</b>
+              &gt; <b>run the checks and fix what's safe</b>
             </p>
-            <p v-if="thinking" class="rl-cc-thinking">
-              <span aria-hidden="true">✻</span> Thinking…
-            </p>
-            <p v-else>
-              <span class="rl-cc-dot is-say" aria-hidden="true">⏺</span> {{ reply }}
-            </p>
+            <p><span class="rl-cc-dot" aria-hidden="true">⏺</span> <b>Bash</b>(acme check)</p>
+            <div class="rl-cc-result">
+              <span aria-hidden="true">⎿</span>
+              <pre>{{ agentOutput }}</pre>
+            </div>
+            <p><span class="rl-cc-dot is-say" aria-hidden="true">⏺</span> Two errors have safe fixes. Running the suggested command.</p>
+            <p><span class="rl-cc-dot" aria-hidden="true">⏺</span> <b>Bash</b>(acme check --fix)</p>
+            <div class="rl-cc-result">
+              <span aria-hidden="true">⎿</span>
+              <span class="rl-dim">Running…</span>
+            </div>
+            <div v-if="asked" aria-live="polite">
+              <p class="rl-cc-user">
+                &gt; <b>{{ asked }}</b>
+              </p>
+              <p v-if="thinking" class="rl-cc-thinking">
+                <span aria-hidden="true">✻</span> Thinking…
+              </p>
+              <p v-else>
+                <span class="rl-cc-dot is-say" aria-hidden="true">⏺</span> {{ reply }}
+              </p>
+            </div>
+            <form class="rl-cc-box" @submit.prevent="ask">
+              <span aria-hidden="true">&gt;</span>
+              <input v-model="draft" type="text" aria-label="Message the coding agent" autocomplete="off" spellcheck="false" maxlength="80">
+            </form>
+            <div class="rl-cc-hint">
+              <span>? for shortcuts</span>
+              <span><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> Claude Code</span>
+            </div>
           </div>
-          <form class="rl-cc-box" @submit.prevent="ask">
-            <span aria-hidden="true">&gt;</span>
-            <input v-model="draft" type="text" aria-label="Message the coding agent" autocomplete="off" spellcheck="false" maxlength="80">
-          </form>
-          <div class="rl-cc-hint">
-            <span>? for shortcuts</span>
-            <span><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> Claude Code</span>
+        </div>
+
+        <div
+          class="rl-win rl-app rl-dark"
+          :class="{ 'is-open': open === 'person', 'is-front': front === 'person' }"
+          :inert="open !== 'person'"
+          role="group"
+          aria-label="Terminal output"
+          @pointerdown="front = 'person'"
+          @focusin="raiseOnFocus('person')"
+        >
+          <div class="rl-bar">
+            <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
+            <span class="rl-title">zsh — ~/acme</span>
+          </div>
+          <pre class="rl-pane rl-person" v-html="colorPerson(read('person'))" />
+        </div>
+
+        <div
+          class="rl-win rl-app rl-browser"
+          :class="{ 'is-open': open === 'actions', 'is-front': front === 'actions' }"
+          :inert="open !== 'actions'"
+          role="group"
+          aria-label="GitHub Actions annotations"
+          @pointerdown="front = 'actions'"
+          @focusin="raiseOnFocus('actions')"
+        >
+          <div class="rl-bar">
+            <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
+            <span class="rl-url">github.com/acme/app/actions/runs/1842</span>
+          </div>
+          <div class="rl-actions">
+            <p class="rl-actions-head">
+              <UIcon name="i-lucide-circle-x" class="is-error" aria-hidden="true" /> check · Annotations <span>{{ annotations(read('actions')).length }}</span>
+            </p>
+            <ul>
+              <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
+                <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
+                <div>
+                  <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
+                  <p>{{ a.message }}</p>
+                </div>
+              </li>
+            </ul>
           </div>
         </div>
-      </div>
 
-      <div
-        class="rl-win rl-app rl-dark"
-        :class="{ 'is-open': open === 'person', 'is-front': front === 'person' }"
-        :inert="open !== 'person'"
-        role="group"
-        aria-label="Terminal output"
-        @pointerdown="front = 'person'"
-        @focusin="raiseOnFocus('person')"
-      >
-        <div class="rl-bar">
-          <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
-          <span class="rl-title">zsh — ~/acme</span>
+        <div class="rl-dock" role="toolbar" aria-label="Windows">
+          <template v-for="(id, i) in dockIds" :key="id">
+            <span v-if="i === 1" class="rl-dock-sep" aria-hidden="true" />
+            <button
+              ref="dock"
+              type="button"
+              :aria-pressed="front === id"
+              :aria-label="id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label"
+              :tabindex="i === 0 ? 0 : -1"
+              @click="show(id, $event)"
+              @keydown="onDockKey($event, i)"
+            >
+              <span class="rl-icon" :class="`is-${id}`">
+                <UIcon v-if="id === 'code'" name="i-vscode-icons-file-type-vscode" />
+                <UIcon v-else-if="id === 'agent'" name="i-simple-icons-claude" />
+                <svg v-else-if="id === 'person'" viewBox="0 0 46 46" aria-hidden="true">
+                  <rect width="46" height="46" rx="10.5" fill="#3f3f43" />
+                  <rect x="4" y="5" width="38" height="33" rx="4.5" fill="#0c0c0d" stroke="#6d6d72" stroke-width=".8" />
+                  <rect x="4" y="5" width="38" height="5" rx="2.5" fill="#3a3a3e" />
+                  <path d="M10 17.5l6 4-6 4" fill="none" stroke="#f4f4f4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <rect x="19" y="24.5" width="9" height="2.4" rx="1.2" fill="#f4f4f4" />
+                </svg>
+                <UIcon v-else name="i-simple-icons-github" />
+              </span>
+              <span class="rl-tip" aria-hidden="true">{{ id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label }}</span>
+            </button>
+          </template>
         </div>
-        <pre class="rl-pane rl-person" v-html="colorPerson(read('person'))" />
-      </div>
-
-      <div
-        class="rl-win rl-app rl-browser"
-        :class="{ 'is-open': open === 'actions', 'is-front': front === 'actions' }"
-        :inert="open !== 'actions'"
-        role="group"
-        aria-label="GitHub Actions annotations"
-        @pointerdown="front = 'actions'"
-        @focusin="raiseOnFocus('actions')"
-      >
-        <div class="rl-bar">
-          <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
-          <span class="rl-url">github.com/acme/app/actions/runs/1842</span>
-        </div>
-        <div class="rl-actions">
-          <p class="rl-actions-head">
-            <UIcon name="i-lucide-circle-x" class="is-error" aria-hidden="true" /> check · Annotations <span>{{ annotations(read('actions')).length }}</span>
-          </p>
-          <ul>
-            <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
-              <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
-              <div>
-                <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
-                <p>{{ a.message }}</p>
-              </div>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <div class="rl-dock" role="toolbar" aria-label="Windows">
-        <template v-for="(id, i) in dockIds" :key="id">
-          <span v-if="i === 1" class="rl-dock-sep" aria-hidden="true" />
-          <button
-            ref="dock"
-            type="button"
-            :aria-pressed="front === id"
-            :aria-label="id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label"
-            :tabindex="i === 0 ? 0 : -1"
-            @click="show(id, $event)"
-            @keydown="onDockKey($event, i)"
-          >
-            <span class="rl-icon" :class="`is-${id}`">
-              <UIcon v-if="id === 'code'" name="i-vscode-icons-file-type-vscode" />
-              <UIcon v-else-if="id === 'agent'" name="i-simple-icons-claude" />
-              <svg v-else-if="id === 'person'" viewBox="0 0 46 46" aria-hidden="true">
-                <rect width="46" height="46" rx="10.5" fill="#3f3f43" />
-                <rect x="4" y="5" width="38" height="33" rx="4.5" fill="#0c0c0d" stroke="#6d6d72" stroke-width=".8" />
-                <rect x="4" y="5" width="38" height="5" rx="2.5" fill="#3a3a3e" />
-                <path d="M10 17.5l6 4-6 4" fill="none" stroke="#f4f4f4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                <rect x="19" y="24.5" width="9" height="2.4" rx="1.2" fill="#f4f4f4" />
-              </svg>
-              <UIcon v-else name="i-simple-icons-github" />
-            </span>
-            <span class="rl-tip" aria-hidden="true">{{ id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label }}</span>
-          </button>
-        </template>
       </div>
 
       <p class="rl-caption">
@@ -352,12 +356,14 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   margin-top: 1.75rem;
 }
 
-/* The desk: the editor spans the first two columns and rows, the reader windows the last two of each, so they overlap
-   by the middle column and row whatever their heights. The dock overlaps the reader window's bottom edge. */
+/* The desk: the editor and the reader windows share one cell, with the readers pushed down and right so they overlap
+   the editor. The readers set the cell's height; the editor fills it and clips the rest of the file. */
 .rl-desk {
+  --rl-offset-x: 1rem;
+  --rl-offset-y: 11rem;
+
   display: grid;
-  grid-template-columns: 1rem minmax(0, 1fr) 0.5rem;
-  grid-template-rows: 11rem auto auto auto auto;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   max-width: 41rem;
   min-width: 0;
@@ -365,9 +371,17 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 @media (min-width: 40rem) {
   .rl-desk {
-    grid-template-columns: 6rem minmax(0, 1fr) 3rem;
-    grid-template-rows: 9.5rem auto auto auto auto;
+    --rl-offset-x: 6rem;
+    --rl-offset-y: 8rem;
   }
+}
+
+.rl-apps {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  margin: var(--rl-offset-y) 0 0 var(--rl-offset-x);
 }
 
 .rl-win {
@@ -416,8 +430,21 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 /* The editor */
 .rl-editor {
-  grid-area: 1 / 1 / 3 / 3;
-  align-self: start;
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  /* height: 0 keeps the long file out of the row's size; min-height then fills the row the readers set. */
+  height: 0;
+  min-height: calc(100% - 3rem);
+  margin-right: calc(var(--rl-offset-x) / 2);
+}
+
+.rl-code {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3rem), transparent);
 }
 
 .rl-editor:not(.is-front) {
@@ -442,7 +469,8 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 /* The reader windows */
 .rl-app {
-  grid-area: 2 / 2 / 4 / 4;
+  grid-area: 1 / 1;
+  align-self: start;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -739,8 +767,9 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 /* The dock */
 .rl-dock {
-  grid-area: 4 / 2 / 5 / 4;
+  grid-area: 2 / 1;
   justify-self: center;
+  position: relative;
   z-index: 4;
   display: flex;
   gap: 0.5rem;
@@ -870,12 +899,12 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 }
 
 .rl-caption {
-  grid-area: 5 / 2 / 6 / 4;
+  grid-area: 2 / 1;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-  margin: 0.75rem 0 0;
+  margin: 0.75rem 0 0 var(--rl-offset-x);
   color: var(--ui-text-muted);
   font-size: 0.8125rem;
 }
