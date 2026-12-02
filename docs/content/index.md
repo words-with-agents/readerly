@@ -10,9 +10,27 @@ seo.title: readerly · One output, shaped for each reader
 
 A command reports its findings once. readerly works out who runs it and prints color and prompts for a person, short lines for a coding agent, annotations for CI, and JSON for a program.
 
-```sh pm
+:::code-group{sync="pm"}
+```text [Agent] icon=pm:agent
+Add readerly to this CLI, following https://readerly.loadsheet.dev/guide/installation.
+```
+
+```sh [pnpm] icon=pm:pnpm
 pnpm add readerly
 ```
+
+```sh [npm] icon=pm:npm
+npm install readerly
+```
+
+```sh [yarn] icon=pm:yarn
+yarn add readerly
+```
+
+```sh [bun] icon=pm:bun
+bun add readerly
+```
+:::
 
 #code
 ```ts
