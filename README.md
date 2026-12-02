@@ -28,7 +28,12 @@ import { parseArgs } from "node:util";
 import { createOut } from "readerly";
 
 const argv = process.argv.slice(2);
-const out = createOut({ tool: "acme", command: "check", argv });
+const out = createOut({
+  tool: "acme",
+  command: "check",
+  argv,
+  summary: () => "in 212 files (0.8s)",
+});
 
 out.error({
   code: "ACME001",
@@ -55,20 +60,22 @@ out.warn({
   column: 5,
 });
 
-// Prompts a person at a terminal. Agents get false and a next: line for --fix.
-const fix = await out.confirm({
-  name: "fix",
-  flag: "--fix",
-  value: parseArgs({ args: argv, strict: false }).values.fix,
-  default: false,
-  message: "Apply 2 safe fixes?",
-  reason: "applies 2 safe fixes",
-});
-if (fix) await applyFixes(); // your own code
-
-out.next("acme explain <code>", "explains one code");
-// Prints for the detected reader and sets the exit code.
-process.exitCode = out.end({ summary: "in 212 files (0.8s)" });
+try {
+  // With no answer supplied, a person gets a prompt; an agent gets a --fix suggestion.
+  const fix = await out.confirm({
+    name: "fix",
+    flag: "--fix",
+    value: parseArgs({ args: argv, strict: false }).values.fix,
+    default: false,
+    message: "Apply 2 safe fixes?",
+    reason: "applies 2 safe fixes",
+  });
+  if (fix) await applyFixes(); // your own code
+  out.next("acme explain <code>", "explains one code");
+  process.exitCode = out.end();
+} catch (error) {
+  process.exitCode = out.fail(error);
+}
 ```
 
 You write the command once, without checking who runs it. `createOut` detects the reader from the flags, the TTY, and the environment, including `CI`, `AI_AGENT`, and the variables coding agents set. It then formats the output to match.
@@ -114,9 +121,9 @@ next: acme explain <code>   (explains one code)
 
 - **The person** gets color, a tree with the why and fix a finding provides, and a prompt they can answer.
 - **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
-- **GitHub Actions** gets the same findings in the log, and one `::error` or `::warning` line per finding. GitHub turns each of those into an annotation on that line of the pull request's diff.
+- **GitHub Actions** gets the same findings in the log, and one `::error` or `::warning` line per finding. GitHub turns those into check annotations and can show them inline when the reported line is part of the pull request diff.
 
-In a pull request, each annotation sits under the line it is about. This is the same `check.ts` running in [readerly-demo](https://github.com/words-with-agents/readerly-demo/pull/1/files):
+Here's an inline annotation from the same `check.ts` running in [readerly-demo](https://github.com/words-with-agents/readerly-demo/pull/1/files):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/github-annotation-dark.png" />

@@ -50,23 +50,27 @@ it("the README's Use example is the landing hero's check.ts", () => {
   expect(use).toBe(heroCode());
 });
 
-it("the landing hero's check.ts reports findings and honors confirmation", async () => {
+it("the landing hero's check.ts reports findings, honors confirmation, and renders usage errors", async () => {
   const snippet = heroCode();
   expect(snippet).toBeDefined();
   const check = compileFunction(
     `return (async () => {\n${snippet!.replace(/^import .*;\n/gm, "")}\n})();`,
     ["process", "parseArgs", "createOut", "applyFixes"],
   );
-  const run = async (env: Env, argv: string[] = [], answer?: string) => {
+  const run = async (env: Env, argv: string[] = [], answer?: string, exitCode = 1) => {
     const isTTY = answer !== undefined;
     const stdin = Object.assign(new PassThrough(), { isTTY });
-    const output = { stdout: "", stderr: "" };
-    const sink = (stream: keyof typeof output) => ({
+    const output = { stdout: "", stderr: "", transcript: "" };
+    const sink = (stream: "stdout" | "stderr") => ({
       isTTY,
       write(text: string) {
         output[stream] += text;
+        output.transcript += text;
         if (stream === "stderr" && text.startsWith("? ")) {
-          setImmediate(() => stdin.end(`${answer}\n`));
+          setImmediate(() => {
+            output.transcript += `${answer}\n`;
+            stdin.end(`${answer}\n`);
+          });
         }
         return true;
       },
@@ -82,7 +86,7 @@ it("the landing hero's check.ts reports findings and honors confirmation", async
         applied = true;
       },
     );
-    expect(process.exitCode).toBe(1);
+    expect(process.exitCode).toBe(exitCode);
     return { ...output, applied };
   };
 
@@ -93,7 +97,18 @@ it("the landing hero's check.ts reports findings and honors confirmation", async
   );
   expect((await run(agent, ["--fix"])).applied).toBe(true);
   expect((await run(agent, ["--", "--fix"])).applied).toBe(false);
-  const terminal = await run({ TERM: "xterm-256color", NO_COLOR: "1" }, [], "y");
-  expect(terminal.stderr).toBe(read("test/golden/terminal.stderr.txt"));
-  expect(terminal.applied).toBe(true);
+  const terminal = { TERM: "xterm-256color", NO_COLOR: "1" };
+  const declined = await run(terminal, [], "n");
+  expect(`$ acme check\n${declined.transcript}`).toBe(goldens().person);
+  expect(declined.applied).toBe(false);
+  expect((await run(terminal, [], "y")).applied).toBe(true);
+
+  const usage = await run({}, ["--json", "--fix=maybe"], undefined, 2);
+  expect(JSON.parse(usage.stdout)).toMatchObject({
+    schema: "acme.check/v1",
+    status: "failed",
+    error: { message: expect.stringContaining("--fix must be yes or no, not maybe") },
+  });
+  expect(usage.stderr).toBe("");
+  expect(usage.applied).toBe(false);
 });

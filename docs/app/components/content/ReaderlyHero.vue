@@ -228,7 +228,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
           <!-- A screenshot of the real run: readerly-demo runs this check.ts in GitHub Actions on a pull request. -->
           <a class="rl-shot" :href="demoPull" target="_blank">
             <img class="rl-shot-light" src="/github-annotation.png" width="642" height="317" :alt="shotAlt">
-            <img class="rl-shot-dark" src="/github-annotation-dark.png" width="642" height="317" alt="" aria-hidden="true">
+            <img class="rl-shot-dark" src="/github-annotation-dark.png" width="642" height="317" :alt="shotAlt">
           </a>
         </div>
 
