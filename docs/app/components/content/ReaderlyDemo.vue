@@ -147,7 +147,7 @@ function tone(key: string, value: string): string {
 <template>
   <!-- The heading above this demo was `Run it as each reader`; the id keeps links to its old anchor working. -->
   <section id="run-it-as-each-reader" class="rl-demo" :aria-label="copy.label">
-    <div class="rl-demo-readers" role="radiogroup" :aria-label="copy.readersLabel">
+    <div class="rl-demo-readers" role="radiogroup" data-motion="none" :aria-label="copy.readersLabel">
       <button
         v-for="id in readerIds"
         :key="id"
