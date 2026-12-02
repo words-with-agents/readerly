@@ -26,5 +26,25 @@ export const copy = {
     exit: 'Exit code',
   },
   exitMeaning: { 0: 'ok', 1: 'failed', 2: 'change the invocation' } as Record<number, string>,
-  footnote: 'This runs readerly\'s source in your browser, with a fake terminal in place of Node\'s streams. The bytes are the ones the CLI prints.',
+  agent: {
+    label: 'Coding agent output, in Claude Code',
+    title: 'claude — ~/acme',
+    ask: 'run the checks and fix what\'s safe',
+    failed: (code: number) => `Error: Exit code ${code}`,
+    reply: 'Two errors have safe fixes. Running the suggested command.',
+  },
+  actions: {
+    label: 'GitHub Actions job log',
+    job: 'check',
+    step: 'Run acme check',
+    running: 'In progress',
+    passed: 'succeeded in 1s',
+    failed: 'failed in 1s',
+    exited: (code: number) => `Process completed with exit code ${code}.`,
+    annotations: 'Annotations',
+    count: (errors: number, warnings: number) => [
+      errors && `${errors} error${errors === 1 ? '' : 's'}`,
+      warnings && `${warnings} warning${warnings === 1 ? '' : 's'}`,
+    ].filter(Boolean).join(' and '),
+  },
 }
