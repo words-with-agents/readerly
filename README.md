@@ -26,33 +26,30 @@ pnpm add readerly
 ```ts
 import { createOut } from "readerly";
 
-// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
-export async function check(argv: string[], fix?: boolean): Promise<number> {
-  const out = createOut<{ files: number }>({
-    tool: "acme",
-    command: "check",
-    argv,
-    summary: (result) => (result.files === undefined ? undefined : `in ${result.files} files`),
-  });
+export async function check(argv: string[], flags: { fix?: boolean }) {
+  const out = createOut({ tool: "acme", command: "check", argv });
+
+  // scan() and applyFixes() are your own code.
   for (const finding of await scan()) out.diagnostic(finding);
-  out.set({ files: 212 });
-  if (
-    await out.confirm({
-      name: "fix",
-      flag: "--fix",
-      value: fix,
-      default: false,
-      message: "Apply 2 safe fixes?",
-      reason: "applies 2 safe fixes",
-    })
-  )
-    await applyFixes();
+
+  // Prompts a person at a terminal. Agents get false and a next: line for --fix.
+  const fix = await out.confirm({
+    name: "fix",
+    flag: "--fix",
+    value: flags.fix,
+    default: false,
+    message: "Apply 2 safe fixes?",
+    reason: "applies 2 safe fixes",
+  });
+  if (fix) await applyFixes();
+
   out.next("acme explain <code>", "explains one code");
-  return out.end();
+  // Prints for the detected reader and returns the exit code.
+  return out.end({ summary: "in 212 files (0.8s)" });
 }
 ```
 
-You write the command once. It reports findings, asks a question and suggests what to run next, and never checks who is reading. `createOut` does that check, from the flags, the environment (`CI`, `AI_AGENT`, the markers coding agents set) and the TTY, and picks the output.
+You write the command once, without checking who runs it. `createOut` detects the reader from the flags, the TTY, and the environment, including `CI`, `AI_AGENT`, and the variables coding agents set. It then formats the output to match.
 
 Here is that command as a person at a terminal sees it, and as a coding agent sees it.
 
