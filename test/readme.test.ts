@@ -35,12 +35,11 @@ it("the README's person, agent and GitHub Actions samples are exactly what acme 
   expect(sample(readme, "**GitHub Actions**")).toBe(read("test/golden/actions.stderr.txt"));
 });
 
-it("the docs landing hero shows the same person and agent samples, and the GitHub Actions lines", () => {
+it("the docs landing hero shows the same person and agent samples", () => {
   const landing = read("docs/content/index.md");
   const { person, agent } = goldens();
   expect(sample(landing, "#person")).toBe(person);
   expect(sample(landing, "#agent")).toBe(agent);
-  expect(sample(landing, "#actions")).toBe(read("test/golden/actions.stderr.txt"));
 });
 
 const heroCode = () => read("docs/content/index.md").match(/^#code\n```ts\n([\s\S]*?)```/m)?.[1];

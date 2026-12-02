@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "vite-plus/test";
-import { annotations, colorPerson } from "../docs/app/demo/hero.ts";
+import { colorPerson } from "../docs/app/demo/hero.ts";
 import {
   ansiToHtml,
   runCheck,
@@ -95,31 +95,5 @@ describe("the docs demo", () => {
     expect(colorPerson(`$ acme check\n${stripVTControlCharacters(colored)}`)).toBe(
       `<span class="rl-dim">$</span> acme check\n${ansiToHtml(colored)}`,
     );
-  });
-
-  it("the landing hero reads GitHub Actions lines as annotations", () => {
-    expect(annotations(golden("actions.stderr.txt"))).toEqual([
-      {
-        level: "error",
-        title: "ACME001",
-        file: "src/app.ts",
-        line: "14",
-        message: "Route handler reads process.env at module scope",
-      },
-      {
-        level: "error",
-        title: "ACME004",
-        file: "src/db.ts",
-        line: "3",
-        message: "Top-level await in a server entry",
-      },
-      {
-        level: "warning",
-        title: "ACME010",
-        file: "vite.config.ts",
-        line: "8",
-        message: "Alias shadows a workspace package",
-      },
-    ]);
   });
 });

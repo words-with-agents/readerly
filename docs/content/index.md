@@ -89,13 +89,6 @@ warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
 
 next: acme explain <code>   (explains one code)
 ```
-
-#actions
-```text
-::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
-::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
-::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
-```
 ::
 
 ## Run it live

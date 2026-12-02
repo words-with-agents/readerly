@@ -116,6 +116,13 @@ next: acme explain <code>   (explains one code)
 - **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
 - **GitHub Actions** gets the same findings in the log, and one `::error` or `::warning` line per finding. GitHub turns each of those into an annotation on that line of the pull request's diff.
 
+In a pull request, each annotation sits under the line it is about. This is the same `check.ts` running in [readerly-demo](https://github.com/words-with-agents/readerly-demo/pull/1/files):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/github-annotation-dark.png" />
+  <img alt="GitHub shows ACME004, Top-level await in a server entry, as a check failure from GitHub Actions under line 3 of src/db.ts in the pull request diff." src="assets/github-annotation.png" width="642" />
+</picture>
+
 Other readers get their own output from the same code:
 
 | Reader           | Output                   |
