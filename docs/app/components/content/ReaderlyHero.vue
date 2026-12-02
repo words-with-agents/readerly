@@ -31,7 +31,7 @@ const demoPull = 'https://github.com/words-with-agents/readerly-demo/pull/1/file
 const shotAlt = 'GitHub shows ACME004, Top-level await in a server entry, as a check failure from GitHub Actions under line 3 of src/db.ts in the pull request diff.'
 
 const readers = [
-  { id: 'agent', label: 'Coding agent', note: 'Verdict first, one line per finding, no escape codes' },
+  { id: 'agent', label: 'Coding agent', note: '' },
   { id: 'person', label: 'Terminal', note: 'Color, a why and fix tree, a prompt' },
   { id: 'actions', label: 'GitHub Actions', note: 'Annotations on the diff' },
 ] as const
