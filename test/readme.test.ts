@@ -27,11 +27,12 @@ function goldens() {
   };
 }
 
-it("the README's person and agent samples are exactly what acme check prints", () => {
+it("the README's person, agent and GitHub Actions samples are exactly what acme check prints", () => {
   const readme = read("README.md");
   const { person, agent } = goldens();
   expect(sample(readme, "**A person at a terminal**")).toBe(person);
   expect(sample(readme, "**A coding agent**")).toBe(agent);
+  expect(sample(readme, "**GitHub Actions**")).toBe(read("test/golden/actions.stderr.txt"));
 });
 
 it("the docs landing hero shows the same person and agent samples, and the GitHub Actions lines", () => {

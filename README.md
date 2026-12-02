@@ -73,7 +73,7 @@ process.exitCode = out.end({ summary: "in 212 files (0.8s)" });
 
 You write the command once, without checking who runs it. `createOut` detects the reader from the flags, the TTY, and the environment, including `CI`, `AI_AGENT`, and the variables coding agents set. It then formats the output to match.
 
-Here is that command as a person at a terminal sees it, and as a coding agent sees it.
+Here is that command as a person at a terminal, a coding agent and GitHub Actions see it.
 
 **A person at a terminal**
 
@@ -104,18 +104,24 @@ next: acme check --fix   (applies 2 safe fixes)
 next: acme explain <code>   (explains one code)
 ```
 
+**GitHub Actions**
+
+```text
+::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
+::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
+::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
+```
+
 - **The person** gets color, a tree with the why and fix a finding provides, and a prompt they can answer.
 - **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
+- **GitHub Actions** gets the same findings in the log, and one `::error` or `::warning` line per finding. GitHub turns each of those into an annotation on that line of the pull request's diff.
 
 Other readers get their own output from the same code:
 
-| Reader                 | Output                                        |
-| ---------------------- | --------------------------------------------- |
-| A person at a terminal | the findings and a prompt                     |
-| A coding agent         | a compact report that fits a character budget |
-| GitHub Actions         | the findings, with annotations on the diff    |
-| `--format json`        | one JSON document                             |
-| `--format jsonl`       | one JSON record per line                      |
+| Reader           | Output                   |
+| ---------------- | ------------------------ |
+| `--format json`  | one JSON document        |
+| `--format jsonl` | one JSON record per line |
 
 [test/golden](test/golden) has the exact output for each reader, and a test checks the samples above against it.
 
