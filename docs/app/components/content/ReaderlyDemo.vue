@@ -780,7 +780,7 @@ function tone(key: string, value: string): string {
   padding: 0.0625rem 0.5rem;
   border-radius: 999px;
   background: color-mix(in oklab, var(--tone) 12%, transparent);
-  color: var(--tone);
+  color: var(--ui-text-highlighted);
   font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 500;
