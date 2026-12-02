@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // `::readerly-hero`: the headline, the pitch and the install line in the default slot; beside them, a desktop. The
 // command (`#code`) sits in an editor window at the back, and a dock opens one window per reader over it: a coding agent
-// drawn like Claude Code, a terminal, and GitHub's annotations. `#agent`, `#person` and `#actions` are the plain text
-// each reader gets (test/readme.test.ts holds them to the goldens).
+// drawn like Claude Code, a terminal, and a screenshot of GitHub annotating a pull request's diff. `#agent` and
+// `#person` are the plain text each reader gets (test/readme.test.ts holds them to the goldens).
 import type { VNode } from 'vue'
-import { annotations, colorPerson } from '~/demo/hero'
+import { colorPerson } from '~/demo/hero'
 
 const slots = useSlots()
 
@@ -21,10 +21,14 @@ function textOf(nodes: (VNode | string)[] | undefined): string {
   }).join('')
 }
 
-const read = (name: 'agent' | 'person' | 'actions') => textOf(slots[name]?.()).replace(/\n+$/, '')
+const read = (name: 'agent' | 'person') => textOf(slots[name]?.()).replace(/\n+$/, '')
 
 // Claude Code shows the command as a Bash tool call, so the agent's output starts under it, without the `$ ` line.
 const agentOutput = computed(() => read('agent').split('\n').filter(line => !line.startsWith('$ ')).join('\n'))
+
+// words-with-agents/readerly-demo runs the check.ts above in GitHub Actions; the screenshot is its pull request.
+const demoPull = 'https://github.com/words-with-agents/readerly-demo/pull/1/files'
+const shotAlt = 'GitHub shows ACME004, Top-level await in a server entry, as a check failure from GitHub Actions under line 3 of src/db.ts in the pull request diff.'
 
 const readers = [
   { id: 'agent', label: 'Coding agent', note: 'Verdict first, one line per finding, no escape codes' },
@@ -219,22 +223,13 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
         >
           <div class="rl-bar">
             <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
-            <span class="rl-url">github.com/acme/app/actions/runs/1842</span>
+            <a class="rl-url" :href="demoPull" target="_blank">github.com/words-with-agents/readerly-demo/pull/1/files</a>
           </div>
-          <div class="rl-actions">
-            <p class="rl-actions-head">
-              <UIcon name="i-lucide-circle-x" class="is-error" aria-hidden="true" /> check · Annotations <span>{{ annotations(read('actions')).length }}</span>
-            </p>
-            <ul>
-              <li v-for="(a, i) in annotations(read('actions'))" :key="i" :class="`is-${a.level}`">
-                <UIcon :name="a.level === 'error' ? 'i-lucide-circle-x' : 'i-lucide-triangle-alert'" aria-hidden="true" />
-                <div>
-                  <p><span class="rl-sr">{{ a.level }}: </span><strong>{{ a.title }}</strong> <code>{{ a.file }}#L{{ a.line }}</code></p>
-                  <p>{{ a.message }}</p>
-                </div>
-              </li>
-            </ul>
-          </div>
+          <!-- A screenshot of the real run: readerly-demo runs this check.ts in GitHub Actions on a pull request. -->
+          <a class="rl-shot" :href="demoPull" target="_blank">
+            <img class="rl-shot-light" src="/github-annotation.png" width="642" height="317" :alt="shotAlt">
+            <img class="rl-shot-dark" src="/github-annotation-dark.png" width="642" height="317" :alt="shotAlt">
+          </a>
         </div>
 
         <div class="rl-dock" role="toolbar" aria-label="Windows">
@@ -681,6 +676,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
 .rl-url {
   flex: 1;
+  min-width: 0;
   margin-right: 2.5rem;
   padding: 2px 10px;
   border-radius: 6px;
@@ -695,77 +691,35 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   text-overflow: ellipsis;
 }
 
-.rl-actions-head {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin: 0;
-  padding: 0.625rem 0.875rem;
-  border-bottom: 1px solid var(--ui-border);
-  color: var(--ui-text-highlighted);
-  font-size: 0.8125rem;
-  font-weight: 600;
+/* The screenshot fills the window; GitHub follows the site's theme, so each theme gets its own. */
+.rl-shot {
+  display: block;
 }
 
-.rl-actions-head > span {
-  color: var(--ui-text-muted);
-  font-weight: 400;
+.rl-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
-.rl-actions ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.rl-shot img.rl-shot-dark,
+:root.dark .rl-shot img.rl-shot-light {
+  display: none;
 }
 
-.rl-actions li {
-  display: flex;
-  gap: 0.5rem;
-  padding: 0.6rem 0.875rem;
-  font-size: 0.8125rem;
-  line-height: 1.45;
+:root.dark .rl-shot img.rl-shot-dark {
+  display: block;
 }
 
-.rl-actions li + li {
-  border-top: 1px solid var(--ui-border);
-}
+/* With no theme picked yet, the site follows the system, as readerly.css does. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.light):not(.dark) .rl-shot img.rl-shot-light {
+    display: none;
+  }
 
-.rl-actions li > :first-child {
-  flex: none;
-  margin-top: 0.15rem;
-}
-
-.rl-actions-head > .is-error,
-.rl-actions li.is-error > :first-child {
-  color: var(--rl-red);
-}
-
-.rl-actions li.is-warning > :first-child {
-  color: var(--rl-yellow);
-}
-
-.rl-actions li p {
-  margin: 0;
-}
-
-.rl-actions li strong {
-  color: var(--ui-text-highlighted);
-}
-
-.rl-actions li code {
-  color: var(--ui-text-muted);
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-}
-
-/* The icon is decorative, so the severity is spoken from this hidden word instead. */
-.rl-sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  :root:not(.light):not(.dark) .rl-shot img.rl-shot-dark {
+    display: block;
+  }
 }
 
 /* The dock */

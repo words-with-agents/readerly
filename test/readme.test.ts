@@ -4,16 +4,7 @@ import { PassThrough } from "node:stream";
 import { parseArgs } from "node:util";
 import { compileFunction } from "node:vm";
 import { expect, it } from "vite-plus/test";
-import {
-  createOut,
-  failure,
-  FailureError,
-  readerFlags,
-  type Env,
-  type Io,
-  type OutOptions,
-} from "../src/index.ts";
-import { findings } from "./golden/check.ts";
+import { createOut, type Env, type Io, type OutOptions } from "../src/index.ts";
 
 const root = join(import.meta.dirname, "..");
 const read = (path: string) => readFileSync(join(root, path), "utf8").replaceAll("\r\n", "\n");
@@ -36,47 +27,50 @@ function goldens() {
   };
 }
 
-it("the README's person and agent samples are exactly what acme check prints", () => {
+it("the README's person, agent and GitHub Actions samples are exactly what acme check prints", () => {
   const readme = read("README.md");
   const { person, agent } = goldens();
   expect(sample(readme, "**A person at a terminal**")).toBe(person);
   expect(sample(readme, "**A coding agent**")).toBe(agent);
+  expect(sample(readme, "**GitHub Actions**")).toBe(read("test/golden/actions.stderr.txt"));
 });
 
-it("the docs landing hero shows the same person and agent samples, and the GitHub Actions lines", () => {
+it("the docs landing hero shows the same person and agent samples", () => {
   const landing = read("docs/content/index.md");
   const { person, agent } = goldens();
   expect(sample(landing, "#person")).toBe(person);
   expect(sample(landing, "#agent")).toBe(agent);
-  expect(sample(landing, "#actions")).toBe(read("test/golden/actions.stderr.txt"));
+});
+
+const heroCode = () => read("docs/content/index.md").match(/^#code\n```ts\n([\s\S]*?)```/m)?.[1];
+
+it("the README's Use example is the landing hero's check.ts", () => {
+  const use = read("README.md").match(/^## Use\n\n```ts\n([\s\S]*?)```/m)?.[1];
+  expect(use).toBeDefined();
+  expect(use).toBe(heroCode());
 });
 
 it("the landing hero's check.ts reports findings, honors confirmation, and renders usage errors", async () => {
-  const snippet = read("docs/content/index.md").match(/^#code\n```ts\n([\s\S]*?)```/m)?.[1];
+  const snippet = heroCode();
   expect(snippet).toBeDefined();
   const check = compileFunction(
     `return (async () => {\n${snippet!.replace(/^import .*;\n/gm, "")}\n})();`,
-    [
-      "process",
-      "parseArgs",
-      "createOut",
-      "failure",
-      "FailureError",
-      "readerFlags",
-      "scan",
-      "applyFixes",
-    ],
+    ["process", "parseArgs", "createOut", "applyFixes"],
   );
   const run = async (env: Env, argv: string[] = [], answer?: string, exitCode = 1) => {
     const isTTY = answer !== undefined;
     const stdin = Object.assign(new PassThrough(), { isTTY });
-    const output = { stdout: "", stderr: "" };
-    const sink = (stream: keyof typeof output) => ({
+    const output = { stdout: "", stderr: "", transcript: "" };
+    const sink = (stream: "stdout" | "stderr") => ({
       isTTY,
       write(text: string) {
         output[stream] += text;
+        output.transcript += text;
         if (stream === "stderr" && text.startsWith("? ")) {
-          setImmediate(() => stdin.end(`${answer}\n`));
+          setImmediate(() => {
+            output.transcript += `${answer}\n`;
+            stdin.end(`${answer}\n`);
+          });
         }
         return true;
       },
@@ -88,10 +82,6 @@ it("the landing hero's check.ts reports findings, honors confirmation, and rende
       process,
       parseArgs,
       (options: OutOptions) => createOut({ ...options, io }),
-      failure,
-      FailureError,
-      readerFlags,
-      () => findings,
       () => {
         applied = true;
       },
@@ -107,15 +97,17 @@ it("the landing hero's check.ts reports findings, honors confirmation, and rende
   );
   expect((await run(agent, ["--fix"])).applied).toBe(true);
   expect((await run(agent, ["--", "--fix"])).applied).toBe(false);
-  const terminal = await run({ TERM: "xterm-256color", NO_COLOR: "1" }, [], "y");
-  expect(terminal.stderr).toBe(read("test/golden/terminal.stderr.txt"));
-  expect(terminal.applied).toBe(true);
+  const terminal = { TERM: "xterm-256color", NO_COLOR: "1" };
+  const declined = await run(terminal, [], "n");
+  expect(`$ acme check\n${declined.transcript}`).toBe(goldens().person);
+  expect(declined.applied).toBe(false);
+  expect((await run(terminal, [], "y")).applied).toBe(true);
 
-  const usage = await run({}, ["--json", "--fiz"], undefined, 2);
-  expect(JSON.parse(usage.stdout)).toEqual({
+  const usage = await run({}, ["--json", "--fix=maybe"], undefined, 2);
+  expect(JSON.parse(usage.stdout)).toMatchObject({
     schema: "acme.check/v1",
     status: "failed",
-    error: { message: expect.stringContaining("--fiz") },
+    error: { message: expect.stringContaining("--fix must be yes or no, not maybe") },
   });
   expect(usage.stderr).toBe("");
   expect(usage.applied).toBe(false);

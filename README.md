@@ -24,37 +24,63 @@ pnpm add readerly
 ## Use
 
 ```ts
+import { parseArgs } from "node:util";
 import { createOut } from "readerly";
 
-// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
-export async function check(argv: string[], fix?: boolean): Promise<number> {
-  const out = createOut<{ files: number }>({
-    tool: "acme",
-    command: "check",
-    argv,
-    summary: (result) => (result.files === undefined ? undefined : `in ${result.files} files`),
+const argv = process.argv.slice(2);
+const out = createOut({
+  tool: "acme",
+  command: "check",
+  argv,
+  summary: () => "in 212 files (0.8s)",
+});
+
+out.error({
+  code: "ACME001",
+  message: "Route handler reads process.env at module scope",
+  file: "src/app.ts",
+  line: 14,
+  column: 3,
+  why: "The value is fixed at build time",
+  fix: "Read it inside the handler",
+});
+out.error({
+  code: "ACME004",
+  message: "Top-level await in a server entry",
+  file: "src/db.ts",
+  line: 3,
+  column: 1,
+  fix: "Move the call into the plugin setup",
+});
+out.warn({
+  code: "ACME010",
+  message: "Alias shadows a workspace package",
+  file: "vite.config.ts",
+  line: 8,
+  column: 5,
+});
+
+try {
+  // With no answer supplied, a person gets a prompt; an agent gets a --fix suggestion.
+  const fix = await out.confirm({
+    name: "fix",
+    flag: "--fix",
+    value: parseArgs({ args: argv, strict: false }).values.fix,
+    default: false,
+    message: "Apply 2 safe fixes?",
+    reason: "applies 2 safe fixes",
   });
-  for (const finding of await scan()) out.diagnostic(finding);
-  out.set({ files: 212 });
-  if (
-    await out.confirm({
-      name: "fix",
-      flag: "--fix",
-      value: fix,
-      default: false,
-      message: "Apply 2 safe fixes?",
-      reason: "applies 2 safe fixes",
-    })
-  )
-    await applyFixes();
+  if (fix) await applyFixes(); // your own code
   out.next("acme explain <code>", "explains one code");
-  return out.end();
+  process.exitCode = out.end();
+} catch (error) {
+  process.exitCode = out.fail(error);
 }
 ```
 
-You write the command once. It reports findings, asks a question and suggests what to run next, and never checks who is reading. `createOut` does that check, from the flags, the environment (`CI`, `AI_AGENT`, the markers coding agents set) and the TTY, and picks the output.
+You write the command once, without checking who runs it. `createOut` detects the reader from the flags, the TTY, and the environment, including `CI`, `AI_AGENT`, and the variables coding agents set. It then formats the output to match.
 
-Here is that command as a person at a terminal sees it, and as a coding agent sees it.
+Here is that command as a person at a terminal, a coding agent and GitHub Actions see it.
 
 **A person at a terminal**
 
@@ -85,18 +111,31 @@ next: acme check --fix   (applies 2 safe fixes)
 next: acme explain <code>   (explains one code)
 ```
 
+**GitHub Actions**
+
+```text
+::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
+::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
+::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
+```
+
 - **The person** gets color, a tree with the why and fix a finding provides, and a prompt they can answer.
 - **The agent** gets the verdict on line 1, one line per finding with its fix when it has one, no escape codes, and a character budget. It can't answer a prompt, so the question becomes a `next:` line with the flag that answers it.
+- **GitHub Actions** gets the same findings in the log, and one `::error` or `::warning` line per finding. GitHub turns those into check annotations and can show them inline when the reported line is part of the pull request diff.
+
+Here's an inline annotation from the same `check.ts` running in [readerly-demo](https://github.com/words-with-agents/readerly-demo/pull/1/files):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/github-annotation-dark.png" />
+  <img alt="GitHub shows ACME004, Top-level await in a server entry, as a check failure from GitHub Actions under line 3 of src/db.ts in the pull request diff." src="assets/github-annotation.png" width="642" />
+</picture>
 
 Other readers get their own output from the same code:
 
-| Reader                 | Output                                        |
-| ---------------------- | --------------------------------------------- |
-| A person at a terminal | the findings and a prompt                     |
-| A coding agent         | a compact report that fits a character budget |
-| GitHub Actions         | the findings, with annotations on the diff    |
-| `--format json`        | one JSON document                             |
-| `--format jsonl`       | one JSON record per line                      |
+| Reader           | Output                   |
+| ---------------- | ------------------------ |
+| `--format json`  | one JSON document        |
+| `--format jsonl` | one JSON record per line |
 
 [test/golden](test/golden) has the exact output for each reader, and a test checks the samples above against it.
 
