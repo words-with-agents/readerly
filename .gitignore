@@ -3,4 +3,4 @@ dist
 .vite-hooks
 .DS_Store
 .cache
-.smoke-*
+.dist-test-*

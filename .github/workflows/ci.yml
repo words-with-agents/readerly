@@ -46,11 +46,9 @@ jobs:
           retention-days: 7
       - name: Check
         run: pnpm check
+      # Includes test/dist.test.ts: every export loads by self-reference from dist, and its types resolve.
       - name: Test
         run: pnpm test
-      # Every export loads by self-reference from dist, and its types resolve.
-      - name: Smoke
-        run: pnpm smoke
       # The suite also runs on Node 22.18, the oldest Node Vite+ supports.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:

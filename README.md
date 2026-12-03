@@ -168,8 +168,7 @@ return out.end();
 
 ```sh
 pnpm install
-pnpm build      # tsdown + publint into dist/
+pnpm build      # tsdown + publint into dist/; the tests read dist, so build first
 pnpm check      # vp fmt --check, vp lint, tsrs --noEmit
 pnpm test       # vp test
-pnpm smoke      # after build: every export loads and its types resolve
 ```
