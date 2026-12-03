@@ -120,7 +120,7 @@ export function runCheck(scenario: Scenario, update: (run: Run) => void): RunHan
     stderr: { isTTY: scenario.stderrTTY, columns: 100, write: (chunk: string) => (push('stderr', chunk), true) },
     stdin,
     now: () => (clock += 1),
-  } as unknown as Io
+  }
 
   const done = (async () => {
     const out = createOut<{ files: number, durationMs: number }>({
