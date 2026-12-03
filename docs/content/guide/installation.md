@@ -15,7 +15,7 @@ Requires Node 22.12 or later. readerly is ESM only and has no dependencies.
 
 ::callout{title="Ask your coding agent to add it"}
 ```text
-Add readerly to this CLI, following https://readerly.loadsheet.dev/guide/installation.
+Add readerly to this CLI, following readerly.loadsheet.dev.
 Wrap each command with createOut, report findings with out.diagnostic, and return out.end() as the exit code.
 Run one command as yourself and once with --format json, and check both outputs.
 ```

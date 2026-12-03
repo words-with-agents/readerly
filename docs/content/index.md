@@ -12,7 +12,7 @@ A command reports its findings once. readerly works out who runs it and prints c
 
 :::code-group{sync="pm"}
 ```text [Agent] icon=pm:agent
-Add readerly to this CLI, following https://readerly.loadsheet.dev/guide/installation.
+Add readerly to this CLI, following readerly.loadsheet.dev.
 ```
 
 ```sh [pnpm] icon=pm:pnpm
