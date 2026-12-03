@@ -17,7 +17,7 @@ The wordmark is lowercase `readerly`, drawn as one monoline stroke with round en
 
 ### Files
 
-All files are in [assets/](assets). [scripts/brand.ts](scripts/brand.ts) writes them from one geometry, so change the script and run `node scripts/brand.ts` rather than editing an SVG by hand.
+All files are in [assets/](assets). The SVGs are the source: edit them directly.
 
 | File                                              | What it is                               | Use it for                                                                    |
 | ------------------------------------------------- | ---------------------------------------- | ----------------------------------------------------------------------------- |

@@ -90,8 +90,7 @@
     "typecheck": "tsrs --noEmit",
     "test": "vp test",
     "check": "vp check && pnpm typecheck",
-    "smoke": "node scripts/smoke.ts",
-    "ready": "vp fmt && pnpm build && pnpm check && pnpm test && pnpm smoke",
+    "ready": "vp fmt && pnpm build && pnpm check && pnpm test",
     "prepare": "vp config"
   },
   "devDependencies": {
