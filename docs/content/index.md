@@ -122,5 +122,3 @@ The three outputs above are saved runs. This is `acme check` running readerly's 
 
 ::readerly-demo
 ::
-
-readerly has no dependencies, needs Node 22.12 or later, is ESM only, and is not a CLI framework.
