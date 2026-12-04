@@ -21,6 +21,7 @@ const config: UserConfig = defineConfig({
         files: ["src/**"],
         rules: {
           "typescript/no-explicit-any": "error",
+          "typescript/no-unnecessary-condition": "error",
           "typescript/no-unnecessary-type-assertion": "error",
           "no-restricted-globals": ["error", { name: "process", message: ioMessage }],
           "no-restricted-properties": [

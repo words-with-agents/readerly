@@ -1,0 +1,24 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      // The package entries come from tsdown.config.ts. Added here: the tests, which load the built package too.
+      "entry": ["test/**/*.test.ts"],
+      "project": ["src/**/*.ts", "test/**/*.ts"],
+    },
+    "docs": {
+      // Loaded by Nuxt and ViteHub by folder convention, which knip does not follow: the content
+      // components, the comark parser from nuxt.config.ts, the database ViteHub deploys to D1,
+      // the stylesheets the components load with `<style src>`, and the browser stand-ins for
+      // `node:fs/promises` and `node:readline` that nuxt.config.ts aliases by name.
+      "entry": [
+        "app/components/content/*.{vue,css}",
+        "app/demo/node-*.ts",
+        "parser.ts",
+        "server/databases/*.ts",
+      ],
+      // Icon packs are used by `i-<pack>-<name>` strings in the config, content and parser.
+      "ignoreDependencies": ["@iconify-json/simple-icons", "@iconify-json/vscode-icons"],
+    },
+  },
+}
