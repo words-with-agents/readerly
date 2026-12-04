@@ -79,14 +79,14 @@ function rowsBlock(
   const sorted = ORDER.flatMap((severity) => diagnostics.filter((d) => d.severity === severity));
   if (sorted.length === 0) return undefined;
   const shown = sorted.slice(0, Math.max(0, ctx.maxRows));
-  const lines = shown.map((d) => row(d, ctx));
+  const lines = shown.map((d) => rowTree(d, ctx));
   const hidden = sorted.length - shown.length;
   if (hidden > 0)
     lines.push(ctx.style("dim", `… ${hidden} more (rerun: ${withFlag(rerun, "--full")})`));
   return lines.join("\n");
 }
 
-function row(d: DiagnosticRecord, ctx: RenderContext): string {
+function rowTree(d: DiagnosticRecord, ctx: RenderContext): string {
   const { style } = ctx;
   const parts = [style(COLORS[d.severity], d.severity.padEnd(5))];
   if (d.code) parts.push(` ${d.code}`);

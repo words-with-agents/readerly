@@ -46,7 +46,7 @@ export interface PlannedGroup<Group extends BudgetGroup = BudgetGroup> {
  * after it. Detail comes only when nothing is hidden, one whole group at a time, skipping groups
  * that don't fit.
  */
-function plan<Group extends BudgetGroup>(
+function planUnits<Group extends BudgetGroup>(
   fixed: number,
   groups: readonly Group[],
   maxChars: number,
@@ -101,7 +101,7 @@ export function planBudget(
   groups: readonly BudgetGroup[],
   maxChars: number,
 ): BudgetUnit[] {
-  return plan(fixed, groups, maxChars).units;
+  return planUnits(fixed, groups, maxChars).units;
 }
 
 /** Each group with what fits of it, in input order. */
@@ -110,7 +110,7 @@ export function planGroups<Group extends BudgetGroup>(
   groups: readonly Group[],
   maxChars: number,
 ): PlannedGroup<Group>[] {
-  return plan(fixed, groups, maxChars).planned;
+  return planUnits(fixed, groups, maxChars).planned;
 }
 
 /** What each group shows under a planned prefix of units. */
