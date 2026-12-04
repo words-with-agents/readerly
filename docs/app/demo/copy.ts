@@ -25,7 +25,7 @@ export const copy = {
     budget: 'Budget',
     exit: 'Exit code',
   },
-  exitMeaning: { 0: 'ok', 1: 'failed', 2: 'change the invocation' } as Record<number, string>,
+  exitMeaning: { 0: 'ok', 1: 'failed', 2: 'change the invocation' } as Record<number, string>, // indexed by any exit code
   agent: {
     label: 'Coding agent output, in Claude Code',
     title: 'claude — ~/acme',
