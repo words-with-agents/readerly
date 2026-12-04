@@ -62,6 +62,12 @@ export interface OutOptions<Result extends object = object> {
   /** Rows the text renderer shows at a terminal before it hides the rest. Defaults to 50. */
   maxRows?: number;
   io?: Partial<Io>;
+  /**
+   * Routes readerly output to stderr and leaves stdout to the tool. Suppresses verbose output
+   * in `json` and `jsonl` so stderr stays parseable. The format, color and budget still follow
+   * the reader.
+   */
+  stderrOnly?: boolean;
   /** Detection to use instead of detecting from `io`. */
   detection?: Detection;
 }
@@ -75,7 +81,7 @@ export interface Verdict {
 export interface Out<Result extends object = object> {
   readonly profile: Profile;
   log(text: string): void;
-  /** Only with `--verbose`, on stderr. */
+  /** Only with `--verbose`, on stderr, except in `stderrOnly` JSON and JSONL. */
   debug(text: string): void;
   error(d: string | DiagnosticInput): void;
   warn(d: string | DiagnosticInput): void;
@@ -231,7 +237,9 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
     },
     rerun: [...command, ...flags.rest.map(quote)].join(" "),
     schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
-    verbose: profile.verbosity === "verbose",
+    verbose:
+      profile.verbosity === "verbose" &&
+      !(options.stderrOnly && (format === "json" || format === "jsonl")),
     quietText: profile.verbosity === "quiet" && format === "text",
     entries: [],
     counts: { error: 0, warn: 0, info: 0 },
@@ -259,7 +267,8 @@ function explain(state: OutState<object>): void {
 
 function emit(state: OutState<object>, chunk: Chunk | undefined): void {
   if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
-  if (chunk.stdout) state.io.stdout.write(chunk.stdout);
+  if (chunk.stdout)
+    (state.options.stderrOnly ? state.io.stderr : state.io.stdout).write(chunk.stdout);
   explain(state);
   if (chunk.stderr) state.io.stderr.write(chunk.stderr);
 }

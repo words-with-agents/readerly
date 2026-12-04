@@ -298,16 +298,17 @@ These rules hold in every tool; the arguments behind each are in its fold.
 
 | Question | Rule |
 | --- | --- |
-| Where JSON errors go | stdout, same document, `status: "failed"` |
+| Where JSON errors go | stdout by default, same document, `status: "failed"` |
 | Color | `--color`, then `FORCE_COLOR`, then `NO_COLOR`, then TTY |
 | Agent in CI | declared and strong agents win; weak never do |
-| `--full` / `--verbose` | whole answer / more about the tool, on stderr |
+| `--full` / `--verbose` | whole answer / more about the tool on stderr, except in `stderrOnly` JSON and JSONL |
 | GitHub annotations | stderr :badge[changes Doctor]{color="warning"} |
 | Exit codes | 0 ok, 1 failed, 2 change the invocation, 3+ the tool's |
 | Cross-tool env var | none; `AI_AGENT` already says who |
 
 ::accordion
 :::accordion-item{label="JSON errors on stdout" icon="lucide:scale"}
+- **Exception:** `createOut({ stderrOnly: true })` routes renderer output to stderr and leaves stdout to the tool. In `json` and `jsonl`, it suppresses profile explanations and `out.debug()` so the built-in output stays parseable.
 - **Why:** a parser of stdout always gets one valid document. Doctor, fleet and ViteHub already do this. Vercel writes them to stderr, oclif and Terraform to stdout.
 - **In `text`:** errors go to stderr as today.
 :::

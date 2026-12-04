@@ -238,6 +238,47 @@ describe("createOut", () => {
     expect(calls[0]?.run.counts).toEqual({ error: 0, warn: 1, info: 1 });
   });
 
+  it("puts text output and verbose diagnostics on stderr with stderrOnly", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", stderrOnly: true, argv: ["--verbose"], io });
+    out.debug("verbose detail");
+    out.log("exporting");
+    out.warn("one row skipped");
+    expect(out.end()).toBe(0);
+    expect(io.stdout.text).toBe("");
+    expect(io.stderr.text).toContain("format: text");
+    expect(io.stderr.text).toContain("verbose detail\n");
+    expect(io.stderr.text).toContain("exporting\n");
+    expect(io.stderr.text).toContain("one row skipped");
+  });
+
+  it("keeps stderrOnly JSON failures parseable with --verbose", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", stderrOnly: true, argv: ["--json", "--verbose"], io });
+    expect(out.fail(new Error("boom"))).toBe(1);
+    expect(io.stdout.text).toBe("");
+    expect(JSON.parse(io.stderr.text).status).toBe("failed");
+  });
+
+  it("keeps stderrOnly JSONL records parseable with --verbose", () => {
+    const io = pipeIo();
+    const out = createOut({
+      tool: "acme",
+      stderrOnly: true,
+      argv: ["--format", "jsonl", "--verbose"],
+      io,
+    });
+    out.log("exporting");
+    out.debug("verbose detail");
+    expect(out.end()).toBe(0);
+    expect(io.stdout.text).toBe("");
+    const records = io.stderr.text
+      .trimEnd()
+      .split("\n")
+      .map((line) => JSON.parse(line));
+    expect(records.map((record) => record.type)).toEqual(["version", "log", "result"]);
+  });
+
   it("writes debug and the profile's reasons on stderr only with --verbose", () => {
     const quiet = pipeIo();
     const a = createOut({ tool: "acme", argv: ["--json"], io: quiet });

@@ -44,6 +44,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | `render` | `Renderer<Result>["render"]` | | Replaces every format's rendering. Wins over `renderers`. |
 | `summary` | `(result: Partial<Result>, counts: Counts) => string \| undefined` | | Words after the counts on the verdict line, such as `in 212 files (0.8s)`. |
 | `maxRows` | `number` | `50` | Rows `text` shows at a terminal before it hides the rest. |
+| `stderrOnly` | `boolean` | `false` | Routes readerly output to stderr and leaves stdout to the tool, such as a raw JSONL exporter. Suppresses verbose output in `json` and `jsonl`. The format, color and budget still follow the reader. |
 | `io` | `Partial<Io>` | `processIo()` | The env, streams, stdin and clock. Missing fields come from the process. |
 | `detection` | `Detection` | `detect()` | Detection to use instead of detecting from `io`. |
 
@@ -51,7 +52,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | --- | --- |
 | `readonly profile: Profile` | The resolved [profile](#readerlyprofile). |
 | `log(text: string): void` | A line for people. `text` streams it to stdout, `jsonl` writes a `log` record, `agent` budgets it, `json` drops it, `--quiet` hides it in `text`. |
-| `debug(text: string): void` | A line on stderr, only with `--verbose`. |
+| `debug(text: string): void` | A line on stderr, only with `--verbose`, except in `stderrOnly` JSON and JSONL. |
 | `error`, `warn`, `info(d: string \| DiagnosticInput): void` | Adds a [diagnostic](/guide/diagnostics) of that severity. `DiagnosticInput` is a record without `severity`. |
 | `diagnostic(d: DiagnosticRecord): void` | Adds a record with its own `severity`. |
 | `set(fields: Partial<Result>): void` | Merges `fields` into the result with `Object.assign`. |
