@@ -16,7 +16,7 @@ Every command built on readerly accepts the same reader flags. `createOut` scans
 | `--color`, `--no-color` | Turns color on or off in `text` and your own formats. The last one given wins. |
 | `--no-input`, `--non-interactive` | Turns prompts off. A prompt with a default uses it; one without fails with `action_required`. |
 | `--yes`, `-y` | Answers yes to an `out.confirm` nothing else answered, except one that asks for a typed name. |
-| `--verbose` | Prints the profile's reasons and `out.debug()` lines on stderr. |
+| `--verbose` | Prints the profile's reasons and `out.debug()` lines on stderr, except in [`stderrOnly` JSON and JSONL](/guide/formats#what-a-parser-can-rely-on). |
 | `--quiet` | In `text`, drops `out.log()` lines, info rows and the progress line. The verdict still counts the infos. |
 | `--input <json\|@file\|@->` | Passes answers as JSON, a file or stdin. See [Prompts and input](/guide/prompts#input-as-json). |
 

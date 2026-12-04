@@ -63,8 +63,9 @@ export interface OutOptions<Result extends object = object> {
   maxRows?: number;
   io?: Partial<Io>;
   /**
-   * Writes everything on stderr and leaves stdout to the tool, for a raw exporter whose stdout is
-   * its data, such as JSONL. The format, color and budget still follow the reader.
+   * Routes readerly output to stderr and leaves stdout to the tool. Suppresses verbose output
+   * in `json` and `jsonl` so stderr stays parseable. The format, color and budget still follow
+   * the reader.
    */
   stderrOnly?: boolean;
   /** Detection to use instead of detecting from `io`. */
@@ -80,7 +81,7 @@ export interface Verdict {
 export interface Out<Result extends object = object> {
   readonly profile: Profile;
   log(text: string): void;
-  /** Only with `--verbose`, on stderr. */
+  /** Only with `--verbose`, on stderr, except in `stderrOnly` JSON and JSONL. */
   debug(text: string): void;
   error(d: string | DiagnosticInput): void;
   warn(d: string | DiagnosticInput): void;
@@ -236,7 +237,9 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
     },
     rerun: [...command, ...flags.rest.map(quote)].join(" "),
     schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
-    verbose: profile.verbosity === "verbose",
+    verbose:
+      profile.verbosity === "verbose" &&
+      !(options.stderrOnly && (format === "json" || format === "jsonl")),
     quietText: profile.verbosity === "quiet" && format === "text",
     entries: [],
     counts: { error: 0, warn: 0, info: 0 },

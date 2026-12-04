@@ -137,7 +137,9 @@ Every record has `type` first, following Terraform's machine-readable UI: a `ver
 
 ## What a parser can rely on
 
-- Only the document or the records on stdout. `--verbose` and `out.debug()` go to stderr, and `out.progress()` prints nothing.
+- By default, only the document or records go to stdout. The profile's explanations and `out.debug()` lines go to stderr with `--verbose`.
+- With [`stderrOnly`](/guide/api), the document or records go to stderr and readerly leaves stdout to the tool. In `json` and `jsonl`, readerly suppresses both kinds of verbose output so stderr stays parseable with the built-in renderers.
+- `out.progress()` prints nothing in `json` or `jsonl`.
 - No ANSI escapes, whatever `--color` or `FORCE_COLOR` say.
 - No prompts and no waiting on stdin, unless the caller passes `--input @-`.
 - `status` and the exit code agree: `ok` is 0 and `action_required` is 2. `failed` is 1 by default, 2 for a usage failure, or the [`exitCode`](/guide/failures#your-own-exit-codes) the tool set.
