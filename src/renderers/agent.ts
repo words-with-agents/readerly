@@ -1,5 +1,5 @@
 // The `agent` format: compact text under a character budget, verdict on line 1, footer last.
-import { planBudget, shownGroups, type BudgetGroup } from "../budget.ts";
+import { planGroups, type BudgetGroup } from "../budget.ts";
 import type {
   Chunk,
   DiagnosticRecord,
@@ -96,27 +96,20 @@ function bodyLines(run: RunState, full: boolean): Line[] {
 
 /** Picks the lines that fit `budget` after `fixed`, whole, in planning priority. */
 function plan(lines: readonly Line[], fixed: number, budget: number): boolean[] {
-  const keys: string[] = [];
-  const members: number[][] = [];
+  const byGroup = new Map<string, BudgetGroup & { members: number[] }>();
   for (const [index, line] of lines.entries()) {
-    let group = keys.indexOf(line.group);
-    if (group === -1) {
-      group = keys.push(line.group) - 1;
-      members.push([]);
+    let group = byGroup.get(line.group);
+    if (!group) {
+      group = { tier: tiers[line.kind], header: 0, rows: [], detail: 0, members: [] };
+      byGroup.set(line.group, group);
     }
-    members[group]!.push(index);
+    group.rows.push(line.text.length + 1);
+    group.members.push(index);
   }
-  const groups: BudgetGroup[] = members.map((indexes) => ({
-    tier: tiers[lines[indexes[0]!]!.kind],
-    header: 0,
-    rows: indexes.map((index) => lines[index]!.text.length + 1),
-    detail: 0,
-  }));
-  const shown = shownGroups(groups, planBudget(fixed, groups, budget));
   const keep = lines.map(() => false);
-  for (const [group, state] of shown.entries()) {
-    if (!state.header) continue;
-    for (const index of members[group]!.slice(0, state.rows)) keep[index] = true;
+  for (const { group, shown } of planGroups(fixed, [...byGroup.values()], budget)) {
+    if (!shown.header) continue;
+    for (const index of group.members.slice(0, shown.rows)) keep[index] = true;
   }
   return keep;
 }
