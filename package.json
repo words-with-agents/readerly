@@ -87,7 +87,7 @@
     "build": "tsdown",
     "lint": "vp lint",
     "fmt": "vp fmt",
-    "typecheck": "tsrs --noEmit",
+    "typecheck": "tsrs --noEmit && pnpm --filter readerly-docs typecheck",
     "test": "vp test",
     "check": "vp check && pnpm typecheck && pnpm lint:words",
     "ready": "vp fmt && pnpm build && pnpm check && pnpm test",
