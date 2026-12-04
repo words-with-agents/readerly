@@ -8,6 +8,7 @@ catalogMode: prefer
 catalog:
   "@types/node": ^26.6.6
   glosslint: ^0.2.3
+  knip: ^6.50.0
   nostics: ^1.4.0
   publint: ^0.3.25
   tsdown: ^0.23.7

@@ -91,13 +91,15 @@
     "test": "vp test",
     "check": "vp check && pnpm typecheck && pnpm lint:words",
     "check:doctor": "pnpm --filter readerly-docs exec nuxt prepare && vite-doctor . --strict --max-warnings 0 --config doctor.config.json --baseline doctor-baseline.json --new-only",
-    "ready": "vp fmt && pnpm build && pnpm check && pnpm check:doctor && pnpm test",
+    "ready": "vp fmt && pnpm build && pnpm check && pnpm check:doctor && pnpm knip && pnpm test",
     "prepare": "vp config",
+    "knip": "knip && knip --production --include exports,types,files --workspace .",
     "lint:words": "glosslint check README.md docs/content"
   },
   "devDependencies": {
     "@types/node": "catalog:",
     "glosslint": "catalog:",
+    "knip": "catalog:",
     "nostics": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
