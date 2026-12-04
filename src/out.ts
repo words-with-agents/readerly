@@ -160,6 +160,21 @@ function profileFor(
 
 const noProgress: Progress = { update() {}, stop() {} };
 
+/** What a run has said and shown so far, beyond its entries, counts and result. */
+interface RunProgress {
+  failure: Failure | undefined;
+  answer: string | undefined;
+  /** Entries already printed before a prompt; undefined until the first prompt. */
+  head: number | undefined;
+  /** Whether `write` was called since the last prompt's flush. */
+  answered: boolean;
+  /** What the last flush showed, so the tail can tell what changed. */
+  before: RunState["before"];
+  finished: boolean;
+  explained: boolean;
+  input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
+}
+
 /** The console a command writes to: collects what it says and renders it once for the reader. */
 export function createOut<Result extends object = object>(
   options: OutOptions<Result>,
@@ -202,21 +217,20 @@ export function createOut<Result extends object = object>(
   const entries: Entry[] = [];
   const counts: Counts = { error: 0, warn: 0, info: 0 };
   const result: Partial<Result> = {};
-  let failure = resolved.failure;
-  let answer: string | undefined;
-  /** Entries already printed before a prompt; undefined until the first prompt. */
-  let head: number | undefined;
-  /** Whether `write` was called since the last prompt's flush. */
-  let answered = false;
-  /** What the last flush showed, so the tail can tell what changed. */
-  let before: RunState["before"];
-  let finished = false;
-  let explained = false;
-  let input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
+  const state: RunProgress = {
+    failure: resolved.failure,
+    answer: undefined,
+    head: undefined,
+    answered: false,
+    before: undefined,
+    finished: false,
+    explained: false,
+    input: undefined,
+  };
 
   const explain = (): void => {
-    if (!verbose || explained) return;
-    explained = true;
+    if (!verbose || state.explained) return;
+    state.explained = true;
     const lines = (["format", "color", "interactive", "budget"] as const).map(
       (key) => `${key}: ${String(profile[key])} (${profile.why[key]})\n`,
     );
@@ -232,25 +246,27 @@ export function createOut<Result extends object = object>(
 
   /** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
   const run = (part: RunState["part"], verdict?: Verdict, live = false): RunState<Result> => {
-    const status = failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
+    const status = state.failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
     // A failure has no verdict line, and a summary that threw must not stop `fail` reporting it.
     const summary =
-      live || failure ? undefined : (verdict?.summary ?? options.summary?.(result, { ...counts }));
-    const shownAnswer = part === "tail" && !answered ? undefined : answer;
+      live || state.failure
+        ? undefined
+        : (verdict?.summary ?? options.summary?.(result, { ...counts }));
+    const shownAnswer = part === "tail" && !state.answered ? undefined : state.answer;
     return {
       tool: options.tool,
       ...(options.command === undefined ? {} : { command: options.command }),
       ...(options.version === undefined ? {} : { version: options.version }),
       schema,
       rerun,
-      entries: part === "tail" ? entries.slice(head) : live ? entries : entries.slice(),
+      entries: part === "tail" ? entries.slice(state.head) : live ? entries : entries.slice(),
       counts: { ...counts },
       result: { ...result },
       status,
       ...(summary === undefined ? {} : { summary }),
-      ...(failure === undefined ? {} : { failure }),
+      ...(state.failure === undefined ? {} : { failure: state.failure }),
       ...(shownAnswer === undefined ? {} : { answer: shownAnswer }),
-      ...(part === "tail" && before !== undefined ? { before } : {}),
+      ...(part === "tail" && state.before !== undefined ? { before: state.before } : {}),
       part,
     };
   };
@@ -266,7 +282,7 @@ export function createOut<Result extends object = object>(
     try {
       chunk = renderer.entry(
         entry,
-        run(head === undefined ? "whole" : "tail", undefined, true),
+        run(state.head === undefined ? "whole" : "tail", undefined, true),
         ctx,
       );
     } catch (error) {
@@ -293,27 +309,27 @@ export function createOut<Result extends object = object>(
 
   /** Before each prompt: prints what is new since the last one, the first time as the `head`. */
   const flush = (): void => {
-    if (head !== undefined && entries.length === head && !answered) return;
-    const state = run(head === undefined ? "head" : "tail");
-    const chunk = renderer.render(state, ctx);
-    head = entries.length;
-    answered = false;
-    before = {
-      counts: state.counts,
-      status: state.status,
-      ...(state.summary === undefined ? {} : { summary: state.summary }),
+    if (state.head !== undefined && entries.length === state.head && !state.answered) return;
+    const shown = run(state.head === undefined ? "head" : "tail");
+    const chunk = renderer.render(shown, ctx);
+    state.head = entries.length;
+    state.answered = false;
+    state.before = {
+      counts: shown.counts,
+      status: shown.status,
+      ...(shown.summary === undefined ? {} : { summary: shown.summary }),
     };
     emit(chunk);
   };
 
   const finish = (verdict?: Verdict): number => {
-    if (finished) throw new Error("out.end or out.fail was already called.");
-    const state = run(head === undefined ? "whole" : "tail", verdict);
-    const chunk = renderer.render(state, ctx);
+    if (state.finished) throw new Error("out.end or out.fail was already called.");
+    const shown = run(state.head === undefined ? "whole" : "tail", verdict);
+    const chunk = renderer.render(shown, ctx);
     // Only a render that succeeded finishes the run, so a throwing `end` can still `fail`.
-    finished = true;
+    state.finished = true;
     emit(chunk);
-    return failure ? failure.exitCode : exitFor[state.status];
+    return state.failure ? state.failure.exitCode : exitFor[shown.status];
   };
 
   /** The context a prompt needs; `--input` is read only when the caller has no flag value. */
@@ -323,7 +339,7 @@ export function createOut<Result extends object = object>(
     // A rejected reader flag ends the run with exit 2; nothing may be confirmed before that.
     if (resolved.failure) throw new FailureError(resolved.failure);
     const given =
-      question.value === undefined ? await (input ??= readInput(flags.input, io)) : undefined;
+      question.value === undefined ? await (state.input ??= readInput(flags.input, io)) : undefined;
     return { profile, ...(given === undefined ? {} : { input: given }), io, flush };
   };
 
@@ -383,11 +399,11 @@ export function createOut<Result extends object = object>(
       });
     },
     write(text) {
-      answer = text;
-      answered = true;
+      state.answer = text;
+      state.answered = true;
     },
     fail(error) {
-      failure ??= toFailure(error);
+      state.failure ??= toFailure(error);
       return finish();
     },
     end(verdict) {
