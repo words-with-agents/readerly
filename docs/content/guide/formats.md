@@ -1,7 +1,7 @@
 ---
 title: Formats
 description: The four formats readerly prints, text, agent, json and jsonl, how it picks one, the JSON and JSONL contract, GitHub annotations and your own formats.
-navigation.order: 4
+navigation.order: 5
 icon: i-lucide-file-text
 ---
 

@@ -1,7 +1,7 @@
 ---
 title: Testing your CLI
 description: Test one readerly command as a person at a terminal, a coding agent, GitHub Actions and --format json, with a fake Io and one golden file per reader.
-navigation.order: 9
+navigation.order: 10
 icon: i-lucide-flask-conical
 ---
 

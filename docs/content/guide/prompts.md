@@ -1,7 +1,7 @@
 ---
 title: Prompts and input
 description: How out.ask and out.confirm get a value from a flag, --input, an env var, a prompt or a default, which readers get a prompt, and destructive confirms.
-navigation.order: 6
+navigation.order: 7
 icon: i-lucide-message-circle-question
 ---
 

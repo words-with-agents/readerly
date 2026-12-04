@@ -209,6 +209,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
             <span class="rl-lights" aria-hidden="true"><i /><i /><i /></span>
             <span class="rl-title">zsh — ~/acme</span>
           </div>
+          <!-- doctor-disable-next-line vue/security/restrict-v-html -- colorPerson escapes the text and adds only its own spans. -->
           <pre class="rl-pane rl-person" v-html="colorPerson(read('person'))" />
         </div>
 
@@ -248,11 +249,11 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
                 <UIcon v-if="id === 'code'" name="i-vscode-icons-file-type-vscode" />
                 <UIcon v-else-if="id === 'agent'" name="i-simple-icons-claude" />
                 <svg v-else-if="id === 'person'" viewBox="0 0 46 46" aria-hidden="true">
-                  <rect width="46" height="46" rx="10.5" fill="#3f3f43" />
-                  <rect x="4" y="5" width="38" height="33" rx="4.5" fill="#0c0c0d" stroke="#6d6d72" stroke-width=".8" />
-                  <rect x="4" y="5" width="38" height="5" rx="2.5" fill="#3a3a3e" />
-                  <path d="M10 17.5l6 4-6 4" fill="none" stroke="#f4f4f4" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
-                  <rect x="19" y="24.5" width="9" height="2.4" rx="1.2" fill="#f4f4f4" />
+                  <rect class="rl-ti-case" width="46" height="46" rx="10.5" />
+                  <rect class="rl-ti-screen" x="4" y="5" width="38" height="33" rx="4.5" stroke-width=".8" />
+                  <rect class="rl-ti-bar" x="4" y="5" width="38" height="5" rx="2.5" />
+                  <path class="rl-ti-prompt" d="M10 17.5l6 4-6 4" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+                  <rect class="rl-ti-cursor" x="19" y="24.5" width="9" height="2.4" rx="1.2" />
                 </svg>
                 <UIcon v-else name="i-simple-icons-github" />
               </span>
@@ -276,6 +277,20 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 .rl-hero {
   --rl-panel-radius: calc(var(--ui-radius) * 2);
   --rl-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  /* The dock's app tiles and the Claude Code window keep their apps' own colors in both themes. */
+  --rl-term-rule: #222428;
+  --rl-term-light: #3b3d41;
+  --rl-claude-line: #3a3936;
+  --rl-claude-hint: #6b6964;
+  --rl-claude-tile: #f5f3ec;
+  --rl-code-tile: #fff;
+  --rl-github-tile: #0d1117;
+  --rl-github-mark: #fff;
+  --rl-ti-case: #3f3f43;
+  --rl-ti-screen: #0c0c0d;
+  --rl-ti-edge: #6d6d72;
+  --rl-ti-bar: #3a3a3e;
+  --rl-ti-ink: #f4f4f4;
 
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -385,7 +400,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   overflow: hidden;
   border-radius: calc(var(--ui-radius) * 2.5);
   background: var(--ui-bg);
-  box-shadow: 0 0 0 1px var(--ui-border), 0 12px 32px -8px rgb(0 0 0 / 0.18), 0 2px 6px rgb(0 0 0 / 0.06);
+  box-shadow: 0 0 0 1px var(--ui-border), 0 12px 32px -8px color-mix(in srgb, var(--rl-shadow) 18%, transparent), 0 2px 6px color-mix(in srgb, var(--rl-shadow) 6%, transparent);
 }
 
 .rl-win.is-front {
@@ -513,16 +528,16 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 .rl-dark {
   background: var(--rl-term-bg);
   color: var(--rl-term-ink);
-  box-shadow: 0 0 0 1px #26292d, 0 12px 32px -8px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.08);
+  box-shadow: 0 0 0 1px var(--rl-term-edge), 0 12px 32px -8px color-mix(in srgb, var(--rl-shadow) 28%, transparent), 0 2px 6px color-mix(in srgb, var(--rl-shadow) 8%, transparent);
 }
 
 .rl-dark .rl-bar {
-  border-bottom-color: #222428;
+  border-bottom-color: var(--rl-term-rule);
   background: color-mix(in oklab, var(--rl-term-bg) 88%, white);
 }
 
 .rl-dark .rl-lights i {
-  background: #3b3d41;
+  background: var(--rl-term-light);
 }
 
 .rl-dark .rl-title {
@@ -621,7 +636,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 }
 
 .rl-cc-thinking {
-  color: #d97757;
+  color: var(--rl-claude);
 }
 
 .rl-cc-box {
@@ -629,12 +644,12 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   gap: 0.5rem;
   margin-top: 0.875rem;
   padding: 0.4rem 0.625rem;
-  border: 1px solid #3a3936;
+  border: 1px solid var(--rl-claude-line);
   border-radius: 6px;
 }
 
 .rl-cc-box:focus-within {
-  border-color: #6b6964;
+  border-color: var(--rl-claude-hint);
 }
 
 .rl-cc-box > span {
@@ -658,14 +673,14 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   justify-content: space-between;
   margin-top: 0.25rem;
   padding-inline: 2px;
-  color: #6b6964;
+  color: var(--rl-claude-hint);
   font-size: 0.6875rem;
 }
 
 .rl-cc-spark {
   width: 0.75rem;
   height: 0.75rem;
-  color: #d97757;
+  color: var(--rl-claude);
   vertical-align: -1px;
 }
 
@@ -735,7 +750,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   border-radius: 1.125rem;
   background: color-mix(in oklab, var(--ui-bg-elevated) 72%, transparent);
   backdrop-filter: blur(16px) saturate(1.4);
-  box-shadow: 0 0 0 1px var(--ui-border), 0 10px 30px -6px rgb(0 0 0 / 0.25);
+  box-shadow: 0 0 0 1px var(--ui-border), 0 10px 30px -6px color-mix(in srgb, var(--rl-shadow) 25%, transparent);
 }
 
 .rl-dock-sep {
@@ -760,7 +775,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   width: 2.75rem;
   height: 2.75rem;
   border-radius: 0.7rem;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2), inset 0 0 0 1px rgb(0 0 0 / 0.06);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--rl-shadow) 20%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--rl-shadow) 6%, transparent);
   transition: transform 150ms var(--rl-ease-out);
 }
 
@@ -770,12 +785,12 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 }
 
 .rl-icon.is-code {
-  background: #fff;
+  background: var(--rl-code-tile);
 }
 
 .rl-icon.is-agent {
-  background: #f5f3ec;
-  color: #d97757;
+  background: var(--rl-claude-tile);
+  color: var(--rl-claude);
 }
 
 .rl-icon.is-person svg {
@@ -783,9 +798,31 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
   height: 100%;
 }
 
+/* The Terminal app's icon, in its own colors. */
+.rl-ti-case {
+  fill: var(--rl-ti-case);
+}
+
+.rl-ti-screen {
+  fill: var(--rl-ti-screen);
+  stroke: var(--rl-ti-edge);
+}
+
+.rl-ti-bar {
+  fill: var(--rl-ti-bar);
+}
+
+.rl-ti-prompt {
+  stroke: var(--rl-ti-ink);
+}
+
+.rl-ti-cursor {
+  fill: var(--rl-ti-ink);
+}
+
 .rl-icon.is-actions {
-  background: #0d1117;
-  color: #fff;
+  background: var(--rl-github-tile);
+  color: var(--rl-github-mark);
 }
 
 @media (hover: hover) and (pointer: fine) {

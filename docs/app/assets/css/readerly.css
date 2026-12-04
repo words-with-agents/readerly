@@ -24,6 +24,10 @@
   --rl-term-green: #4ec27a;
   --rl-term-cyan: #4cc9d3;
   --rl-term-dim: #8a8d92;
+  --rl-term-edge: #26292d;
+  /* Claude Code's orange, for its spark and its window in the hero. */
+  --rl-claude: #d97757;
+  --rl-shadow: #000;
 
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
   --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;

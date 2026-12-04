@@ -1,7 +1,7 @@
 ---
 title: Recipes
 description: Short recipes for readerly with cac, Markdown answers rendered with @comark/ansi, progress for long steps, and the nostics bridge.
-navigation.order: 10
+navigation.order: 11
 icon: i-lucide-chef-hat
 ---
 

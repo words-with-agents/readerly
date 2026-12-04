@@ -23,7 +23,6 @@ const shim = (id: string) => shims[id] ? fileURLToPath(new URL(`app/demo/${shims
 
 // Retired pages, each sent to the section that holds its content now. Their agent copies under /raw go to the new page's copy.
 const retired: Record<string, string> = {
-  '/guide': '/guide/installation',
   '/guide/budget': '/guide/agents#budget',
   '/guide/color': '/guide/flags#color',
   '/guide/json': '/guide/formats#the-json-document',
@@ -74,7 +73,7 @@ export default defineNuxtConfig({
     start: {
       section: 'guide',
       links: [
-        { label: 'Get started', to: '/guide/installation' },
+        { label: 'Guide', to: '/guide' },
         { label: 'API', to: '/guide/api' },
       ],
     },

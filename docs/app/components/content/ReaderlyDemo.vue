@@ -235,7 +235,8 @@ function tone(key: string, value: string): string {
           :tabindex="prompting ? 0 : -1"
           aria-live="polite"
           @keydown="onKey"
-        ><template v-for="(chunk, i) in chunks" :key="i"><span :class="`rl-s-${chunk.stream}`" v-html="chunk.html" /></template><span v-if="!run" class="rl-dim">{{ copy.running }}</span><span v-if="prompting" class="rl-demo-caret" aria-hidden="true" /></pre>
+        ><!-- doctor-disable-next-line vue/security/restrict-v-html -- ansiToHtml escapes the text and adds only its own spans. --><template
+          v-for="(chunk, i) in chunks" :key="i"><span :class="`rl-s-${chunk.stream}`" v-html="chunk.html" /></template><span v-if="!run" class="rl-dim">{{ copy.running }}</span><span v-if="prompting" class="rl-demo-caret" aria-hidden="true" /></pre>
         <div v-if="prompting" class="rl-demo-prompt" role="group" :aria-label="copy.promptLabel">
           <span>{{ copy.promptDone }}</span>
           <UButton size="xs" color="primary" @click="answer('y')">
@@ -366,7 +367,7 @@ function tone(key: string, value: string): string {
 }
 
 .rl-demo-term {
-  border: 1px solid #26292d;
+  border: 1px solid var(--rl-term-edge);
   background: var(--rl-term-bg);
   color: var(--rl-term-ink);
 }
@@ -378,7 +379,7 @@ function tone(key: string, value: string): string {
   justify-content: space-between;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-bottom: 1px solid #26292d;
+  border-bottom: 1px solid var(--rl-term-edge);
 }
 
 .rl-demo-title {
@@ -423,8 +424,8 @@ function tone(key: string, value: string): string {
 
 /* stderr in the same pane, marked so you can tell the streams apart. */
 .rl-s-stderr {
-  background: rgb(227 179 65 / 9%);
-  box-shadow: inset 2px 0 0 rgb(227 179 65 / 55%);
+  background: color-mix(in srgb, var(--rl-term-yellow) 9%, transparent);
+  box-shadow: inset 2px 0 0 color-mix(in srgb, var(--rl-term-yellow) 55%, transparent);
 }
 
 .rl-s-echo {
@@ -483,7 +484,7 @@ function tone(key: string, value: string): string {
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-top: 1px solid #26292d;
+  border-top: 1px solid var(--rl-term-edge);
   color: var(--rl-term-ink);
   font-size: 0.8125rem;
 }
@@ -555,7 +556,7 @@ function tone(key: string, value: string): string {
 .rl-cc-spark {
   width: 0.875rem;
   height: 0.875rem;
-  color: #d97757;
+  color: var(--rl-claude);
 }
 
 /* GitHub Actions, in GitHub's dark theme: its job logs are dark on either site theme. */
@@ -568,6 +569,7 @@ function tone(key: string, value: string): string {
   --gh-red: #f85149;
   --gh-yellow: #d29922;
   --gh-green: #3fb950;
+  --gh-link: #4493f8;
   border: 1px solid var(--gh-border);
   background: var(--gh-bg);
   color: var(--gh-ink);
@@ -728,7 +730,7 @@ function tone(key: string, value: string): string {
 
 .rl-gh-loc {
   margin-left: auto;
-  color: #4493f8;
+  color: var(--gh-link);
   font-size: 0.75rem;
   line-height: 1.6;
 }

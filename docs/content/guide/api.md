@@ -1,7 +1,7 @@
 ---
 title: API
 description: "Reference for every readerly entry point: createOut with its options and methods, custom renderers, the lower-level functions by subpath, and the shared types."
-navigation.order: 11
+navigation.order: 12
 icon: i-lucide-code
 ---
 

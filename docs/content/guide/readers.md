@@ -1,7 +1,7 @@
 ---
 title: Readers
 description: How readerly detects a coding agent, CI, a person at a terminal or a pipe, the harness markers it reads, AI_AGENT parsing and agents in CI.
-navigation.order: 2
+navigation.order: 3
 icon: i-lucide-scan-eye
 ---
 

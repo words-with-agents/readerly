@@ -1,7 +1,7 @@
 ---
 title: Get started
 description: Install readerly, wrap one command with createOut, wire readerFlags into node:util parseArgs, and run it as a person, a coding agent and JSON.
-navigation.order: 1
+navigation.order: 2
 icon: i-lucide-download
 ---
 

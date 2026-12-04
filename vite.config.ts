@@ -11,8 +11,8 @@ const config: UserConfig = defineConfig({
     "*": "vp check --fix",
   },
   // The design docs are comark, which the Markdown formatter would reflow, and the docs site is a Nuxt app
-  // with its own style, checked by its build.
-  fmt: { ignorePatterns: ["**/dist/**", "docs/**"] },
+  // with its own style, checked by its build and Vite Doctor.
+  fmt: { ignorePatterns: ["**/dist/**", "design/**", "docs/**"] },
   lint: {
     ignorePatterns: ["**/dist/**", "docs/**"],
     options: { typeAware: true, typeCheck: false },

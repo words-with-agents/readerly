@@ -1,6 +1,6 @@
 # readerly visual identity
 
-This page covers how readerly looks: the logo, its colors, the type in its docs, and the glyphs it prints. How readerly works is in the technical spec, [docs/design/design.md](docs/design/design.md).
+This page covers how readerly looks: the logo, its colors, the type in its docs, and the glyphs it prints. How readerly works is in the technical spec, [design/design.md](design/design.md).
 
 The rule behind all of it: one output, shaped for each reader. A person at a terminal gets color and a tree. An agent gets compact plain lines. A program gets JSON. The identity uses the marks those readers already see, so the logo, the docs and the output look like one thing.
 
