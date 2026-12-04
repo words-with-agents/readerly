@@ -521,6 +521,29 @@ describe("createOut, Sol phase 3 round 2", () => {
     expect(records[2].data).toEqual({});
   });
 
+  it("serializes a failed jsonl run's result once, so a toJSON that works once still goes out", () => {
+    const io = pipeIo();
+    const out = createOut<{ data: object }>({ tool: "acme", argv: ["--format", "jsonl"], io });
+    let calls = 0;
+    out.set({
+      data: {
+        toJSON: () => {
+          calls++;
+          if (calls > 1) throw new Error("toJSON ran twice");
+          return "once";
+        },
+      },
+    });
+    expect(out.fail(new Error("broke"))).toBe(1);
+    const records = io.stdout.text
+      .trimEnd()
+      .split("\n")
+      .map((l) => JSON.parse(l));
+    expect(records.map((r) => r.type)).toEqual(["version", "error", "result"]);
+    expect(records[2].data).toEqual({ data: "once" });
+    expect(calls).toBe(1);
+  });
+
   it("reports a failure when the summary callback threw", () => {
     const io = pipeIo();
     const out = createOut({
