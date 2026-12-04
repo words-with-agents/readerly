@@ -38,6 +38,7 @@ const retired: Record<string, string> = {
 
 export default defineNuxtConfig({
   modules: [
+    'vite-doctor/nuxt',
     'vite-hub/nuxt',
     'vite-hub/docs/nuxt',
     async (_, nuxt) => {
