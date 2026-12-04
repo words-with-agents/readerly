@@ -3,8 +3,9 @@
   "workspaces": {
     ".": {
       // The package entries come from tsdown.config.ts. Added here: the tests, which load the built package too.
+      // A `!` marks what `knip --production` uses.
       "entry": ["test/**/*.test.ts"],
-      "project": ["src/**/*.ts", "test/**/*.ts"],
+      "project": ["src/**/*.ts!", "test/**/*.ts"],
     },
     "docs": {
       // Loaded by Nuxt and ViteHub by folder convention, which knip does not follow: the content
