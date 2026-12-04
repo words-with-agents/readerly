@@ -105,6 +105,11 @@ const builtins: Record<string, Renderer> = {
 
 const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 };
 
+/** A table's own entry for `format`, so a format named `toString` finds no inherited method. */
+function own<T>(table: Partial<Record<string, T>> | undefined, format: string): T | undefined {
+  return table && Object.hasOwn(table, format) ? table[format] : undefined;
+}
+
 /** The streams and clock from `partial`, falling back to the process when each is first read. */
 function resolveIo(partial: Partial<Io> = {}): Io {
   const real = processIo();
@@ -177,7 +182,7 @@ export function createOut<Result extends object = object>(
   const { format } = profile;
   const renderer: Renderer<Result> | undefined = options.render
     ? { render: options.render }
-    : (options.renderers?.[format] ?? builtins[format]);
+    : (own(options.renderers, format) ?? own(builtins, format));
   if (!renderer) throw new Error(`No renderer for format ${format}.`);
 
   const command = [options.tool, ...(options.command === undefined ? [] : [options.command])];

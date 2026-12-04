@@ -123,6 +123,14 @@ describe("createOut", () => {
     }
   });
 
+  it("throws at createOut for a format with no renderer, even one named like an Object method", () => {
+    for (const format of ["toString", "constructor", "sarif"]) {
+      expect(() =>
+        createOut({ tool: "acme", argv: ["--format", format], formats: [format], io: pipeIo() }),
+      ).toThrow(`No renderer for format ${format}.`);
+    }
+  });
+
   it("builds the rerun and schema without reader flags", () => {
     const { calls, render } = recorder();
     const out = createOut({
