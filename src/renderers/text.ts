@@ -4,7 +4,6 @@ import type {
   Chunk,
   DiagnosticRecord,
   Failure,
-  Missing,
   RenderContext,
   Renderer,
   RunState,
@@ -13,6 +12,7 @@ import type {
   StyleFormat,
 } from "../types.ts";
 import { countsText, failureCode, withFlag } from "../verdict.ts";
+import { locationText, missingText, nextLine } from "./wording.ts";
 
 const ORDER: readonly Severity[] = ["error", "warn", "info"];
 const COLORS: Record<Severity, StyleFormat> = { error: "red", warn: "yellow", info: "cyan" };
@@ -100,16 +100,6 @@ function row(d: DiagnosticRecord, ctx: RenderContext): string {
   return tree(parts.join(""), branches, style);
 }
 
-function locationText(d: DiagnosticRecord): string | undefined {
-  if (!d.file) return undefined;
-  if (d.line === undefined) return d.file;
-  return d.column === undefined ? `${d.file}:${d.line}` : `${d.file}:${d.line}:${d.column}`;
-}
-
-function nextLine(command: string, reason: string | undefined): string {
-  return reason ? `next: ${command}   (${reason})` : `next: ${command}`;
-}
-
 function failureTree(failure: Failure, style: Style): string {
   const { error } = failure;
   const branches: Array<[string, string]> = [];
@@ -120,11 +110,4 @@ function failureTree(failure: Failure, style: Style): string {
   if (error.docs) branches.push(["see", error.docs]);
   const head = [failureCode(error), error.file, error.message].filter(Boolean).join(" ");
   return tree(`${style("red", "✖")} ${head}`, branches, style);
-}
-
-function missingText(m: Missing): string {
-  let text = m.flag ?? m.field;
-  if (m.env) text += ` (${m.env})`;
-  if (m.choices && m.choices.length > 0) text += `, one of ${m.choices.join(", ")}`;
-  return text;
 }

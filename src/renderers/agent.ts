@@ -4,13 +4,13 @@ import type {
   Chunk,
   DiagnosticRecord,
   Failure,
-  Missing,
   Profile,
   Renderer,
   RunState,
   Severity,
 } from "../types.ts";
 import { countsText, failureCode, verdictWord, withFlag } from "../verdict.ts";
+import { locationText, missingText, nextLine } from "./wording.ts";
 
 type Kind = "next" | Severity | "log" | "answer";
 
@@ -40,24 +40,14 @@ function stop(text: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
-function location(d: DiagnosticRecord): string | undefined {
-  if (d.file === undefined) return undefined;
-  if (d.line === undefined) return d.file;
-  return d.column === undefined ? `${d.file}:${d.line}` : `${d.file}:${d.line}:${d.column}`;
-}
-
 function row(d: DiagnosticRecord, full: boolean): string {
-  const head = [d.severity, d.code, location(d), oneLine(d.message)].filter(Boolean).join(" ");
+  const head = [d.severity, d.code, locationText(d), oneLine(d.message)].filter(Boolean).join(" ");
   const tail = [
     full && d.why !== undefined ? `why: ${oneLine(d.why)}` : undefined,
     d.fix === undefined ? undefined : `fix: ${oneLine(d.fix)}`,
     full && d.docs !== undefined ? `docs: ${d.docs}` : undefined,
   ].filter((part) => part !== undefined);
   return sentences([head, ...tail]);
-}
-
-function nextLine(command: string, reason?: string): string {
-  return reason === undefined ? `next: ${command}` : `next: ${command}   (${reason})`;
 }
 
 function label(kind: Kind, n: number): string {
@@ -159,12 +149,6 @@ function report(run: RunState, profile: Profile): string {
   return out.length > 0 ? `${out.join("\n")}\n` : "";
 }
 
-function missingLine(m: Missing): string {
-  const env = m.env === undefined ? "" : ` (${m.env})`;
-  const choices = m.choices === undefined ? "" : `, one of ${m.choices.join(", ")}`;
-  return `missing: ${m.flag ?? m.field}${env}${choices}`;
-}
-
 /**
  * The verdict, then why, fix, missing, rerun and docs. Over the budget, docs, why and then fix go
  * first; the verdict, the missing inputs and the rerun always stay, since the agent needs them to act.
@@ -185,7 +169,7 @@ function failureReport(run: RunState, failure: Failure, profile: Profile): strin
     const lines = [verdictText];
     if (optional.why !== undefined && !hidden.includes("why")) lines.push(optional.why);
     if (optional.fix !== undefined && !hidden.includes("fix")) lines.push(optional.fix);
-    for (const m of failure.missing ?? []) lines.push(missingLine(m));
+    for (const m of failure.missing ?? []) lines.push(`missing: ${missingText(m)}`);
     if (failure.rerun !== undefined) lines.push(`rerun: ${failure.rerun}`);
     if (optional.docs !== undefined && !hidden.includes("docs")) lines.push(optional.docs);
     if (hidden.length > 0)
