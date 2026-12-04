@@ -124,8 +124,9 @@ const github = computed(() => {
     const kind = match[1] as Annotation['kind'] // the regex only matches these three
     // Each pair is key=value, so the split is a two-tuple.
     const props = Object.fromEntries((match[2] ?? '').split(',').filter(Boolean).map(pair => pair.split('=') as [string, string]))
-    annotations.push({ kind, title: props.title, file: props.file, line: props.line, message: match[3]! })
-    lines.push({ kind, text: match[3]! })
+    const message = match[3]! // the regex's third group always matches
+    annotations.push({ kind, title: props.title, file: props.file, line: props.line, message })
+    lines.push({ kind, text: message })
   }
   if (exitCode.value !== undefined && exitCode.value !== 0) lines.push({ kind: 'error', text: copy.actions.exited(exitCode.value) })
   const errors = annotations.filter(a => a.kind === 'error').length
@@ -177,7 +178,7 @@ function tone(key: string, value: string): string {
           <p><span class="rl-cc-dot" :class="{ 'is-failed': status === 'failed' }" aria-hidden="true">⏺</span> <b>Bash</b>(acme check)</p>
           <div class="rl-cc-result">
             <span aria-hidden="true">⎿</span>
-            <pre><span v-if="status === 'failed'" class="rl-red">{{ copy.agent.failed(exitCode!) }}
+            <pre><span v-if="exitCode !== undefined && exitCode !== 0" class="rl-red">{{ copy.agent.failed(exitCode) }}
 </span>{{ plain }}<span v-if="!run" class="rl-dim">{{ copy.running }}</span></pre>
           </div>
           <p v-if="done">

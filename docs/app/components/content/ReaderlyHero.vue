@@ -37,6 +37,7 @@ const readers = [
 ] as const
 type ReaderId = typeof readers[number]['id']
 type WindowId = ReaderId | 'code'
+function readerLabel(id: ReaderId) { return readers.find(reader => reader.id === id)?.label }
 
 const open = ref<ReaderId>('agent')
 const front = ref<WindowId>('agent')
@@ -240,7 +241,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
               ref="dock"
               type="button"
               :aria-pressed="front === id"
-              :aria-label="id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label"
+              :aria-label="id === 'code' ? 'check.ts' : readerLabel(id)"
               :tabindex="i === 0 ? 0 : -1"
               @click="show(id, $event)"
               @keydown="onDockKey($event, i)"
@@ -257,7 +258,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
                 </svg>
                 <UIcon v-else name="i-simple-icons-github" />
               </span>
-              <span class="rl-tip" aria-hidden="true">{{ id === 'code' ? 'check.ts' : readers.find(r => r.id === id)!.label }}</span>
+              <span class="rl-tip" aria-hidden="true">{{ id === 'code' ? 'check.ts' : readerLabel(id) }}</span>
             </button>
           </template>
         </div>
