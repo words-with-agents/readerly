@@ -1,7 +1,7 @@
 ---
 title: Diagnostics
 description: The DiagnosticRecord fields, the out.error, warn, info and diagnostic calls, how text prints each finding, the row cap, the glyphs and the verdict line.
-navigation.order: 5
+navigation.order: 6
 icon: i-lucide-list-tree
 ---
 

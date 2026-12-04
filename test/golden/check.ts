@@ -1,4 +1,4 @@
-// The design's `check` example (docs/design/design.md, "One command, five readers"), run by test/golden.test.ts.
+// The design's `check` example (design/design.md, "One command, five readers"), run by test/golden.test.ts.
 // The docs site's landing demo runs the same command over these findings.
 import { createOut } from "../../src/out.ts";
 import type { DiagnosticRecord, Io } from "../../src/types.ts";

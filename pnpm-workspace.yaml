@@ -5,9 +5,6 @@ packages:
 
 catalogMode: prefer
 
-# The ViteHub main preview packages depend on each other through pkg.pr.new URLs.
-blockExoticSubdeps: false
-
 catalog:
   "@types/node": ^26.6.6
   nostics: ^1.4.0
@@ -18,9 +15,11 @@ catalog:
   vite-plus: ^1.4.0
 
 minimumReleaseAgeExclude:
-  # The docs site runs on a ViteHub main preview from pkg.pr.new, which docs/ patches.
+  # The docs site (docs/) runs on ViteHub 0.7.0, released on 2026-12-02.
   - "vite-hub"
   - "@vite-hub/*"
+  # vite-doctor checks the docs app (docs/check:doctor); words-with-agents publishes it.
+  - vite-doctor
   - "@iconify-json/lucide@1.2.162"
   - "@iconify-json/simple-icons@1.2.105"
   - "@iconify-json/vscode-icons@1.2.102"
@@ -29,6 +28,3 @@ allowBuilds:
   esbuild: false
   vue-demi: true
   workerd: true
-
-patchedDependencies:
-  "@vite-hub/docs@0.0.0-preview-d20d574": patches/@vite-hub__docs@0.0.0-preview-d20d574.patch

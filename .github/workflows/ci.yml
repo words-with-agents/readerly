@@ -1,10 +1,7 @@
 name: CI
 
+# Preview Package runs this on every pull request, and Release on the tag it publishes.
 on:
-  pull_request:
-  push:
-    branches: [main]
-  # The release workflow verifies the tag it publishes.
   workflow_call:
     inputs:
       ref:
@@ -20,7 +17,7 @@ env:
   VP_GIT_HOOKS: "0"
 
 jobs:
-  ci:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -33,28 +30,59 @@ jobs:
         with:
           node-version-file: .node-version
           cache: pnpm
-      # Only the library: the docs site (docs/) has its own job.
       - run: pnpm install --frozen-lockfile --filter readerly
       - name: Build
         run: pnpm build
-      # The release packs this build instead of building again.
+      # The preview and the release pack this build instead of building again.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: dist
           path: dist
           if-no-files-found: error
           retention-days: 7
-      - name: Check
-        run: pnpm check
-      # Includes test/dist.test.ts: every export loads by self-reference from dist, and its types resolve.
-      - name: Test
-        run: pnpm test
-      # The suite also runs on Node 22.18, the oldest Node Vite+ supports.
+
+  # Format (oxfmt), lint (oxlint, type-aware) and typecheck (tsrs).
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - run: corepack enable
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 22.18.0
-      - name: Test on Node 22.18
-        run: node_modules/.bin/vp test
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      # Vite Doctor fails on any error or warning in the docs app. Exceptions are documented at the affected lines.
+      - run: pnpm --filter readerly-docs check:doctor
+
+  # Vitest, on the latest Node 22, 24 and 26.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 24, 26]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.ref || github.sha }}
+      - run: corepack enable
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      # Only the library: the docs site (docs/) needs Node 24, and the demo test imports docs/app/demo without it.
+      - run: pnpm install --frozen-lockfile --filter readerly
+      # test/dist.test.ts loads every export from dist by self-reference, so the build comes first.
+      - run: pnpm build
+      - run: pnpm test
 
   # The docs site builds, with the demo that runs src/ in the browser. Nothing here deploys it.
   docs:

@@ -1,7 +1,7 @@
 ---
 title: Coding agents
 description: "What a coding agent gets from a readerly command: one line per finding, the verdict on line 1, next lines, and an 8,000-character budget."
-navigation.order: 3
+navigation.order: 4
 icon: i-lucide-bot
 ---
 

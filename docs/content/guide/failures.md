@@ -1,7 +1,7 @@
 ---
 title: Failures and exit codes
 description: readerly's exit codes, out.fail and the failure kinds, how each format prints a failure, action_required, and bad reader flags.
-navigation.order: 7
+navigation.order: 8
 icon: i-lucide-circle-x
 ---
 

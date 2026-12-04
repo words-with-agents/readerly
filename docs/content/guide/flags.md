@@ -1,7 +1,7 @@
 ---
 title: Shared flags
 description: The reader flags every readerly command accepts, how readerly scans them out of argv, the color rule, and how --verbose explains each decision.
-navigation.order: 8
+navigation.order: 9
 icon: i-lucide-flag
 ---
 

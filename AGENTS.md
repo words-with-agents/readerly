@@ -1,20 +1,21 @@
 # readerly
 
-readerly works out who reads a CLI's output (a person, a coding agent, CI, a pipe or a program that asked for JSON) and shapes the output and input for that reader. `createOut` (`src/out.ts`) is the main entry. The layers under it are separate subpath exports: `detect`, `profile`, `color`, `budget`, `github`, `progress`, `prompt`, `envelope`, `tree`, `nostics` and `out`. `src/index.ts` re-exports all of them and `processIo`. The design is in `docs/design/design.md`; `DESIGN.md` is only the visual identity.
+readerly works out who reads a CLI's output (a person, a coding agent, CI, a pipe or a program that asked for JSON) and shapes the output and input for that reader. `createOut` (`src/out.ts`) is the main entry. The layers under it are separate subpath exports: `detect`, `profile`, `color`, `budget`, `github`, `progress`, `prompt`, `envelope`, `tree`, `nostics` and `out`. `src/index.ts` re-exports all of them and `processIo`. The design is in `design/design.md`; `DESIGN.md` is only the visual identity.
 
 ## Rules
 
 - `src/io.ts` is the only module that reads `process` or the clock. `Io` (`src/types.ts`) is the process boundary: the rest takes an `Io` or the part it needs, such as an `Env`, so a test or the docs demo passes a fake. `vite.config.ts` bans `process`, `node:process` and `Date.now` in `src/` outside `io.ts` for this reason. Keep it that way instead of adding a lint-disable.
 - `processIo()` reads `process` when called and uses getters, so importing readerly or never reading stdin opens nothing.
-- Reader detection order, color precedence, exit codes and JSON errors on stdout are the shared contract in `docs/design/design.md`. Do not change one in code alone.
+- Reader detection order, color precedence, exit codes and JSON errors on stdout are the shared contract in `design/design.md`. Do not change one in code alone.
 - Strong agent markers beat weak ones, and a declared agent wins in CI (`src/registry.ts`, `src/detect.ts`).
 - The `agent`, `json` and `jsonl` formats never contain color or GitHub annotations.
 - The package is 0.x and ships ESM only, built by `tsdown`. `isolatedDeclarations` is on, so an export needs an explicit type wherever declaration emit can't infer it.
+- `docs/` is the docs site, a separate Nuxt app on ViteHub Docs with its own style and Node 24. The root lint and format skip it and `design/`; Vite Doctor checks `docs/` with no warnings allowed. Document a Doctor exception at the line it covers.
 
 ## Easy to break
 
 - A new subpath export needs three edits: `exports` in `package.json`, `subpaths` in `tsdown.config.ts` and `src/index.ts`. `test/dist.test.ts` checks the built package and needs `pnpm build` first.
-- `test/golden/*` are the expected output for each reader. `test/golden.test.ts` and the docs landing demo (`test/site-demo.test.ts`) both run against them. Change a golden only when the output change is intended, and update `docs/design/design.md` with it.
+- `test/golden/*` are the expected output for each reader. `test/golden.test.ts` and the docs landing demo (`test/site-demo.test.ts`) both run against them. Change a golden only when the output change is intended, and update `design/design.md` with it.
 - `test/readme.test.ts` runs the README examples and compares their output blocks, so a change in output text breaks the README.
 - `docs/app/demo/run.ts` drives the real `createOut` with a fake `Io`, so an `Io` field change breaks the docs demo. `pnpm check` type-checks it through `test/site-demo.test.ts`.
 - `src/types.ts` is the public type surface (`export type *`). A rename there is a breaking change.
@@ -32,6 +33,8 @@ readerly works out who reads a CLI's output (a person, a coding agent, CI, a pip
 | Lint, format and types        | `pnpm check`                                                   |
 | Everything before a PR        | `pnpm ready`                                                   |
 | Package exports               | `pnpm build && pnpm test run test/dist.test.ts`                |
+| Docs site                     | `pnpm --filter readerly-docs build`                            |
+| Docs app code (`docs/app`)    | `pnpm --filter readerly-docs check:doctor`                     |
 
 ## Conventions
 
