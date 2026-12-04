@@ -10,7 +10,7 @@ readerly works out who reads a CLI's output (a person, a coding agent, CI, a pip
 - Strong agent markers beat weak ones, and a declared agent wins in CI (`src/registry.ts`, `src/detect.ts`).
 - The `agent`, `json` and `jsonl` formats never contain color or GitHub annotations.
 - The package is 0.x and ships ESM only, built by `tsdown`. `isolatedDeclarations` is on, so an export needs an explicit type wherever declaration emit can't infer it.
-- `docs/` is the docs site, a separate Nuxt app on ViteHub Docs with its own style and Node 24. The root lint and format skip it and `design/`; Vite Doctor checks `docs/` with no warnings allowed. Document a Doctor exception at the line it covers.
+- `docs/` is the docs site, a separate Nuxt app on ViteHub Docs with its own style and Node 24. The root format skips `docs/` and `design/`, and the root lint skips `docs/` only, so a TS file under `design/` is linted; Vite Doctor checks `docs/` with no warnings allowed. Document a Doctor exception at the line it covers.
 
 ## Easy to break
 
@@ -31,10 +31,12 @@ readerly works out who reads a CLI's output (a person, a coding agent, CI, a pip
 | Docs demo (`docs/app/demo`)   | `pnpm test run test/site-demo.test.ts`                         |
 | Lint and format changed files | `vp check --fix <files>`                                       |
 | Lint, format and types        | `pnpm check`                                                   |
-| Everything before a PR        | `pnpm ready`                                                   |
+| The library before a PR       | `pnpm ready`                                                   |
 | Package exports               | `pnpm build && pnpm test run test/dist.test.ts`                |
 | Docs site                     | `pnpm --filter readerly-docs build`                            |
 | Docs app code (`docs/app`)    | `pnpm --filter readerly-docs check:doctor`                     |
+
+`pnpm ready` is the library check: format, build, lint, types and tests. PR CI also builds the docs site and runs Vite Doctor on it, so a change under `docs/` or to what the docs demo imports needs the two docs commands as well.
 
 ## Conventions
 

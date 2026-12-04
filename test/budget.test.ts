@@ -1,5 +1,11 @@
 import { expect, test } from "vite-plus/test";
-import { hiddenCounts, planBudget, shownGroups, type BudgetGroup } from "../src/budget.ts";
+import {
+  hiddenCounts,
+  planBudget,
+  planGroups,
+  shownGroups,
+  type BudgetGroup,
+} from "../src/budget.ts";
 
 const group = (tier: number, rows: number[], detail = 100): BudgetGroup => ({
   tier,
@@ -72,5 +78,16 @@ test("more budget never shows fewer rows", () => {
     const rows = shownGroups(groups, planBudget(0, groups, maxChars)).map((state) => state.rows);
     rows.forEach((count, index) => expect(count).toBeGreaterThanOrEqual(previous[index]!));
     previous = rows;
+  }
+});
+
+test("planGroups pairs each group with what planBudget shows of it", () => {
+  const groups = [group(0, [3, 9, 2, 7]), group(0, [4, 4]), group(1, [5, 1, 1], 5)];
+  for (let maxChars = 0; maxChars <= 120; maxChars++) {
+    const planned = planGroups(0, groups, maxChars);
+    expect(planned.map((entry) => entry.group)).toEqual(groups);
+    expect(planned.map((entry) => entry.shown)).toEqual(
+      shownGroups(groups, planBudget(0, groups, maxChars)),
+    );
   }
 });

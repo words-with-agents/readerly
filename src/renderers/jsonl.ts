@@ -5,18 +5,19 @@ const line = (record: Record<string, unknown>): string => `${JSON.stringify(reco
 
 /** A record of kind `type`, first; a field of the same name in `fields` must not replace it. */
 function tagged(type: string, fields: object): string {
-  const { type: _, ...rest } = fields as { type?: unknown };
-  return line({ type, ...rest });
+  return line(Object.assign({ type }, fields, { type }));
 }
 
-/** The result as `data`, or `{}` on a failure whose result can't be serialized, so the error still goes out. */
-function data(run: RunState): unknown {
-  if (!run.failure) return run.result;
+/**
+ * The `result` record with the result as `data`. On a failure a result that can't be serialized
+ * becomes `{}`, so the error still goes out; it is serialized once, since a `toJSON` may not repeat.
+ */
+function resultRecord(run: RunState, fields: Record<string, unknown>): string {
+  if (!run.failure) return line({ ...fields, data: run.result });
   try {
-    JSON.stringify(run.result);
-    return run.result;
+    return line({ ...fields, data: run.result });
   } catch {
-    return {};
+    return line({ ...fields, data: {} });
   }
 }
 
@@ -51,12 +52,7 @@ export const jsonlRenderer: Renderer = {
     const message = failure
       ? failure.error.message
       : `${countsText(run.counts)}${run.summary ? ` ${run.summary}` : ""}`;
-    out += line({
-      type: "result",
-      status: failure?.status ?? run.status,
-      message,
-      data: data(run),
-    });
+    out += resultRecord(run, { type: "result", status: failure?.status ?? run.status, message });
     return { stdout: out };
   },
 };

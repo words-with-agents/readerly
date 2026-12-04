@@ -33,6 +33,12 @@ export interface BudgetHidden {
   detail: number;
 }
 
+/** A group with what the plan shows of it. */
+export interface PlannedGroup<Group extends BudgetGroup = BudgetGroup> {
+  group: Group;
+  shown: GroupShown;
+}
+
 /**
  * Plans which units of a report fit `maxChars`, given the `fixed` cost of its head and footer.
  * Each severity tier adds every group header with its first row, then the remaining rows
@@ -40,43 +46,71 @@ export interface BudgetHidden {
  * after it. Detail comes only when nothing is hidden, one whole group at a time, skipping groups
  * that don't fit.
  */
+function planUnits<Group extends BudgetGroup>(
+  fixed: number,
+  groups: readonly Group[],
+  maxChars: number,
+): { units: BudgetUnit[]; planned: PlannedGroup<Group>[] } {
+  const units: BudgetUnit[] = [];
+  const planned = groups.map((group, index) => ({
+    group,
+    index,
+    shown: { header: false, rows: 0, detail: false },
+  }));
+  let used = fixed;
+  const fits = (cost: number) => used + cost <= maxChars;
+  const tiers = [...new Set(groups.map((group) => group.tier))].sort((a, b) => a - b);
+  for (const tier of tiers) {
+    const members = planned.filter((entry) => entry.group.tier === tier);
+    // A header alone says what is wrong but not where, so it takes its first row along.
+    for (const { group, index, shown } of members) {
+      const first = group.rows[0];
+      if (!fits(group.header + (first ?? 0))) return { units, planned };
+      used += group.header + (first ?? 0);
+      units.push({ kind: "header", group: index });
+      shown.header = true;
+      if (first !== undefined) {
+        units.push({ kind: "row", group: index });
+        shown.rows = 1;
+      }
+    }
+    const depth = Math.max(0, ...members.map((entry) => entry.group.rows.length));
+    for (let row = 1; row < depth; row++) {
+      for (const { group, index, shown } of members) {
+        const cost = group.rows[row];
+        if (cost === undefined) continue;
+        if (!fits(cost)) return { units, planned };
+        used += cost;
+        units.push({ kind: "row", group: index });
+        shown.rows++;
+      }
+    }
+  }
+  for (const { group, index, shown } of planned) {
+    if (!fits(group.detail)) continue;
+    used += group.detail;
+    units.push({ kind: "detail", group: index });
+    shown.detail = true;
+  }
+  return { units, planned };
+}
+
+/** The units of `groups` that fit `maxChars`, in the order the plan adds them. */
 export function planBudget(
   fixed: number,
   groups: readonly BudgetGroup[],
   maxChars: number,
 ): BudgetUnit[] {
-  const units: BudgetUnit[] = [];
-  let used = fixed;
-  const fits = (cost: number) => used + cost <= maxChars;
-  const tiers = [...new Set(groups.map((group) => group.tier))].sort((a, b) => a - b);
-  for (const tier of tiers) {
-    const members = groups.flatMap((group, index) => (group.tier === tier ? [index] : []));
-    // A header alone says what is wrong but not where, so it takes its first row along.
-    for (const index of members) {
-      const group = groups[index]!;
-      const first = group.rows[0];
-      if (!fits(group.header + (first ?? 0))) return units;
-      used += group.header + (first ?? 0);
-      units.push({ kind: "header", group: index });
-      if (first !== undefined) units.push({ kind: "row", group: index });
-    }
-    const depth = Math.max(0, ...members.map((index) => groups[index]!.rows.length));
-    for (let row = 1; row < depth; row++) {
-      for (const index of members) {
-        const cost = groups[index]!.rows[row];
-        if (cost === undefined) continue;
-        if (!fits(cost)) return units;
-        used += cost;
-        units.push({ kind: "row", group: index });
-      }
-    }
-  }
-  for (const [index, group] of groups.entries()) {
-    if (!fits(group.detail)) continue;
-    used += group.detail;
-    units.push({ kind: "detail", group: index });
-  }
-  return units;
+  return planUnits(fixed, groups, maxChars).units;
+}
+
+/** Each group with what fits of it, in input order. */
+export function planGroups<Group extends BudgetGroup>(
+  fixed: number,
+  groups: readonly Group[],
+  maxChars: number,
+): PlannedGroup<Group>[] {
+  return planUnits(fixed, groups, maxChars).planned;
 }
 
 /** What each group shows under a planned prefix of units. */

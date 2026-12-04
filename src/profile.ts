@@ -26,10 +26,6 @@ export function formatEnvName(tool: string): string {
   return `${tool.toUpperCase().replace(/[^A-Z0-9]/g, "_")}_FORMAT`;
 }
 
-function usage(message: string, fix: string): FailureError {
-  return new FailureError(failure("usage", message, { fix }));
-}
-
 function pickFormat(
   flags: ReaderFlags,
   env: Env,
@@ -42,7 +38,11 @@ function pickFormat(
     if (!valid.includes(flags.format)) {
       const given =
         flags.format === "" ? "--format needs a value" : `--format ${flags.format} is not a format`;
-      throw usage(`${given}. Use one of: ${list}.`, `Pass --format with one of: ${list}.`);
+      throw new FailureError(
+        failure("usage", `${given}. Use one of: ${list}.`, {
+          fix: `Pass --format with one of: ${list}.`,
+        }),
+      );
     }
     return { format: flags.format, why: "--format" };
   }
@@ -72,7 +72,11 @@ function pickBudget(
         : /^[1-9]\d*$/.test(flags.maxChars)
           ? `--max-chars ${flags.maxChars} is over ${Number.MAX_SAFE_INTEGER}`
           : `--max-chars ${flags.maxChars} is not a positive integer`;
-    throw usage(`${given}.`, "Pass --max-chars with a positive integer, such as --max-chars 8000.");
+    throw new FailureError(
+      failure("usage", `${given}.`, {
+        fix: "Pass --max-chars with a positive integer, such as --max-chars 8000.",
+      }),
+    );
   }
   if (flags.full) return { budget: Infinity, why: "--full" };
   if (flags.maxChars !== undefined) return { budget: Number(flags.maxChars), why: "--max-chars" };

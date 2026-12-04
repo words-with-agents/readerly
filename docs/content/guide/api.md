@@ -14,7 +14,7 @@ Most commands need only `createOut`. The subpaths export the parts it is built f
 | `readerly/detect` | `detect`, `DetectInput`, `ciName`, `harnesses`, `HarnessRow`, `Marker` |
 | `readerly/profile` | `resolveProfile`, `ProfileInput`, `formatEnvName`, `readerFlags` |
 | `readerly/color` | `colorDecision`, `colorEnabled`, `createStyle`, `ColorInput` |
-| `readerly/budget` | `DEFAULT_REPORT_BUDGET`, `planBudget`, `shownGroups`, `hiddenCounts`, `hasHidden` and their types |
+| `readerly/budget` | `DEFAULT_REPORT_BUDGET`, `planBudget`, `planGroups`, `shownGroups`, `hiddenCounts`, `hasHidden` and their types |
 | `readerly/github` | `githubAnnotations` |
 | `readerly/progress` | `createProgress`, `ProgressOptions` |
 | `readerly/prompt` | `canPrompt`, `ask`, `confirm`, `readInput`, `PromptSpec`, `AskSpec`, `ConfirmSpec` |
@@ -172,12 +172,13 @@ style(["bold", "red"], "error");
 ```ts
 const DEFAULT_REPORT_BUDGET = 8000;
 function planBudget(fixed: number, groups: readonly BudgetGroup[], maxChars: number): BudgetUnit[]
+function planGroups<Group extends BudgetGroup>(fixed: number, groups: readonly Group[], maxChars: number): PlannedGroup<Group>[]
 function shownGroups(groups: readonly BudgetGroup[], units: readonly BudgetUnit[]): GroupShown[]
 function hiddenCounts(groups: readonly BudgetGroup[], shown: readonly GroupShown[]): BudgetHidden
 function hasHidden(hidden: BudgetHidden): boolean
 ```
 
-`planBudget` is the planner the `agent` renderer uses, without any text. You give it sizes in characters, and it returns the units that fit in `maxChars` after `fixed`, what the head and footer cost. [Coding agents](/guide/agents#budget) explains the order it keeps lines in.
+`planBudget` is the planner the `agent` renderer uses, without any text. You give it sizes in characters, and it returns the units that fit in `maxChars` after `fixed`, what the head and footer cost. `planGroups` runs the same plan and returns each group, in input order, with what fits of it, which is what the `agent` renderer reads. [Coding agents](/guide/agents#budget) explains the order it keeps lines in.
 
 ```ts [plan.ts]
 import { hasHidden, hiddenCounts, planBudget, shownGroups, type BudgetGroup } from "readerly/budget";
@@ -261,7 +262,7 @@ The same progress line as `out.progress`, without `createOut`. It always prints,
 function canPrompt(profile: Profile): boolean
 function ask(spec: AskSpec): Promise<string>
 function confirm(spec: ConfirmSpec): Promise<boolean>
-function readInput<T = Record<string, unknown>>(source: string | undefined, io?: Partial<Io>): Promise<T | undefined>
+function readInput(source: string | undefined, io?: Partial<Io>): Promise<Record<string, unknown> | undefined>
 ```
 
 `canPrompt` is `profile.interactive`'s rule: a terminal reader on `text`, stdin and stderr TTYs, no `--no-input`. `ask` and `confirm` resolve a value through the steps on [Prompts and input](/guide/prompts#asking-for-a-value). `readInput` parses an `--input` value: inline JSON, `@file`, or `@-` for stdin, and returns `undefined` when `source` is.

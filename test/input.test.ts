@@ -81,6 +81,13 @@ describe("readInput", () => {
     expect(error.message).toMatch(/^--input @- \(stdin\) is not valid JSON/);
   });
 
+  it("reads byte chunks from stdin and fails on a chunk that is neither text nor bytes", async () => {
+    const bytes = Readable.from([Buffer.from('{"account":'), new Uint8Array([34, 116, 34, 125])]);
+    expect(await readInput("@-", { stdin: bytes })).toEqual({ account: "t" });
+    const error = await usageFailure(readInput("@-", { stdin: Readable.from([1]) }));
+    expect(error.message).toBe("--input @- could not read stdin.");
+  });
+
   it("does not echo the input in a JSON error", async () => {
     const error = await usageFailure(readInput('{"token": secret123}', { stdin: untouchable }));
     expect(error.message).not.toContain("secret123");

@@ -105,6 +105,11 @@ const builtins: Record<string, Renderer> = {
 
 const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 };
 
+/** A table's own entry for `format`, so a format named `toString` finds no inherited method. */
+function own<T>(table: Partial<Record<string, T>> | undefined, format: string): T | undefined {
+  return table && Object.hasOwn(table, format) ? table[format] : undefined;
+}
+
 /** The streams and clock from `partial`, falling back to the process when each is first read. */
 function resolveIo(partial: Partial<Io> = {}): Io {
   const real = processIo();
@@ -155,10 +160,38 @@ function profileFor(
 
 const noProgress: Progress = { update() {}, stop() {} };
 
-/** The console a command writes to: collects what it says and renders it once for the reader. */
-export function createOut<Result extends object = object>(
-  options: OutOptions<Result>,
-): Out<Result> {
+/** What every step of a run shares: the reader's setup, then what the run has said and shown. */
+interface OutState<Result extends object> {
+  options: OutOptions<Result>;
+  io: Io;
+  flags: ReaderFlags;
+  profile: Profile;
+  /** The reader flag `resolveProfile` rejected; prompts refuse to run after one. */
+  rejected: Failure | undefined;
+  renderer: Renderer<Result>;
+  ctx: RenderContext;
+  rerun: string;
+  schema: string;
+  verbose: boolean;
+  quietText: boolean;
+  entries: Entry[];
+  counts: Counts;
+  result: Partial<Result>;
+  failure: Failure | undefined;
+  answer: string | undefined;
+  /** Entries already printed before a prompt; undefined until the first prompt. */
+  head: number | undefined;
+  /** Whether `write` was called since the last prompt's flush. */
+  answered: boolean;
+  /** What the last flush showed, so the tail can tell what changed. */
+  before: RunState["before"];
+  finished: boolean;
+  explained: boolean;
+  input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
+}
+
+/** Detects the reader, resolves the profile and picks the renderer, before anything is said. */
+function setup<Result extends object>(options: OutOptions<Result>): OutState<Result> {
   const io = resolveIo(options.io);
   const flags = readerFlags(options.argv ?? []);
   const detection =
@@ -177,216 +210,251 @@ export function createOut<Result extends object = object>(
   const { format } = profile;
   const renderer: Renderer<Result> | undefined = options.render
     ? { render: options.render }
-    : (options.renderers?.[format] ?? builtins[format]);
+    : (own(options.renderers, format) ?? own(builtins, format));
   if (!renderer) throw new Error(`No renderer for format ${format}.`);
 
   const command = [options.tool, ...(options.command === undefined ? [] : [options.command])];
-  const rerun = [...command, ...flags.rest.map(quote)].join(" ");
-  const schema = options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`;
-  const ctx: RenderContext = {
+  return {
+    options,
+    io,
+    flags,
     profile,
-    style: createStyle(profile.color),
-    maxRows:
-      detection.reader === "terminal" && format === "text" && !profile.full
-        ? (options.maxRows ?? 50)
-        : Infinity,
+    rejected: resolved.failure,
+    renderer,
+    ctx: {
+      profile,
+      style: createStyle(profile.color),
+      maxRows:
+        detection.reader === "terminal" && format === "text" && !profile.full
+          ? (options.maxRows ?? 50)
+          : Infinity,
+    },
+    rerun: [...command, ...flags.rest.map(quote)].join(" "),
+    schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
+    verbose: profile.verbosity === "verbose",
+    quietText: profile.verbosity === "quiet" && format === "text",
+    entries: [],
+    counts: { error: 0, warn: 0, info: 0 },
+    result: {},
+    failure: resolved.failure,
+    answer: undefined,
+    head: undefined,
+    answered: false,
+    before: undefined,
+    finished: false,
+    explained: false,
+    input: undefined,
   };
-  const verbose = profile.verbosity === "verbose";
-  const quietText = profile.verbosity === "quiet" && format === "text";
+}
 
-  const entries: Entry[] = [];
-  const counts: Counts = { error: 0, warn: 0, info: 0 };
-  const result: Partial<Result> = {};
-  let failure = resolved.failure;
-  let answer: string | undefined;
-  /** Entries already printed before a prompt; undefined until the first prompt. */
-  let head: number | undefined;
-  /** Whether `write` was called since the last prompt's flush. */
-  let answered = false;
-  /** What the last flush showed, so the tail can tell what changed. */
-  let before: RunState["before"];
-  let finished = false;
-  let explained = false;
-  let input: Promise<Readonly<Record<string, unknown>> | undefined> | undefined;
+function explain(state: OutState<object>): void {
+  const { profile } = state;
+  if (!state.verbose || state.explained) return;
+  state.explained = true;
+  const lines = (["format", "color", "interactive", "budget"] as const).map(
+    (key) => `${key}: ${String(profile[key])} (${profile.why[key]})\n`,
+  );
+  state.io.stderr.write(lines.join(""));
+}
 
-  const explain = (): void => {
-    if (!verbose || explained) return;
-    explained = true;
-    const lines = (["format", "color", "interactive", "budget"] as const).map(
-      (key) => `${key}: ${String(profile[key])} (${profile.why[key]})\n`,
+function emit(state: OutState<object>, chunk: Chunk | undefined): void {
+  if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
+  if (chunk.stdout) state.io.stdout.write(chunk.stdout);
+  explain(state);
+  if (chunk.stderr) state.io.stderr.write(chunk.stderr);
+}
+
+/** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
+function snapshot<Result extends object>(
+  state: OutState<Result>,
+  part: RunState["part"],
+  verdict?: Verdict,
+  live = false,
+): RunState<Result> {
+  const { options, entries, counts, result } = state;
+  const status = state.failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
+  // A failure has no verdict line, and a summary that threw must not stop `fail` reporting it.
+  const summary =
+    live || state.failure
+      ? undefined
+      : (verdict?.summary ?? options.summary?.(result, { ...counts }));
+  const shownAnswer = part === "tail" && !state.answered ? undefined : state.answer;
+  return {
+    tool: options.tool,
+    ...(options.command === undefined ? {} : { command: options.command }),
+    ...(options.version === undefined ? {} : { version: options.version }),
+    schema: state.schema,
+    rerun: state.rerun,
+    entries: part === "tail" ? entries.slice(state.head) : live ? entries : entries.slice(),
+    counts: { ...counts },
+    result: { ...result },
+    status,
+    ...(summary === undefined ? {} : { summary }),
+    ...(state.failure === undefined ? {} : { failure: state.failure }),
+    ...(shownAnswer === undefined ? {} : { answer: shownAnswer }),
+    ...(part === "tail" && state.before !== undefined ? { before: state.before } : {}),
+    part,
+  };
+}
+
+function add(state: OutState<object>, entry: Entry): void {
+  const { entries, counts, renderer } = state;
+  if (entry.type === "diagnostic") counts[entry.diagnostic.severity]++;
+  const muted =
+    entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
+  if (state.quietText && muted) return;
+  entries.push(entry);
+  if (!renderer.entry) return;
+  let chunk: Chunk | undefined;
+  try {
+    chunk = renderer.entry(
+      entry,
+      snapshot(state, state.head === undefined ? "whole" : "tail", undefined, true),
+      state.ctx,
     );
-    io.stderr.write(lines.join(""));
-  };
+  } catch (error) {
+    // An entry that can't be rendered was never said: take it back so `fail` starts clean.
+    entries.pop();
+    if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
+    throw error;
+  }
+  emit(state, chunk);
+}
 
-  const emit = (chunk: Chunk | undefined): void => {
-    if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
-    if (chunk.stdout) io.stdout.write(chunk.stdout);
-    explain();
-    if (chunk.stderr) io.stderr.write(chunk.stderr);
-  };
+function diagnosticOf(severity: Severity, d: string | DiagnosticInput): DiagnosticRecord {
+  return Object.assign({ severity }, typeof d === "string" ? { message: d } : d, { severity });
+}
 
-  /** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
-  const run = (part: RunState["part"], verdict?: Verdict, live = false): RunState<Result> => {
-    const status = failure?.status ?? verdict?.status ?? (counts.error > 0 ? "failed" : "ok");
-    // A failure has no verdict line, and a summary that threw must not stop `fail` reporting it.
-    const summary =
-      live || failure ? undefined : (verdict?.summary ?? options.summary?.(result, { ...counts }));
-    const shownAnswer = part === "tail" && !answered ? undefined : answer;
-    return {
-      tool: options.tool,
-      ...(options.command === undefined ? {} : { command: options.command }),
-      ...(options.version === undefined ? {} : { version: options.version }),
-      schema,
-      rerun,
-      entries: part === "tail" ? entries.slice(head) : live ? entries : entries.slice(),
-      counts: { ...counts },
-      result: { ...result },
-      status,
-      ...(summary === undefined ? {} : { summary }),
-      ...(failure === undefined ? {} : { failure }),
-      ...(shownAnswer === undefined ? {} : { answer: shownAnswer }),
-      ...(part === "tail" && before !== undefined ? { before } : {}),
-      part,
-    };
-  };
+function addNext(state: OutState<object>, command: string, reason?: string): void {
+  add(state, { type: "next", command, ...(reason === undefined ? {} : { reason }) });
+}
 
-  const add = (entry: Entry): void => {
-    if (entry.type === "diagnostic") counts[entry.diagnostic.severity]++;
-    const muted =
-      entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
-    if (quietText && muted) return;
-    entries.push(entry);
-    if (!renderer.entry) return;
-    let chunk: Chunk | undefined;
-    try {
-      chunk = renderer.entry(
-        entry,
-        run(head === undefined ? "whole" : "tail", undefined, true),
-        ctx,
-      );
-    } catch (error) {
-      // An entry that can't be rendered was never said: take it back so `fail` starts clean.
-      entries.pop();
-      if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
-      throw error;
-    }
-    emit(chunk);
+/** Before each prompt: prints what is new since the last one, the first time as the `head`. */
+function flush(state: OutState<object>): void {
+  if (state.head !== undefined && state.entries.length === state.head && !state.answered) return;
+  const shown = snapshot(state, state.head === undefined ? "head" : "tail");
+  const chunk = state.renderer.render(shown, state.ctx);
+  state.head = state.entries.length;
+  state.answered = false;
+  state.before = {
+    counts: shown.counts,
+    status: shown.status,
+    ...(shown.summary === undefined ? {} : { summary: shown.summary }),
   };
+  emit(state, chunk);
+}
 
-  const sugar =
+function finish(state: OutState<object>, verdict?: Verdict): number {
+  if (state.finished) throw new Error("out.end or out.fail was already called.");
+  const shown = snapshot(state, state.head === undefined ? "whole" : "tail", verdict);
+  const chunk = state.renderer.render(shown, state.ctx);
+  // Only a render that succeeded finishes the run, so a throwing `end` can still `fail`.
+  state.finished = true;
+  emit(state, chunk);
+  return state.failure ? state.failure.exitCode : exitFor[shown.status];
+}
+
+/** The context a prompt needs; `--input` is read only when the caller has no flag value. */
+async function prompted(
+  state: OutState<object>,
+  question: ConfirmQuestion | AskQuestion,
+): Promise<Pick<ConfirmSpec, "profile" | "input" | "io" | "flush">> {
+  const { io, profile } = state;
+  // A rejected reader flag ends the run with exit 2; nothing may be confirmed before that.
+  if (state.rejected) throw new FailureError(state.rejected);
+  const given =
+    question.value === undefined
+      ? await (state.input ??= readInput(state.flags.input, io))
+      : undefined;
+  return {
+    profile,
+    ...(given === undefined ? {} : { input: given }),
+    io,
+    flush: () => flush(state),
+  };
+}
+
+async function confirmFor(state: OutState<object>, question: ConfirmQuestion): Promise<boolean> {
+  const { flag, requireExact } = question;
+  const step =
+    flag === undefined
+      ? undefined
+      : withFlag(state.rerun, requireExact === undefined ? flag : `${flag} ${quote(requireExact)}`);
+  return confirm({
+    ...(step === undefined ? {} : { rerun: step }),
+    ...question,
+    ...(await prompted(state, question)),
+    onDefault: () => {
+      // A default of yes already did what the flag would; only a default of no leaves a step.
+      if (step !== undefined && question.default !== true) addNext(state, step, question.reason);
+    },
+  });
+}
+
+async function askFor(state: OutState<object>, question: AskQuestion): Promise<string> {
+  const step =
+    question.flag === undefined
+      ? undefined
+      : withFlag(state.rerun, `${question.flag} <${question.name}>`);
+  return ask({
+    ...(step === undefined ? {} : { rerun: step }),
+    ...question,
+    ...(await prompted(state, question)),
+    onDefault: () => {
+      if (step !== undefined) addNext(state, step);
+    },
+  });
+}
+
+/** The console a command writes to: collects what it says and renders it once for the reader. */
+export function createOut<Result extends object = object>(
+  options: OutOptions<Result>,
+): Out<Result> {
+  const state = setup(options);
+  const { io, profile } = state;
+  const say =
     (severity: Severity) =>
     (d: string | DiagnosticInput): void =>
-      add({
-        type: "diagnostic",
-        diagnostic: Object.assign({ severity }, typeof d === "string" ? { message: d } : d, {
-          severity,
-        }),
-      });
-
-  const next = (command: string, reason?: string): void =>
-    add({ type: "next", command, ...(reason === undefined ? {} : { reason }) });
-
-  /** Before each prompt: prints what is new since the last one, the first time as the `head`. */
-  const flush = (): void => {
-    if (head !== undefined && entries.length === head && !answered) return;
-    const state = run(head === undefined ? "head" : "tail");
-    const chunk = renderer.render(state, ctx);
-    head = entries.length;
-    answered = false;
-    before = {
-      counts: state.counts,
-      status: state.status,
-      ...(state.summary === undefined ? {} : { summary: state.summary }),
-    };
-    emit(chunk);
-  };
-
-  const finish = (verdict?: Verdict): number => {
-    if (finished) throw new Error("out.end or out.fail was already called.");
-    const state = run(head === undefined ? "whole" : "tail", verdict);
-    const chunk = renderer.render(state, ctx);
-    // Only a render that succeeded finishes the run, so a throwing `end` can still `fail`.
-    finished = true;
-    emit(chunk);
-    return failure ? failure.exitCode : exitFor[state.status];
-  };
-
-  /** The context a prompt needs; `--input` is read only when the caller has no flag value. */
-  const prompted = async (
-    question: ConfirmQuestion | AskQuestion,
-  ): Promise<Pick<ConfirmSpec, "profile" | "input" | "io" | "flush">> => {
-    // A rejected reader flag ends the run with exit 2; nothing may be confirmed before that.
-    if (resolved.failure) throw new FailureError(resolved.failure);
-    const given =
-      question.value === undefined ? await (input ??= readInput(flags.input, io)) : undefined;
-    return { profile, ...(given === undefined ? {} : { input: given }), io, flush };
-  };
-
+      add(state, { type: "diagnostic", diagnostic: diagnosticOf(severity, d) });
   return {
     profile,
     log(text) {
-      add({ type: "log", message: text });
+      add(state, { type: "log", message: text });
     },
     debug(text) {
-      if (!verbose) return;
-      explain();
+      if (!state.verbose) return;
+      explain(state);
       io.stderr.write(`${text}\n`);
     },
-    error: sugar("error"),
-    warn: sugar("warn"),
-    info: sugar("info"),
+    error: say("error"),
+    warn: say("warn"),
+    info: say("info"),
     diagnostic(d) {
-      add({ type: "diagnostic", diagnostic: d });
+      add(state, { type: "diagnostic", diagnostic: d });
     },
     set(fields) {
-      Object.assign(result, fields);
+      Object.assign(state.result, fields);
     },
-    next,
+    next(command, reason) {
+      addNext(state, command, reason);
+    },
     progress(label) {
-      if (format !== "text" || profile.verbosity === "quiet") return noProgress;
-      explain();
+      if (profile.format !== "text" || profile.verbosity === "quiet") return noProgress;
+      explain(state);
       return createProgress(label, { stderr: io.stderr, now: () => io.now() });
     },
-    async confirm(question) {
-      const { flag, requireExact } = question;
-      const step =
-        flag === undefined
-          ? undefined
-          : withFlag(rerun, requireExact === undefined ? flag : `${flag} ${quote(requireExact)}`);
-      return confirm({
-        ...(step === undefined ? {} : { rerun: step }),
-        ...question,
-        ...(await prompted(question)),
-        onDefault: () => {
-          // A default of yes already did what the flag would; only a default of no leaves a step.
-          if (step !== undefined && question.default !== true) next(step, question.reason);
-        },
-      });
-    },
-    async ask(question) {
-      const step =
-        question.flag === undefined
-          ? undefined
-          : withFlag(rerun, `${question.flag} <${question.name}>`);
-      return ask({
-        ...(step === undefined ? {} : { rerun: step }),
-        ...question,
-        ...(await prompted(question)),
-        onDefault: () => {
-          if (step !== undefined) next(step);
-        },
-      });
-    },
+    confirm: (question) => confirmFor(state, question),
+    ask: (question) => askFor(state, question),
     write(text) {
-      answer = text;
-      answered = true;
+      state.answer = text;
+      state.answered = true;
     },
     fail(error) {
-      failure ??= toFailure(error);
-      return finish();
+      state.failure ??= toFailure(error);
+      return finish(state);
     },
     end(verdict) {
-      return finish(verdict);
+      return finish(state, verdict);
     },
   };
 }

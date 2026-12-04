@@ -360,3 +360,17 @@ describe("agent failures under the budget", () => {
     );
   });
 });
+
+it("words empty fields like the text renderer: no `()` reason, no bare location", () => {
+  const entries: Entry[] = [
+    diagnostic({ severity: "warn", code: "W1", message: "Careful", file: "", line: 3 }),
+    { type: "next", command: "acme fix", reason: "" },
+  ];
+  expect(agentRenderer.render(run(entries), context()).stdout).toBe(
+    "acme check: ok. 1 warning.\nwarn W1 Careful\nnext: acme fix\n",
+  );
+  const missing = actionRequired("Need a name.", [{ field: "name", env: "", choices: [] }]);
+  expect(agentRenderer.render(run([], { failure: missing.failure }), context()).stdout).toContain(
+    "\nmissing: name\n",
+  );
+});
