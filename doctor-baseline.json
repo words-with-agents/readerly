@@ -1,0 +1,797 @@
+{
+  "version": 2,
+  "fingerprintScheme": 5,
+  "doctorVersion": "0.3.3",
+  "diagnostics": [
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "0b90632222eba7ad720342af6fd072820a678221c9c074a7aee1c3f82512c568"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "16d83df2669b630cd41603d67538a227fbe16f96f7cb1b16f43f3a56908ac43c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "17f56c239eb47c850b4443f23af5d4a37a7ffe207ad2edde4ffa1102074348de"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "1a8d9abb7eb2bf56c2b1143fe944858a499d1efd16d416f15bbc6ce4dcd7cf6c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "1c5fb841cb977a551e6235e2df9c62ffdddcdecaa7bd4ea2503b1a60277aaed5"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "216f3ce141c8838ca7ea9d57c284a27f6204aefbd92141e5c9117fc75e9f5e2a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "2279ab777af18669000568f2f9815cb0ad1243e935f4eb9f4fd4e264d9430c28"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "23d25560b4dab3fde47cf56d70bec0d3c511c309009dd79073fefcd9bd3ca984"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "248576a2010afe05d11c5ea75ce9b1a31ae98c54a2b99010447cd02b36fb1e00"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "249c192f6ff9b1917da77c77720a5d66a3d0bc1ecf4889d57f1bd8d75bb5828f"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "27b839aac7e9bfcdefac2133dfb25db6194ee6ba97649f969fd0fbc1c454def6"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "31839878846277f4ca4f5aaffaf3eeccb07b591b89e7badb1774d2d30e710a97"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "31c1357cb08ba357a18dfeeab6e77ce1ca40f998814b99cabb75b87ac97f8aa1"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "326fe3d05665920503f84ddac27c93b99512ae16e259f48a3479c6f42fa3ea08"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "33922e14b54cf06bf98d0b40fff0cdca36d9951e490016fc05600b992790543e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "33f02eab684f4d0ca7e12d9aeeafc4fbcdd79a6ed231ea5997f85033237d0906"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "3722aaa62a9412ad0534dd9795934e3499d7b8cecfe953b45c53e49c736fd5f2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "3a9d58e4f356668c3ab8fc66472247f30770506c3dc68a58d6c2111fbbcd6594"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "3bd2e4c107febc3a3cf8052549d793924d0026348edcd51b0b0bcb267c9eda8e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "3d3d2b2234b381c0c611fca25f75312b35449f0f6f7fe2aafef5e215ef904902"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "3daf2767b8d12f7b29d86694cfcbfa0c897165c2d8e818752835868f205405f0"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "4ec2cb9719343af5e414935500d694acbe2804cfd5020ebb983054fdfc88228a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "52885d0056553cd34ebe596dedc8a7eee9bedab41917fd81d2c52f6972fd2e14"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "5ef812b010b7652d342d55ddae02eb969ed86f07d8a5892b1730c2b4a307b715"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "5fb3f80fdd302ad159cc34754313540464e7a6a49bd6780ed60ffc6a8d59b496"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "647fc2732af726600d6e152cb8cdd3388fe5868d4eb8cd23c0303bdfea51b4dd"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "6576607913b43569d6ab9d47000fed87ca6cfdec86442142a609cc27571c603c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "6b7e438283cb3f907a3594fd39270780b3fa02f803fab4957e49afa5a61e797a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "77b41cd4f986d6644b939b3c160b37566b0df940333c6223a7c60d0a1ddeb105"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "78ae9ca30afdc3779c3022adede930e1adb6af31c5fb9becb15ee3cabc27f2f7"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "7b6a2ec61279b1f6ade9c8325c90ff69edb475e0d495517601abcdf68e1786a3"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "8a3f016dbfce64ea17e2955f925ad8c62264890cf2450bfec57a78ed4272073c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "933c3deee62fe3efceeae6dcc16ecf4a15249e1f2acab9917c2d5bfac4835851"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "986aaa6d158fed427eacaa025242fffe4c6fc78b3d1a058c6af072d94751f226"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "98d981c9e9510c3064634d109d2675e7a2a9fd5f6951d59e74eeb636b62d8c6a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "9afe8f2d4134b166883e31f30390935e24c0f46e1c629e1fa7591b824b7e8330"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "9b3f312c2f2e7b7d8128e4acdb2337852a038d1f613330271d6732a8bf3c80c7"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "9ffb8e39977f67f7220324f034b7a78c760e646b49797a472896cc8cd02b3f9c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "aa2fbcf801b44b132432aec9e295a234a89033bd95fb7a81710509a373e9b626"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "ab0f33db1fa752a3dc78a26e258b317b12d3f0825a497c1de32092667f045dc7"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "ad490e8ceb91b502d315acf80cf12ac6d2ab5718c27ee1ffa2127df228323c64"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "adf9345b8f47b960774296536f270c3a2c8c6fe346076ddafeb4d4755fad2ea0"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "afde1ee33217748dab8be5415dff316d2aa50e46e258542cf0b51e537b2ac985"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "b0c53b7aa04efc7f02afa044e893179b946eed89ea8cbb1b0fef065c7b498847"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "b3e7f64a3f71316dfcafc6cd57d8de0903d1a7576ed38f9e0209997db21bb3af"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "b5978573e194127497a401efc4ecafc9e4367dbe7cd06d0742172c33e8b2a01a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "b612db89e36ec0820807867d58aa9366a50893e43366a71f770c5558c1c79a0e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "b7643e6ae29c20df82bc0eb5f5a26c75296b0038046f5df406359809511d7d75"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "baba758d05e1aaafb9ec889e82e81e3965e1b0a2bfff688d0d667ac5fde9bca1"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "bb0f12d0cb71b1cdce5119f397ade6c55fd6d53a238be790b8c1e67ac6c3608a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "bc1079bc18f031099de42c50633b1b97ea77c8b8f30a3439dd784fe0afef82b2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "c4b153cd553cfc64335a2b94b8893f6efd8eeab60a49005889d5681b9b8b6274"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "c8efe8deec62478650d32ed5619c3a646e5402de8aeb5771758bb77926d97ca2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "c938e74da908630b509ef8d336a6548a94ad469fa78806b9d18a25d4f404aac7"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "de9bcc77601a13d82632df89be95a014742088fbdce9f1f6f8656e14827396fe"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "deef06118cebbeed42872301ae789f7ef537b1ce413b452ffbc6f7dc6a45a37c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "e16a1a6df7a6cd7c5154a2f819b840d4c9d0e5b2293e19bcda10aa75cb441827"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "e2885ca5c9190d4c5751e3e006fc1b41e210c5e92b4543e7c0d65fabb8b8a994"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "e575a220385eff3cd8bb52a52b006631dab6b0523e43c6fb9696d2f7a8bf1a88"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "e989ee211bead1089636ca27edd28d03d69718b4f8fd77a1d6419f757e56e706"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "eae2e80f612398a14e29e966cc3804bbaa8a135306e11fde44a784db39d32c44"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "fb7f6bac57ef9efd576990ed01ae0d3f152f18528640f886e4a212fa341dfd64"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "fbea083af2ad2999a012d7037ee9bb319ff2489963819829592f3fcd75b97489"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "ffc4ab33429263f97fd66371e0b122945678ad26056ad9d8b99f445d3e8644e2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "058eaf44794a3b5d719554282cc815cba9b19de439a6960b572e1b50615e3ab9"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "095770530278329530fac0b0ff45f7224c951751e7e8550e38a69596d0f7943b"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "0971471bde5754a17cc529a50b6639f03cd57d62386414d72bbf819fc5b76698"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "16ea7d28c5fc262835ecfd6466984f483c5f3f44cdaf641e64e29943142ea72e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "177256e2258862f198b1ce2fe93a6e262f5ca351433d29208d8c92a1fff20757"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "1880d12700d2e522e1847b1560314fa5ae01826fbc0a560ee87234fce3c7dd45"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "18a4c5ef928146a98b2694efadadc5cc16185e197e21ac10589a9a698f57b412"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "18be31f1a8f496bf79a8e2460ba977b384ed9ea55235cd09d4700832963c3ef4"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "1f3ee2b788c23e831cea5e3ea0e42531ad60023238adffcab19416cece2d518a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "20c679b3952ee50245ce36597dc34fe8e5b63ee97c380d80245338008498368e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "230a2dd57f152c91710fb5a269b7a3049833a221cce55968fb62a1d916764186"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "2324dc9c277d3150fba5797b6b2fa36deccab644e924afc6274133be0d94eac5"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "290a3ccb7d70340fb7f408ec13ffee43cb2a2491ec78b003dbf405394f370ff8"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "2b9467d4461cbdb11734e02acf9589a338a74811b38d34bd57e4609f59f0a61e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "357131f2b4211c411ac85d2dca05999d868b7fe36c1f2a87ad310a42c9209fee"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "3a68e91bf5b2aff48dc03db603e2850f217ede153c5445cc5ab195d8afc774bb"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "3e7bbe716e8984ca62484042be62409f3479c0c7697de37b78a99cabf61ce0fc"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "452bf829156cef68cc9fd87693980809c23ab624c029326ebc1334630e7c7c59"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "45f4926dbca8929246828c17bcbeb0a74f3f0835efde0166185da4af127b3360"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "4661bdfcde84887c9ad3e1a863b2859e491acfb7891c82540f6c6a31410ada0a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "4bb809428d031e636d9f7400ea2c268949a96bd9a31aba47f33e00d6f74a2183"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "50c76e156478a0af9d867008aeaf9c73517af7c41ad5f74cf8054ea95ee85af0"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "5527142585d6afacbb4c122ce10577fe7299d2cd9bd87cd15e6bd19ff609c3a7"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "578608b04cc464c89f0e25b13c1df5ec930f47a8f02c45648c0d3e9a335906ae"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "57f79cc28775094e9e0192a9633faa70e345c44fd2d492c9617b3893b8bcc5d2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "5d2c77c10a684a820efdde17fd6536083bb601b5bb4ccea8398242d6611290f6"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "5f1e5adef7c3dff185c49a879e8996253854a4e560fa8e91dc38beab59e7258e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "6009c33c76d3bc503b0f79d43fd7db1cd7c157809588c7ad6277e61222c69d26"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "66f3bbe4aadbde74eb5dab788a15a9f8658f33099ed021056720c3479b953327"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "6ae406399f81eee6e58a492e68aa6c43cb3f2865a22831a556cfcd7afff13925"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "6bdcb9f7a9e3145a59632c7006626c588a9916a57263bfbada76ba091ad67d62"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "6e1ad3ebb2dc281a2814c6147efbbd1cfb123646df7c4a0d1457604c6c3ac178"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "6f821d9ae2c36d700a1a6aebaf6036e3f470d4947042439918eb0dd9a3b7a5a1"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "769adf93c74bad22d5b1b6264128ae71d61108fef0cd955e64a7d01415393ed1"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "7f6f94b71ec1e31db86ceac359354ae8ec3c885e9d623a053d86b8e604c98b5c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "7fed9fa1918f71e3cc29f4d4ea3df23d2732daa029223ec061b449b00d3c5b10"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "80ac846920b2a8eae1529e01f8f6c0bf55b2e9675711a29b400a6d48f4a7ac69"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "87ce7777c5ad9745d9d44ff88020f8c93e35f50b13a608dc560d9860a996ea94"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "8e3a54a3463a0d303a4e7ebeda9ccc3a2daf10524712d9e9983e78498bb0f9f6"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "905c70230b19d6d07d2856670f74ac0470f2bbec9545db8285d19755fdd2462f"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "97006cd14fc25c33c3a1120c50f49327120b239cef7eb7d8c19aa8f40081b704"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "99c1c2b69145c9561ba9ec2f8bdf5fd2131b0887a597def71144a64df7d5e3d8"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "a1f5b623f486114bd4777d5a5cde4d436df68ef7a254b4e90a15e8f0885d03cd"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "a5612d974daac019a8efb906e2d5be3d07e142a727bb66f60e2a2796dd112286"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "a8896e06ad107f05b22681929ded476780d046113306e755dcbf468b687c3de8"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "af5585c5766339eed90d7a05ed282a2e143716db91551da2d6f9b3f338759f20"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "afd8ee5a388aaf0cc1de2906dc0f67f1b1dea6187cc85a071d41592d0a14d893"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "b0e6f843817d33917ece830e603eaee5473eee4e746ef1c8844247d79684b0e2"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "b3a17f27fd5d0cbe108bc1e4d602d41fce3baee4f8d515954f562046bebe45c4"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "b3a3f3f6b745dd5cc9a16fb9e67b3e60c9945a350559227e64b6ae58c484bbf8"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "bc3a154076c71c15fff683cb7bbe82986f816bb97bd6e75a22e8bf4a4376a762"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "bcedaa3954ec45f4b7244b90de2b8c4b14908012c67adec0dca882015d41626a"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "c373905c5c4097cfd38979d1cfbe09a04856250026170fe66315fe22fff1456c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "c568e5734848da7eb41f8ebaa4c787c901e8acbde490e55b7b43f4edb546c6b8"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "c652128e2bf98b90dfaff2e3663bc7a6e0b663326cb218a3a790ec4dd0c0004d"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "caff4b5d42c3814842cb5b5db9d316734cb98a2f353ed777e3e95c7d3633adb3"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "cd109cdbc7971ca4bad78ca2508ce31ee19d558aa4157ef984bb447709a4bfdd"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "cea9e54cf21ce56ad5e7f58b08235bb307ca2729cacd54a6f24f0ec08531dd9e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "d91a6541eb07816d83eb1de2bb8844d90aadda20e7b724f5042def3b6d57298c"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "d9f5d7aa34eacce119a52b5eb82aae0ee1e52ca412bd59c7385e298061fcd7f6"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "e0105bb5bb6991ba4a6ec60526fb11e447b1115497ceb1bd8cac8914131edaa4"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "e804dd99e47d09a4bf7638c613033f63e0a56af4d3637019188cc6993c2d7da6"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "ea76c4350604414874abe416c7703f4aaeca71a5f6c6a0b1e4cdb059994d47dc"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "eb163b33034b61985d1da5f8e7da9febd9b2376fd19842bc08744408db7662a3"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "ec5fea26f45ccb74f5936a655804a64838f74ebd10fe39755f6c811b0d6725c5"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "ed0d8df0a86e0366ec2f9b51c4b333c36659887ecca0da22fa5f169c3419eae4"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "ee8b0d52b8b5c7cb602a0dab829c3a01fb72165db770042b1886f7a58221c90e"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "f661c062fd3de299a51e46663c69ce732e9529eff9ff429e8a7308dee37e8290"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "f7bea256d597c0279f059e8579dba274f123265e08d566596c34c00d789134ad"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "f897c34ce2c1f3a2a4f33eb96556175bd7c02117baedb33c9faa7608c22407c4"
+    },
+    {
+      "ruleId": "design-system/no-unknown-classes",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "fc6f53d914cb8a068f0f59d1dc3f400f4efb578d96444c3d564d5f5b3b17fd74"
+    },
+    {
+      "ruleId": "design-system/prefer-project-component",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "fe86a7651fde509c33a845d3d611b98b9818dab2a55c2832af8dc8c58108eed9"
+    },
+    {
+      "ruleId": "design-system/prefer-project-component",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "9d343a150146a7635e5cbd322860d71f66a57878c140bcb165c6dfba2318219e"
+    },
+    {
+      "ruleId": "design-system/prefer-project-component",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "d8e07e5f24a20b39ab15c4d04398caf3cafce2644c5b0847de434994a245ff62"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-cross-realm-builtin-instanceof",
+      "file": "src/envelope.ts",
+      "fingerprint": "c773411644130fd35597e8a8bd6f348c57121e49b724fbb078d469d6424c01e1"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "docs/app/demo/node-readline.ts",
+      "fingerprint": "9e2aae9b6811026f1dc8b1e28d3fa23a89b0580d02740c203ca4c4aa31aaa8fc"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "docs/nuxt.config.ts",
+      "fingerprint": "00452e7a6f16e92885d0e135575cb70655c6ebec5be2c641df0eedce8855cbb4"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "docs/nuxt.config.ts",
+      "fingerprint": "8fad1af7d10737f3f68d1efacc763b57e2409ce67222da87102c524a6b6085b7"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "src/flags.ts",
+      "fingerprint": "79f5d534fb2f28372df709a31307d64f537b136fc1be44eee7ea70cfc96a8a46"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "src/github.ts",
+      "fingerprint": "50d4299ef62738a463aa1d60c6822787a016a9ab04d80ee8896db16d79a5ebe4"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "src/github.ts",
+      "fingerprint": "59263500ccc569fdb7be19a36f7135526796d5ec26cf8bf21e103ec6d16a9a0d"
+    },
+    {
+      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
+      "file": "src/github.ts",
+      "fingerprint": "90d6409a728d7ad1485fc49b4e63af434f1414d1d559b09fb82b3630dbe9e835"
+    },
+    {
+      "ruleId": "typescript/evidence/no-known-value-widening",
+      "file": "docs/nuxt.config.ts",
+      "fingerprint": "f9ad7a150ec362187beefe029e805da92d15bc60385cd7c8e0fe10a7e81580a0"
+    },
+    {
+      "ruleId": "typescript/evidence/no-known-value-widening",
+      "file": "src/out.ts",
+      "fingerprint": "a297efc6293cb0dd7fea412366e92a0e286be5f0efa58bb8e5a6f4647eafaa9c"
+    },
+    {
+      "ruleId": "typescript/evidence/no-object-parameters",
+      "file": "src/renderers/jsonl.ts",
+      "fingerprint": "d7c8744d37740513a4e24f4c92eceae0fe5017ece287134dad2047a78b44fbe5"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "6b02570bd98ee7824758c8dd7dc2239c567640ab9d5c6d8dcf615a646cf8e102"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "96de1f745b9aff9f66aa3402263b92d19001412bf4eda531b9c6d0d79013b4a7"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "efdc1682887e7c4d9ef2405b197a93269a52e66c7ad8ce1cac56770a6ee827b4"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "docs/app/demo/copy.ts",
+      "fingerprint": "a2f8b36877f7b350740f95fb0015dd06b8339b384a42bad983be434992f638c1"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "docs/parser.ts",
+      "fingerprint": "3c8ec4aff170df57b407e5e978f88ef962e3070dc38f5e3453ec762e97188370"
+    },
+    {
+      "ruleId": "typescript/strict/require-safety-comment-for-type-assertion",
+      "file": "src/prompt.ts",
+      "fingerprint": "1c5b42bf8c2f4586bfc4b099fda41d355e6a9d0407aa594c67b8c6bc70394675"
+    },
+    {
+      "ruleId": "vue/security/restrict-v-html",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "dccc02efaca434a047e243cd66a0395adb846b9b0c7b20bcb4534a72a22bb040"
+    },
+    {
+      "ruleId": "vue/security/restrict-v-html",
+      "file": "docs/app/components/content/ReaderlyHero.vue",
+      "fingerprint": "fbd436fe6b6fbe2bfaad16f69a3fc2b38e92f4ef6670190a3c6f8007d436d91a"
+    },
+    {
+      "ruleId": "vue/template/prefer-use-template-ref",
+      "file": "docs/app/components/content/ReaderlyDemo.vue",
+      "fingerprint": "5ae535139bb37ac8f751721b6cf4456cd2bae81b995387b0cc23fc29a211d5a9"
+    }
+  ]
+}
