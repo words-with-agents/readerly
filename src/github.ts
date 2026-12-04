@@ -22,15 +22,17 @@ export function githubAnnotations(list: readonly DiagnosticRecord[], cap = 10): 
 function annotation(command: string, record: DiagnosticRecord): string {
   const properties: Array<[string, string | number]> = [];
   if (record.code !== undefined) properties.push(["title", record.code]);
-  if (record.file) properties.push(["file", record.file]);
-  const { line, column, endLine, endColumn } = record;
-  if (line !== undefined) {
-    properties.push(["line", line]);
-    const sameLine = endLine === undefined || endLine === line;
-    if (sameLine && column !== undefined) properties.push(["col", column]);
-    if (endLine !== undefined) {
-      properties.push(["endLine", endLine]);
-      if (endLine === line && endColumn !== undefined) properties.push(["endColumn", endColumn]);
+  if (record.file) {
+    properties.push(["file", record.file]);
+    const { line, column, endLine, endColumn } = record;
+    if (line !== undefined) {
+      properties.push(["line", line]);
+      const sameLine = endLine === undefined || endLine === line;
+      if (sameLine && column !== undefined) properties.push(["col", column]);
+      if (endLine !== undefined) {
+        properties.push(["endLine", endLine]);
+        if (endLine === line && endColumn !== undefined) properties.push(["endColumn", endColumn]);
+      }
     }
   }
   const message = record.docs ? `${record.message}\n${record.docs}` : record.message;

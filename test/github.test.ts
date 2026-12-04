@@ -104,3 +104,11 @@ test("records without a file become file-less commands that count toward the cap
   const many = Array.from({ length: 12 }, () => finding("warn", { file: undefined }));
   expect(githubAnnotations(many).trimEnd().split("\n")).toHaveLength(10);
 });
+
+test("a record without a file drops its line and column", () => {
+  expect(
+    githubAnnotations([
+      finding("warn", { file: undefined, docs: undefined, line: 2, column: 3, endLine: 2 }),
+    ]),
+  ).toBe("::warning title=DOC9999::Something is off.\n");
+});
