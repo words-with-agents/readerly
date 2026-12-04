@@ -44,6 +44,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | `render` | `Renderer<Result>["render"]` | | Replaces every format's rendering. Wins over `renderers`. |
 | `summary` | `(result: Partial<Result>, counts: Counts) => string \| undefined` | | Words after the counts on the verdict line, such as `in 212 files (0.8s)`. |
 | `maxRows` | `number` | `50` | Rows `text` shows at a terminal before it hides the rest. |
+| `stderrOnly` | `boolean` | `false` | Writes everything on stderr and leaves stdout to the tool, for a raw exporter whose stdout is its data, such as JSONL. The format, color and budget still follow the reader. |
 | `io` | `Partial<Io>` | `processIo()` | The env, streams, stdin and clock. Missing fields come from the process. |
 | `detection` | `Detection` | `detect()` | Detection to use instead of detecting from `io`. |
 

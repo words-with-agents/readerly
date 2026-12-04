@@ -62,6 +62,11 @@ export interface OutOptions<Result extends object = object> {
   /** Rows the text renderer shows at a terminal before it hides the rest. Defaults to 50. */
   maxRows?: number;
   io?: Partial<Io>;
+  /**
+   * Writes everything on stderr and leaves stdout to the tool, for a raw exporter whose stdout is
+   * its data, such as JSONL. The format, color and budget still follow the reader.
+   */
+  stderrOnly?: boolean;
   /** Detection to use instead of detecting from `io`. */
   detection?: Detection;
 }
@@ -259,7 +264,8 @@ function explain(state: OutState<object>): void {
 
 function emit(state: OutState<object>, chunk: Chunk | undefined): void {
   if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
-  if (chunk.stdout) state.io.stdout.write(chunk.stdout);
+  if (chunk.stdout)
+    (state.options.stderrOnly ? state.io.stderr : state.io.stdout).write(chunk.stdout);
   explain(state);
   if (chunk.stderr) state.io.stderr.write(chunk.stderr);
 }

@@ -238,6 +238,23 @@ describe("createOut", () => {
     expect(calls[0]?.run.counts).toEqual({ error: 0, warn: 1, info: 1 });
   });
 
+  it("keeps stdout untouched with stderrOnly, in order, and still follows the reader's format", () => {
+    const io = pipeIo();
+    const out = createOut({ tool: "acme", stderrOnly: true, io });
+    out.log("exporting");
+    out.warn("one row skipped");
+    expect(out.end()).toBe(0);
+    expect(io.stdout.text).toBe("");
+    expect(io.stderr.text).toContain("exporting\n");
+    expect(io.stderr.text).toContain("one row skipped");
+
+    const failed = pipeIo();
+    const json = createOut({ tool: "acme", stderrOnly: true, argv: ["--json"], io: failed });
+    expect(json.fail(new Error("boom"))).toBe(1);
+    expect(failed.stdout.text).toBe("");
+    expect(JSON.parse(failed.stderr.text).status).toBe("failed");
+  });
+
   it("writes debug and the profile's reasons on stderr only with --verbose", () => {
     const quiet = pipeIo();
     const a = createOut({ tool: "acme", argv: ["--json"], io: quiet });
