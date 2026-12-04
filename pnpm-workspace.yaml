@@ -7,6 +7,7 @@ catalogMode: prefer
 
 catalog:
   "@types/node": ^26.6.6
+  glosslint: ^0.2.3
   nostics: ^1.4.0
   publint: ^0.3.25
   tsdown: ^0.23.7
@@ -24,6 +25,8 @@ minimumReleaseAgeExclude:
   - "@iconify-json/lucide@1.2.162"
   - "@iconify-json/simple-icons@1.2.105"
   - "@iconify-json/vscode-icons@1.2.102"
+  # glosslint checks the words of the docs (lint:words).
+  - glosslint@0.2.3
 
 allowBuilds:
   esbuild: false

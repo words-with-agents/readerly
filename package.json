@@ -89,12 +89,14 @@
     "fmt": "vp fmt",
     "typecheck": "tsrs --noEmit && pnpm --filter readerly-docs typecheck",
     "test": "vp test",
-    "check": "vp check && pnpm typecheck",
+    "check": "vp check && pnpm typecheck && pnpm lint:words",
     "ready": "vp fmt && pnpm build && pnpm check && pnpm test",
-    "prepare": "vp config"
+    "prepare": "vp config",
+    "lint:words": "glosslint check README.md docs/content"
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "glosslint": "catalog:",
     "nostics": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
