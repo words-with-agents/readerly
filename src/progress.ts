@@ -44,7 +44,7 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
   let printed = 0;
   let shown = false;
   let stopped = false;
-  const line = () => {
+  const statusLine = () => {
     const limit = Math.max(0, (stderr.columns ?? 80) - 1);
     if (!latest) return !tty || label.length <= limit ? label : shortLabel.slice(0, limit);
     const [done, total] = amount(latest);
@@ -75,8 +75,8 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
   const show = () => {
     clearTimeout(timer);
     if (!tty && !shown && options.intro !== undefined) stderr.write(`${options.intro}\n`);
-    if (tty) stderr.write(`\r\u001b[2K${line()}`);
-    else stderr.write(`${line()}\n`);
+    if (tty) stderr.write(`\r\u001b[2K${statusLine()}`);
+    else stderr.write(`${statusLine()}\n`);
     printed = clock();
     shown = true;
   };

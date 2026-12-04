@@ -1,6 +1,5 @@
+import { createStyle } from "./color.ts";
 import type { Style } from "./types.ts";
-
-const plain: Style = (_format, text) => text;
 
 /**
  * A headline and its `├▶ label: text` branches, the last one `╰▶`, with no trailing newline.
@@ -9,7 +8,7 @@ const plain: Style = (_format, text) => text;
 export function tree(
   headline: string,
   branches: ReadonlyArray<readonly [label: string, text: string]>,
-  style: Style = plain,
+  style: Style = createStyle(false),
 ): string {
   const lines = branches.map(([label, text], index) => {
     const glyph = index === branches.length - 1 ? "╰▶" : "├▶";

@@ -76,19 +76,20 @@ function text(value: unknown): string | undefined {
 
 /** The `code`, `why`, `fix`, `docs` and `file` an error carries, without depending on nostics or evlog. */
 function guidance(error: Error): Omit<Failure["error"], "message"> {
-  const read = (key: string): unknown => {
+  const field = (key: string): unknown => {
     try {
       return Reflect.get(error, key);
     } catch {
+      // A throwing getter is guidance the error doesn't have, not a second failure.
       return undefined;
     }
   };
-  const code = text(read("code"));
+  const code = text(field("code"));
   // nostics' `why` is an alias of `message`, so only a separate one adds anything.
-  const why = text(read("why"));
-  const fix = text(read("fix"));
-  const docs = text(read("docs")) ?? text(read("link"));
-  const sources = read("sources");
+  const why = text(field("why"));
+  const fix = text(field("fix"));
+  const docs = text(field("docs")) ?? text(field("link"));
+  const sources = field("sources");
   const file = Array.isArray(sources) ? text(sources[0]) : undefined;
   return {
     ...(code === undefined ? {} : { code }),
@@ -103,6 +104,7 @@ function describe(value: unknown): string {
   try {
     return String(value);
   } catch {
+    // A thrown value whose toString throws still has to become a failure.
     return "Unknown error.";
   }
 }

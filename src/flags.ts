@@ -19,8 +19,12 @@ export function readerFlags(argv: readonly string[]): ReaderFlags {
     quiet: false,
     rest: [],
   };
-  for (let i = 0; i < argv.length; i++) {
-    const arg = argv[i] as string;
+  let skip = false;
+  for (const [i, arg] of argv.entries()) {
+    if (skip) {
+      skip = false;
+      continue;
+    }
     if (arg === "--") {
       flags.rest.push(...argv.slice(i));
       break;
@@ -35,7 +39,7 @@ export function readerFlags(argv: readonly string[]): ReaderFlags {
         if (next === undefined || next.startsWith("--")) value = "";
         else {
           value = next;
-          i++;
+          skip = true;
         }
       }
       flags[valued[name]] = value;

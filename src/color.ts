@@ -56,7 +56,9 @@ const styled: Style = (format, text) => {
   let close = "";
   let body = text;
   for (const name of typeof format === "string" ? [format] : format) {
-    if ((name as string) === "none") continue;
+    // `none` is a styleText name Node's types leave out.
+    const key: string = name;
+    if (key === "none") continue;
     const [start, end, keepClose] = codes(name);
     open += start;
     close = end + close;

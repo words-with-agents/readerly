@@ -18,7 +18,7 @@ export type NosticsMethod = "log" | "warn" | "error";
 
 const severities: Record<NosticsMethod, Severity> = { error: "error", warn: "warn", log: "info" };
 
-const location = (source: string): Pick<DiagnosticRecord, "file" | "line" | "column"> => {
+const parseSource = (source: string): Pick<DiagnosticRecord, "file" | "line" | "column"> => {
   const match = /^(.+?):(\d+)(?::(\d+))?$/.exec(source);
   if (!match) return { file: source };
   const [, file = source, line, column] = match;
@@ -40,7 +40,7 @@ export function fromNostics(d: DiagnosticLike, severity: Severity = "warn"): Dia
     ...(d.why === undefined || d.why === message ? {} : { why: d.why }),
     ...(d.fix === undefined ? {} : { fix: d.fix }),
     ...(d.docs === undefined ? {} : { docs: d.docs }),
-    ...(d.sources?.[0] === undefined ? {} : location(d.sources[0])),
+    ...(d.sources?.[0] === undefined ? {} : parseSource(d.sources[0])),
     ...(d.sources === undefined ? {} : { sources: [...d.sources] }),
     ...(d.data === undefined ? {} : { data: d.data }),
   };
