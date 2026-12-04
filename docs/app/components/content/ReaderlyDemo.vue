@@ -122,7 +122,8 @@ const github = computed(() => {
       continue
     }
     const kind = match[1] as Annotation['kind'] // the regex only matches these three
-    const props = Object.fromEntries((match[2] ?? '').split(',').filter(Boolean).map(pair => pair.split('=') as [string, string] // each pair is key=value))
+    // Each pair is key=value, so the split is a two-tuple.
+    const props = Object.fromEntries((match[2] ?? '').split(',').filter(Boolean).map(pair => pair.split('=') as [string, string]))
     annotations.push({ kind, title: props.title, file: props.file, line: props.line, message: match[3]! })
     lines.push({ kind, text: match[3]! })
   }
