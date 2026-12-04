@@ -90,7 +90,7 @@
     "typecheck": "tsrs --noEmit && pnpm --filter readerly-docs typecheck",
     "test": "vp test",
     "check": "vp check && pnpm typecheck && pnpm lint:words",
-    "check:doctor": "vite-doctor . --strict --max-warnings 0 --config doctor.config.json --baseline doctor-baseline.json --new-only",
+    "check:doctor": "pnpm --filter readerly-docs exec nuxt prepare && vite-doctor . --strict --max-warnings 0 --config doctor.config.json --baseline doctor-baseline.json --new-only",
     "ready": "vp fmt && pnpm build && pnpm check && pnpm check:doctor && pnpm test",
     "prepare": "vp config",
     "lint:words": "glosslint check README.md docs/content"

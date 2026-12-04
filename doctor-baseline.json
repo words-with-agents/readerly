@@ -779,16 +779,6 @@
       "fingerprint": "1c5b42bf8c2f4586bfc4b099fda41d355e6a9d0407aa594c67b8c6bc70394675"
     },
     {
-      "ruleId": "vue/security/restrict-v-html",
-      "file": "docs/app/components/content/ReaderlyDemo.vue",
-      "fingerprint": "dccc02efaca434a047e243cd66a0395adb846b9b0c7b20bcb4534a72a22bb040"
-    },
-    {
-      "ruleId": "vue/security/restrict-v-html",
-      "file": "docs/app/components/content/ReaderlyHero.vue",
-      "fingerprint": "fbd436fe6b6fbe2bfaad16f69a3fc2b38e92f4ef6670190a3c6f8007d436d91a"
-    },
-    {
       "ruleId": "vue/template/prefer-use-template-ref",
       "file": "docs/app/components/content/ReaderlyDemo.vue",
       "fingerprint": "5ae535139bb37ac8f751721b6cf4456cd2bae81b995387b0cc23fc29a211d5a9"
