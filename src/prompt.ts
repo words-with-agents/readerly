@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { FailureError, actionRequired, failure } from "./envelope.ts";
 import { processIo } from "./io.ts";
-import type { Env, Io, Missing, Profile } from "./types.ts";
+import type { Env, Io, Missing, Profile, StdinLike } from "./types.ts";
 
 /** What `ask` and `confirm` share: where a value can come from and what to say when none does. */
 export interface PromptSpec {
@@ -111,8 +111,8 @@ interface Session {
 type OpenStream = NodeJS.ReadableStream & { readableEnded?: boolean; destroyed?: boolean };
 
 /** True for a stream readline can read: the methods it calls, and not ended or destroyed. */
-function isOpenStream(stdin: unknown): stdin is OpenStream {
-  const s = stdin as Partial<OpenStream>;
+function isOpenStream(stdin: StdinLike): stdin is StdinLike & OpenStream {
+  const s = stdin as Partial<OpenStream>; // The guard reads the fields it is checking for.
   return (
     typeof s.on === "function" &&
     typeof s.resume === "function" &&
@@ -151,12 +151,12 @@ function session(spec: PromptSpec): Session {
     waiting = undefined;
     resolve(line);
   });
-  const finish = (): void => {
+  const endAnswers = (): void => {
     ended = true;
     waiting?.(undefined);
     waiting = undefined;
   };
-  rl.on("close", finish);
+  rl.on("close", endAnswers);
   // A stream error ends the answers; unhandled, readline would rethrow it outside the caller.
   rl.on("error", () => rl.close());
   // A destroyed stream emits `close` without `end`, and readline then never closes.
@@ -282,12 +282,23 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   throw missing(spec);
 }
 
+function isReadable(stdin: StdinLike): stdin is StdinLike & AsyncIterable<unknown> {
+  return typeof stdin[Symbol.asyncIterator] === "function";
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function readStdin(io?: Partial<Io>): Promise<string> {
   const stdin = io?.stdin ?? processIo().stdin;
-  if (!stdin[Symbol.asyncIterator]) throw usage("--input @- could not read stdin.");
+  const unreadable = usage("--input @- could not read stdin.");
+  if (!isReadable(stdin)) throw unreadable;
   const chunks: Buffer[] = [];
-  for await (const chunk of stdin as AsyncIterable<unknown>) {
-    chunks.push(typeof chunk === "string" ? Buffer.from(chunk) : Buffer.from(chunk as Uint8Array));
+  for await (const chunk of stdin) {
+    if (typeof chunk === "string") chunks.push(Buffer.from(chunk));
+    else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
+    else throw unreadable;
   }
   return Buffer.concat(chunks).toString("utf8");
 }
@@ -295,10 +306,10 @@ async function readStdin(io?: Partial<Io>): Promise<string> {
 const inputFix = "Pass --input a JSON object, @file or @- for stdin.";
 
 /** Reads `--input`: inline JSON, `@file`, or `@-` for stdin (read to the end only then); undefined when absent. */
-export async function readInput<T = Record<string, unknown>>(
+export async function readInput(
   source: string | undefined,
   io?: Partial<Io>,
-): Promise<T | undefined> {
+): Promise<Record<string, unknown> | undefined> {
   if (source === undefined) return undefined;
   if (source === "") throw usage("--input needs a value.", inputFix);
   let text = source;
@@ -323,8 +334,6 @@ export async function readInput<T = Record<string, unknown>>(
     // Node's message quotes the input, which may hold secrets, so none of it is kept.
     throw usage(`${from} is not valid JSON.`, inputFix);
   }
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    throw usage(`${from} must be a JSON object.`, inputFix);
-  }
-  return value as T;
+  if (!isRecord(value)) throw usage(`${from} must be a JSON object.`, inputFix);
+  return value;
 }
