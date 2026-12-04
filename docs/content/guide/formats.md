@@ -161,7 +161,7 @@ Next to the `text` report, the `acme check` example writes:
 ```
 
 - Annotations appear only when the reader is `ci`, the provider is `github-actions` and the format is `text`. `--json` and `--format jsonl` turn them off, and no flag selects them.
-- Errors become `::error`, warnings `::warning`. Infos and records without a `file` get none.
+- Errors become `::error`, warnings `::warning`. Infos get none. A record without a `file` becomes a command without a location.
 - At most 10 errors and 10 warnings are annotated.
 - A declared or strong coding agent on the runner gets the `agent` format and no annotations, the same report it gets on a laptop.
 

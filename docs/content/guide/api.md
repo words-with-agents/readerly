@@ -225,19 +225,20 @@ process.stderr.write(
       line: 2,
       column: 7,
     },
-    { severity: "warn", message: "No file, so no annotation" },
+    { severity: "warn", code: "ACME021", message: "No file, still annotated" },
   ]),
 );
 ```
 
-It writes one line:
+It writes two lines:
 
 ```text
 ::error title=ACME020,file=src/a%2Cb.ts,line=2,col=7::Port 3000:3001 is taken, 100%25 of the time%0Ahttps://acme.dev/codes/ACME020
+::warning title=ACME021::No file, still annotated
 ```
 
-- Infos and records without a `file` are skipped and don't use up the cap. The cap, 10 by default, counts errors and warnings separately, in input order.
-- `title` is the `code`, then come `file`, `line` and `col`. A range on one line adds `endLine` and `endColumn`; a range over several lines gives `line` and `endLine` only.
+- Infos are skipped. The cap, 10 by default, counts errors and warnings separately, in input order.
+- `title` is the `code`, then come `file`, `line` and `col`. A record without a `file` gets a command with the `title` only. A range on one line adds `endLine` and `endColumn`; a range over several lines gives `line` and `endLine` only.
 - `docs` goes on a second line of the message.
 - Messages escape `%`, `\r` and `\n`. Property values also escape `:` and `,`.
 

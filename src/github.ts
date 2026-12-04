@@ -3,26 +3,26 @@ import type { DiagnosticRecord } from "./types.ts";
 const COMMANDS = { error: "error", warn: "warning" } as const;
 
 /**
- * GitHub Actions workflow commands for the errors and warnings that have a `file`, at most `cap`
+ * GitHub Actions workflow commands for the errors and warnings, at most `cap`
  * of each kind in input order, one per line. The caller decides whether to print them.
  */
 export function githubAnnotations(list: readonly DiagnosticRecord[], cap = 10): string {
   const counts = { error: 0, warning: 0 };
   let output = "";
   for (const record of list) {
-    if (record.severity === "info" || !record.file) continue;
+    if (record.severity === "info") continue;
     const command = COMMANDS[record.severity];
     if (counts[command] >= cap) continue;
     counts[command]++;
-    output += `${annotation(command, record, record.file)}\n`;
+    output += `${annotation(command, record)}\n`;
   }
   return output;
 }
 
-function annotation(command: string, record: DiagnosticRecord, file: string): string {
+function annotation(command: string, record: DiagnosticRecord): string {
   const properties: Array<[string, string | number]> = [];
   if (record.code !== undefined) properties.push(["title", record.code]);
-  properties.push(["file", file]);
+  if (record.file) properties.push(["file", record.file]);
   const { line, column, endLine, endColumn } = record;
   if (line !== undefined) {
     properties.push(["line", line]);
@@ -34,9 +34,10 @@ function annotation(command: string, record: DiagnosticRecord, file: string): st
     }
   }
   const message = record.docs ? `${record.message}\n${record.docs}` : record.message;
-  return `::${command} ${properties
+  const head = properties
     .map(([name, value]) => `${name}=${escapeProperty(String(value))}`)
-    .join(",")}::${escapeData(message)}`;
+    .join(",");
+  return `::${command}${head && ` ${head}`}::${escapeData(message)}`;
 }
 
 function escapeData(value: string): string {

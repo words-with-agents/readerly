@@ -83,13 +83,24 @@ test("keeps input order across kinds and takes another cap", () => {
   expect(githubAnnotations(list, 0)).toBe("");
 });
 
-test("records without a file do not consume slots", () => {
-  const list = [
-    ...Array.from({ length: 11 }, () => finding("warn", { file: undefined })),
-    finding("warn", { file: "" }),
-    finding("warn"),
-  ];
-  expect(githubAnnotations(list).trimEnd().split("\n")).toEqual([
-    expect.stringMatching(/^::warning title=DOC9999,file=app\/src\/app\.ts::/),
+test("records without a file become file-less commands that count toward the cap", () => {
+  expect(
+    githubAnnotations([
+      finding("error", { file: undefined, message: "Config is invalid.", docs: undefined }),
+      finding("warn", {
+        file: "",
+        code: undefined,
+        message: "Deprecated option.",
+        docs: undefined,
+      }),
+      finding("warn", { file: undefined, message: "Line one\nline 100%", docs: undefined }),
+    ]).split("\n"),
+  ).toEqual([
+    "::error title=DOC9999::Config is invalid.",
+    "::warning::Deprecated option.",
+    "::warning title=DOC9999::Line one%0Aline 100%25",
+    "",
   ]);
+  const many = Array.from({ length: 12 }, () => finding("warn", { file: undefined }));
+  expect(githubAnnotations(many).trimEnd().split("\n")).toHaveLength(10);
 });
