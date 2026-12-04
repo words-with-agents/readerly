@@ -33,7 +33,7 @@ function moreWarnings(count: number): DiagnosticRecord[] {
 }
 
 /** stdin as readline reads it: `data` and `end` events. `answer` types one line. */
-export class DemoStdin {
+class DemoStdin {
   isTTY: boolean
   readableEnded = false
   destroyed = false
