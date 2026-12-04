@@ -7,7 +7,7 @@ import { findings } from '../../../test/golden/check.ts'
 
 /** `echo` is what the person typed at a prompt, as the terminal echoes it. */
 export type Stream = 'stdout' | 'stderr' | 'echo'
-export interface Write { stream: Stream, text: string }
+interface Write { stream: Stream, text: string }
 
 const routes = ['users', 'billing', 'teams', 'invoices', 'search', 'settings', 'webhooks', 'reports', 'auth', 'files']
 const kinds = [

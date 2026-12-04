@@ -81,7 +81,9 @@ export function createProgress(label: string, options: ProgressOptions = {}): Pr
     shown = true;
   };
   const timer: ReturnType<typeof setTimeout> = setTimeout(show, 2000);
-  timer.unref?.();
+  // The docs demo runs this in a browser, where a timer is a number with no `unref`.
+  const unrefable: { unref?: () => unknown } = timer;
+  unrefable.unref?.();
   return {
     update: (progress) => {
       if (stopped) return;
