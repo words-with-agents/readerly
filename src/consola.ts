@@ -65,14 +65,15 @@ export function consolaReporter(options: ConsolaReporterOptions = {}): ConsolaRe
     log(logObj, ctx) {
       if (own) return own.log(logObj, ctx);
       const message = formatArgs(logObj.args);
+      const tag = stripVTControlCharacters(logObj.tag);
       let text =
         logObj.type === "box"
-          ? [logObj.tag, logObj.title, message].filter(Boolean).join("\n")
-          : [logObj.type, logObj.tag, message].filter(Boolean).join(" ");
+          ? [tag, stripVTControlCharacters(logObj.title ?? ""), message].filter(Boolean).join("\n")
+          : [stripVTControlCharacters(logObj.type), tag, message].filter(Boolean).join(" ");
       const severity = severities.get(logObj.type);
       // A message from nosticsFormatter already carries its workflow command; a second would annotate twice.
-      if (github && severity && !/^::(?:warning|error)/m.test(text)) {
-        const record = { severity, message, ...(logObj.tag && { code: logObj.tag }) };
+      if (github && severity && !/^::(?:warning|error)(?: [^:=\s]+=[^\r\n]*)?::/m.test(text)) {
+        const record = { severity, message, ...(tag && { code: tag }) };
         text += `\n${githubAnnotations([record]).trimEnd()}`;
       }
       const name = logObj.level < 2 ? "stderr" : "stdout";
@@ -102,7 +103,13 @@ function formatError(error: Error, depth: number): string {
     .split("\n")
     .slice(error.message.split("\n").length)
     .map((frame) => indent + frame.trim().replace("file://", ""));
-  const cause = error.cause instanceof Error ? `\n${formatError(error.cause, depth + 1)}` : "";
   const prefix = depth > 0 ? `${"  ".repeat(depth)}[cause]: ` : "";
-  return [prefix + error.message, ...frames].join("\n") + cause;
+  const text = [prefix + error.message, ...frames].join("\n");
+  const { cause } = error;
+  if (cause === undefined) return text;
+  const formattedCause =
+    cause instanceof Error
+      ? formatError(cause, depth + 1)
+      : `${indent}[cause]: ${formatWithOptions({ colors: false }, cause)}`;
+  return `${text}\n${formattedCause}`;
 }

@@ -159,10 +159,19 @@ import { consolaReporter } from "readerly/consola";
 consola.setReporters([consolaReporter({ fallback: consola.options.reporters[0] })]);
 ```
 
-Nuxt's `useLogger` returns the same consola, so the same line covers its logs. With the formatter above, `NUXT_B4013` reaches a coding agent as:
+Nuxt's unscoped `useLogger()` uses the consola singleton. Replacing its reporters doesn't update scoped loggers already created with `useLogger("nuxt")`; install the reporter before creating scoped loggers or set it on each existing instance you control.
+
+This changes how consola prints a diagnostic, not how Nuxt formats it. With only this reporter installed, Nuxt Kit 4.7.0's built-in `NUXT_B4013` reaches a coding agent as:
+
+```text
+warn [NUXT_B4013] A `auth` middleware already exists at `middleware/auth.ts`.
+╰▶ fix: Set `override: true` to replace it.
+```
+
+For diagnostics you own, use `nosticsFormatter` in your diagnostic reporter as shown above, then send the result to consola. The same diagnostic would then reach a coding agent as:
 
 ```text
 warn NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
 ```
 
-On GitHub Actions the tree gets the `warn` word and keeps the formatter's one `::warning` command. A person at a terminal still sees consola's fancy output.
+On GitHub Actions, consola prepends `warn` and keeps the formatter's one `::warning` command. A person at a terminal still sees consola's fancy output.

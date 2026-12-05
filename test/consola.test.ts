@@ -75,6 +75,16 @@ describe("consolaReporter for an agent", () => {
     expect(lines).toContain("  [cause]: inner");
   });
 
+  it.each([
+    ["connection reset", "connection reset"],
+    [{ code: "ECONNRESET" }, "{ code: 'ECONNRESET' }"],
+    [false, "false"],
+  ])("prints a non-Error cause (%j)", (cause, expected) => {
+    const { logger, written } = setup(agentEnv);
+    logger.error(new Error("request failed", { cause }));
+    expect(written.stderr).toContain(`\n  [cause]: ${expected}\n`);
+  });
+
   it("writes through __write when consola has wrapped the stream", () => {
     const written: string[] = [];
     const stderr = {
@@ -96,6 +106,17 @@ describe("consolaReporter for an agent", () => {
   });
 });
 
+it.each([agentEnv, actionsEnv])("strips color from tags and box titles with %j", (env) => {
+  const { logger, written } = setup(env);
+  const scoped = logger.withTag("\u001B[32mnuxt\u001B[39m");
+  scoped.warn("slow build");
+  scoped.box({ title: "\u001B[32mNuxt\u001B[39m", message: "Ready" });
+  expect(written.stdout).toBe("nuxt\nNuxt\nReady\n");
+  expect(written.stderr).toBe(
+    "warn nuxt slow build\n" + (env === actionsEnv ? "::warning title=nuxt::slow build\n" : ""),
+  );
+});
+
 describe("consolaReporter in GitHub Actions", () => {
   it("keeps the one ::warning line nosticsFormatter added", () => {
     const { logger, written } = setup(actionsEnv);
@@ -103,6 +124,23 @@ describe("consolaReporter in GitHub Actions", () => {
     expect(written.stderr).toBe(`warn ${golden("nuxt-b4013/actions.txt")}`);
     expect(written.stderr.match(/^::warning/gm)).toHaveLength(1);
   });
+
+  it("keeps a workflow command without properties", () => {
+    const { logger, written } = setup(actionsEnv);
+    logger.warn("Validation failed\n::warning::missing count");
+    expect(written.stderr).toBe("warn Validation failed\n::warning::missing count\n");
+  });
+
+  it.each(["::warningCount is missing", "::warning title=Validation failed"])(
+    "adds an annotation when %s is not a workflow command",
+    (line) => {
+      const { logger, written } = setup(actionsEnv);
+      logger.warn(`Validation failed\n${line}`);
+      expect(written.stderr).toBe(
+        `warn Validation failed\n${line}\n::warning::Validation failed%0A${line}\n`,
+      );
+    },
+  );
 
   it("adds a workflow command to a warn, error or fatal that has none", () => {
     const { logger, written } = setup(actionsEnv);
