@@ -1,6 +1,6 @@
 ---
 title: Recipes
-description: Short recipes for readerly with cac, Markdown answers rendered with @comark/ansi, progress for long steps, the nostics bridge and a formatter for a logger.
+description: Recipes for readerly with cac, Markdown answers through @comark/ansi, progress for long steps, nostics diagnostics and consola.
 navigation.order: 11
 icon: i-lucide-chef-hat
 ---
@@ -146,4 +146,23 @@ NUXT_B4013  A `auth` middleware already exists at `middleware/auth.ts`.
 ::warning title=NUXT_B4013::A `auth` middleware already exists at `middleware/auth.ts`.
 ```
 
-consola's fancy reporter still adds its badge and strips backticks, so an agent behind it doesn't see the line as printed here.
+consola's fancy reporter still adds its badge and strips backticks, so an agent behind it doesn't see the line as printed here. The [consola reporter](#consola-and-nuxt) fixes that.
+
+## consola and Nuxt
+
+consola prints through its fancy reporter unless it runs in CI or a test. `consolaReporter` from `readerly/consola` prints plain lines for a coding agent and GitHub Actions, and hands everyone else to the reporter you pass as `fallback`:
+
+```ts [logger.ts]
+import { consola } from "consola";
+import { consolaReporter } from "readerly/consola";
+
+consola.setReporters([consolaReporter({ fallback: consola.options.reporters[0] })]);
+```
+
+Nuxt's `useLogger` returns the same consola, so the same line covers its logs. With the formatter above, `NUXT_B4013` reaches a coding agent as:
+
+```text
+warn NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
+```
+
+On GitHub Actions the tree gets the `warn` word and keeps the formatter's one `::warning` command. A person at a terminal still sees consola's fancy output.

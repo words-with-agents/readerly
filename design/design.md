@@ -236,6 +236,7 @@ failure(kind, message, extra); exitCodes   // 0 ok, 1 failed, 2 change the invoc
 tree(headline, branches, style)            // the ├▶ ╰▶ block
 fromNostics(d); nosticsReporter(out)       // structural, no nostics dependency
 nosticsFormatter(detection, style?)       // one diagnostic as a string, for a logger that prints the level
+consolaReporter({ detection?, io?, fallback? }) // a consola reporter: plain lines for agents and Actions
 
 // Layer 3: the console
 const out = createOut<Result>({ tool, command, argv, renderers })
@@ -267,6 +268,18 @@ out.end(verdict?)        // write the answer once, return the exit code
 | CI on GitHub Actions | the same tree, then `::warning` (method `warn` or none) or `::error` (`error`) from `githubAnnotations`; `log` adds none |
 
 The agent line keeps backticks and is never styled or annotated.
+
+### A consola reporter
+
+consola picks its fancy reporter unless `isCI` or `isTest`, so a coding agent behind Nuxt 4.7.0 gets a blank line, a ` WARN ` badge and the backticks stripped, whatever the formatter returned. `consolaReporter` (`readerly/consola`) replaces it by shape, with no consola dependency:
+
+| Reader | Output |
+| --- | --- |
+| agent | one line per log, `type tag message`: no badge, blank lines or ANSI, backticks kept; a `box` as plain lines |
+| CI on GitHub Actions | the same line, plus a `::warning` or `::error` from `githubAnnotations` for `warn`, `error` and `fatal`, unless the text already has one |
+| everyone else | `fallback.log`, such as consola's own reporter, or the plain line without one |
+
+Args are formatted as consola's basic reporter does, and levels below 2 (fatal, error, warn) go to stderr, the rest to stdout, the same rule. `consola.warn(nosticsFormatter(agent)(NUXT_B4013))` prints `test/golden/nuxt-b4013/consola-agent.txt`.
 
 ## Input: ask, or fail with the flag to pass
 

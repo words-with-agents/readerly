@@ -12,6 +12,7 @@ const subpaths = [
   "envelope",
   "tree",
   "nostics",
+  "consola",
   "out",
 ] as const;
 

@@ -10,5 +10,6 @@ export * from "./prompt.ts";
 export * from "./envelope.ts";
 export * from "./tree.ts";
 export * from "./nostics.ts";
+export * from "./consola.ts";
 export * from "./verdict.ts";
 export * from "./out.ts";
