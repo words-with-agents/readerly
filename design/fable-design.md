@@ -358,7 +358,7 @@ This is ViteHub's existing `SetupFailure` shape, with `missing`, `rerun` and exi
 | Consumer | Deletes | Adopts | Breaking |
 |---|---|---|---|
 | vite-doctor | `agent-runtime.ts` detection, `report-budget.ts` (moves whole), the escape and cap code in `github-annotations.ts`, `detect-agent`, and `std-env` if nothing else uses it | `detect`, `resolveProfile`, `planBudget`, annotation encoder, `failure` | No flag changes. Detection becomes sync and knows more harnesses. `AI_AGENT=0` opts out. Annotations move to stderr. `FORCE_COLOR` now beats `NO_COLOR`. |
-| loadsheet | Color block (`main.ts:253-261`), `progress.ts` body | Profile, an agent default, `--format`, the shared footer. It needs a loadsheet agent renderer and `why`/`fix` strings on findings (`schema/src/types.ts:562-603` has none). | Agents get the agent report by default. That is the request. `--json` stays. `--full` keeps its meaning. `--all` is question 3. |
+| loadsheet | Color block (`main.ts:253-261`), `progress.ts` body | Profile, an agent default, `--format`, the shared footer. It needs a loadsheet agent renderer and `why`/`fix` strings on findings (`schema/src/types.ts:562-603` has none). | Agents get the agent report by default. That is the request. `--json` stays. `--full` keeps its meaning. |
 | fleet, fleetrc | `jsonRequested`, `say`, `emit`, `usageError` (`fleet/src/cli.ts:326-363`) | `out.log`, `out.set`, `out.fail` | Under `--json`, human lines no longer go to stderr. The `{ ok: false, error }` document stays through `renderers.json`. |
 | glosslint | Color rule (`cli.ts:667`), three tree copies, two error classes mapped by hand | `tree`, color, generic renderers | None. `--format` gains `agent` and `jsonl`. `print md\|json` is content, untouched. |
 | ViteHub CLI | Six prompt gates, readline prompts, `setupFailure`, `writeSetupError`, `writeSetupJson` | `readerly/prompt`, `failure`, the nostics bridge, then `out`, one command at a time | None. `schemaVersion: 1` documents stay through `renderers.json`. |
@@ -394,9 +394,7 @@ Parallel waves, three at a time: U1, U3, U4. Then U2 and U8 with M1 preparation.
 
 1. **Name and home.** `readerly`, in its own repository under `onmax`? Default: yes, after checking npm.
 2. **Agent format.** Compact text for new tools while Doctor keeps JSON `agent/v3`? Default: yes. Converge only after a small eval that compares the two on real fix tasks.
-3. **loadsheet `--all`.** Fold it into `--full`? Default: keep `--all` for one minor as an alias that prints a stderr note, then remove it.
-4. **Existing JSON documents.** Keep fleet's and ViteHub's shapes, or move them to the shared envelope? Default: keep them in v1. The shared envelope is for new commands.
-5. **Model detection.** Is a published library reading `~/.claude` transcripts and `/proc` acceptable? Default: yes, only in `readerly/model`, only when a tool calls it, built last.
+3. **Model detection.** Is a published library reading `~/.claude` transcripts and `/proc` acceptable? Default: yes, only in `readerly/model`, only when a tool calls it, built last.
 
 ## 12. Risks and what would reverse this
 

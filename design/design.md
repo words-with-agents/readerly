@@ -22,8 +22,6 @@ Fable 5.2 reviewed the first version of this page and made the calls on the name
 | --- | --- | --- |
 | D1 | Name and home | :badge[readerly, private repo loadsheet/readerly]{color="success"} |
 | D2 | Default format for agents | :badge[Compact text; Doctor keeps JSON agent/v3]{color="success"} |
-| D3 | loadsheet `--all` | :badge[Alias of --full for one minor, then remove]{color="warning"} |
-| D4 | Existing JSON documents (fleet, ViteHub) | :badge[Keep as they are in v1]{color="success"} |
 | D5 | Which model is running | :badge[Not in readerly; @loadsheet/harnesses owns it]{color="warning"} |
 
 ::accordion
@@ -37,14 +35,6 @@ Fable 5.2 reviewed the first version of this page and made the calls on the name
 - **Recommend:** new tools default to compact budgeted text for agents. vite-doctor keeps its JSON `vite-doctor.agent/v3` (`src/core/reports.ts:675`).
 - **Why:** Bun, Vitest and oxlint send compact text. Vercel sends human text, Google Workspace CLI sends JSON. Nobody has measured text against JSON for CLI diagnostics, so the records stay the same and only the renderer would change.
 - **Before merging the two:** a small eval on real fix tasks, Doctor's JSON against compact text.
-:::
-:::accordion-item{label="D3 · loadsheet --all" icon="lucide:list"}
-- **Recommend:** `--full` becomes the one flag for "the whole answer": no budget, no row caps. `--all` stays one minor as an alias that prints a note on stderr.
-- **Why:** `--full` means "no budget" in Doctor (`src/cli-main.ts:424`) and "the full renderer" in loadsheet (`main.ts:71`). One meaning across tools is the point of the library.
-:::
-:::accordion-item{label="D4 · Existing JSON documents" icon="lucide:braces"}
-- **Recommend:** fleet's `{ ok: false, error }` and ViteHub's `schemaVersion: 1` documents stay, through a per-tool JSON renderer. The shared envelope is for new commands.
-- **Why:** someone may parse them, and I didn't check who reads fleet's JSON.
 :::
 :::accordion-item{label="D5 · Model detection" icon="lucide:cpu"}
 - **Recommend:** readerly reports the harness id, version, session id and effort. Finding the model moves to `@loadsheet/harnesses`, as a lookup by session id, when a tool needs it.
