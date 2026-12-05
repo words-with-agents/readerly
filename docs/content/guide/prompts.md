@@ -17,6 +17,8 @@ Checking `process.stdin.isTTY` isn't enough: Gemini CLI and Cline run commands i
 
 `profile.interactive` holds the answer, and `profile.why.interactive` names the condition that failed, such as `reader is agent`. Coding agents, CI, pipes, `json` and `jsonl` never see a prompt.
 
+A tool with its own prompt library can ask the reader half of that rule with `canPrompt(profile.detection)` from `readerly/prompt`. It is true for a terminal reader with stdin and stderr on a TTY, and leaves the format (flag or env) and `--no-input` to `profile.interactive`.
+
 ## Asking for a value
 
 `out.ask` resolves a string. Parse your own flags and pass what you found as `value`; readerly uses `flag` and `env` to look up the other sources and to name them when the value is missing.
