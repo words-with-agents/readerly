@@ -261,13 +261,13 @@ The same progress line as `out.progress`, without `createOut`. It always prints,
 ## readerly/prompt
 
 ```ts
-function canPrompt(profile: Profile): boolean
+function canPrompt(detection: Detection): boolean
 function ask(spec: AskSpec): Promise<string>
 function confirm(spec: ConfirmSpec): Promise<boolean>
 function readInput(source: string | undefined, io?: Partial<Io>): Promise<Record<string, unknown> | undefined>
 ```
 
-`canPrompt` is `profile.interactive`'s rule: a terminal reader on `text`, stdin and stderr TTYs, no `--no-input`. `ask` and `confirm` resolve a value through the steps on [Prompts and input](/guide/prompts#asking-for-a-value). `readInput` parses an `--input` value: inline JSON, `@file`, or `@-` for stdin, and returns `undefined` when `source` is.
+`canPrompt` is true for a terminal reader with stdin and stderr on a TTY, so a tool with its own prompt library can call `canPrompt(detect({ agent: isAgent }))`. It reads no flags or format settings. `ask` and `confirm` require a prompt-capable detection, `profile.interactive`, and a current `profile.format` of `text`. They resolve a value through the steps on [Prompts and input](/guide/prompts#asking-for-a-value). `readInput` parses an `--input` value: inline JSON, `@file`, or `@-` for stdin, and returns `undefined` when `source` is.
 
 `AskSpec` and `ConfirmSpec` take the fields `out.ask` and `out.confirm` take, plus `profile`, `input`, `flush`, `onDefault` and `io`, which `createOut` fills in. Called directly, `flush` runs before a prompt writes anything and `onDefault` runs when the default answers without asking. The declarations are in [`src/prompt.ts`](https://github.com/words-with-agents/readerly/blob/main/src/prompt.ts).
 

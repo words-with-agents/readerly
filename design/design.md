@@ -13,7 +13,7 @@ Build one zero-dependency TypeScript package, `readerly` in the private `loadshe
 Fable 5.2 reviewed the first version of this page and made the calls on the name, the scope and five contract fixes; the changes are listed under "How I checked".
 
 > [!IMPORTANT]
-> **Your call:** take my recommendation on all five decisions in the table below (D1–D5)?
+> **Your call:** take my recommendation on all three decisions in the table below (D1, D2 and D5)?
 
 > [!NOTE]
 > The npm name `readerly` is being claimed in a separate step, with a trusted publisher. Until Maxi decides to publish, the package stays `"private": true` and nothing goes to npm.
@@ -22,8 +22,6 @@ Fable 5.2 reviewed the first version of this page and made the calls on the name
 | --- | --- | --- |
 | D1 | Name and home | :badge[readerly, private repo loadsheet/readerly]{color="success"} |
 | D2 | Default format for agents | :badge[Compact text; Doctor keeps JSON agent/v3]{color="success"} |
-| D3 | loadsheet `--all` | :badge[Alias of --full for one minor, then remove]{color="warning"} |
-| D4 | Existing JSON documents (fleet, ViteHub) | :badge[Keep as they are in v1]{color="success"} |
 | D5 | Which model is running | :badge[Not in readerly; @loadsheet/harnesses owns it]{color="warning"} |
 
 ::accordion
@@ -37,14 +35,6 @@ Fable 5.2 reviewed the first version of this page and made the calls on the name
 - **Recommend:** new tools default to compact budgeted text for agents. vite-doctor keeps its JSON `vite-doctor.agent/v3` (`src/core/reports.ts:675`).
 - **Why:** Bun, Vitest and oxlint send compact text. Vercel sends human text, Google Workspace CLI sends JSON. Nobody has measured text against JSON for CLI diagnostics, so the records stay the same and only the renderer would change.
 - **Before merging the two:** a small eval on real fix tasks, Doctor's JSON against compact text.
-:::
-:::accordion-item{label="D3 · loadsheet --all" icon="lucide:list"}
-- **Recommend:** `--full` becomes the one flag for "the whole answer": no budget, no row caps. `--all` stays one minor as an alias that prints a note on stderr.
-- **Why:** `--full` means "no budget" in Doctor (`src/cli-main.ts:424`) and "the full renderer" in loadsheet (`main.ts:71`). One meaning across tools is the point of the library.
-:::
-:::accordion-item{label="D4 · Existing JSON documents" icon="lucide:braces"}
-- **Recommend:** fleet's `{ ok: false, error }` and ViteHub's `schemaVersion: 1` documents stay, through a per-tool JSON renderer. The shared envelope is for new commands.
-- **Why:** someone may parse them, and I didn't check who reads fleet's JSON.
 :::
 :::accordion-item{label="D5 · Model detection" icon="lucide:cpu"}
 - **Recommend:** readerly reports the harness id, version, session id and effort. Finding the model moves to `@loadsheet/harnesses`, as a lookup by session id, when a tool needs it.
@@ -241,7 +231,7 @@ colorEnabled({ flag, env, isTTY })     // the one color rule
 planBudget(fixed, groups, maxChars)        // vite-doctor report-budget.ts, moved whole
 githubAnnotations(list, cap = 10)          // escaped workflow commands
 createProgress(label)                      // loadsheet scanProgress, stderr only
-canPrompt(profile); confirm(spec); ask(spec); readInput(source)
+canPrompt(detection); confirm(spec); ask(spec); readInput(source)
 failure(kind, message, extra); exitCodes   // 0 ok, 1 failed, 2 change the invocation
 tree(headline, branches, style)            // the ├▶ ╰▶ block
 fromNostics(d); nosticsReporter(out)       // structural, no nostics dependency
@@ -264,7 +254,7 @@ out.end(verdict?)        // write the answer once, return the exit code
 | Define once, render per target | UI SDK `definePrimitive` |
 | Missing input names its flag, choices and rerun command | ViteHub `SetupFailure` (`setup/envelope.ts:57-71`) |
 
-`out.confirm` and `out.ask` first write out the answer collected so far, so the findings print above the prompt. `renderers` replaces any format's renderer, which is how loadsheet and ViteHub keep their JSON documents. `Detection`, `Profile` and the harness registry are in the design file, with full types. It is not a CLI framework: tools keep cac or `parseArgs`. It depends on nothing outside Node: color through `node:util` `styleText`, prompts through `node:readline`, and a 15-row CI table instead of std-env.
+`out.confirm` and `out.ask` first write out the answer collected so far, so the findings print above the prompt. `renderers` replaces any format's renderer, for a tool whose answer the generic renderers can't hold, such as Doctor's agent report. fleet's and ViteHub's JSON documents move to the shared envelope, a breaking change. `Detection`, `Profile` and the harness registry are in the design file, with full types. It is not a CLI framework: tools keep cac or `parseArgs`. It depends on nothing outside Node: color through `node:util` `styleText`, prompts through `node:readline`, and a 15-row CI table instead of std-env.
 
 ### A diagnostic for a logger
 
@@ -364,9 +354,9 @@ flowchart TB
 | --- | --- | --- | --- |
 | 1 | vite-doctor | agent detection, `report-budget.ts`, annotation escaping, `detect-agent` | :badge[nothing]{color="success"} |
 | 2 | vite-doctor | its own color rule | :badge[annotations to stderr]{color="warning"} |
-| 3 | loadsheet | color block, `progress.ts` body | :badge[agents get agent output]{color="warning"} |
-| 3 | ViteHub CLI | 6 prompt gates, setup failure writers | :badge[nothing]{color="success"} |
-| 4 | fleet, fleetrc | `say`, `emit`, `usageError` | :badge[quieter --json]{color="warning"} |
+| 3 | loadsheet | color block, `progress.ts` body | :badge[agents get agent output; `--all` removed, use `--full`]{color="warning"} |
+| 3 | ViteHub CLI | 6 prompt gates, setup failure writers | :badge[JSON moves to the shared envelope]{color="warning"} |
+| 4 | fleet, fleetrc | `say`, `emit`, `usageError` | :badge[quieter --json; JSON errors move to the shared envelope]{color="warning"} |
 | 4 | glosslint | color rule, 3 tree copies, 2 error classes | :badge[nothing]{color="success"} |
 
 - **vite-doctor keeps** `createReport`, its agent layout and its schemas; only the planner under them is generic. `std-env` stays too, since `src/doctor-process/client.ts:107` still imports it.
@@ -386,11 +376,11 @@ Each unit has a check that proves it. U0 to U7 are this build, all in one privat
 | U2 profile, color | precedence matrix: flag × tool env × reader |
 | U3 budget | Doctor's planner tests pass on the new import |
 | U4 github, envelope, tree | escape and cap tests; tree equals glosslint's strings |
-| U5a output channel | golden files of fleet's `say`, `emit`, `usageError` output match |
+| U5a output channel | fleet's human output matches golden files of `say` and `emit`; its `--json` error is the shared envelope |
 | U5b diagnostic renderers | glosslint's snapshots as golden files; 5 golden files; agent output never over budget, line 1 the verdict |
 | U6 progress, prompt | Gemini snapshot: `ask` fails without reading stdin |
 | U7 nostics bridge | round trip of a nostics `Diagnostic` |
-| M1–M6 consumers (next task) | existing snapshots unchanged; one no-hang test per ViteHub command |
+| M1–M6 consumers (next task) | vite-doctor, glosslint and loadsheet snapshots unchanged; fleet's and ViteHub's JSON in the shared envelope; one no-hang test per ViteHub command |
 
 ## What would change the plan
 
