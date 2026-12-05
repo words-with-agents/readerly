@@ -90,7 +90,7 @@ function rowsBlock(
 export type Row = Omit<DiagnosticRecord, "severity"> & { severity?: Severity };
 
 /** `severity CODE  location  message`, then its `why`, `fix` and, with `docs`, `see` branches. */
-export function rowTree(d: Row, style: Style, docs: boolean): string {
+export function rowTree(d: Row, style: Style, docs: boolean, trimEnd = false): string {
   const lead = [d.severity && style(COLORS[d.severity], d.severity.padEnd(5)), d.code]
     .filter(Boolean)
     .join(" ");
@@ -99,7 +99,9 @@ export function rowTree(d: Row, style: Style, docs: boolean): string {
   if (d.why) branches.push(["why", d.why]);
   if (d.fix) branches.push(["fix", d.fix]);
   if (d.docs && docs) branches.push(["see", d.docs]);
-  return tree(headline, branches, style);
+  const last = branches.at(-1);
+  if (trimEnd && last) last[1] = last[1].trimEnd();
+  return tree(trimEnd && !last ? headline.trimEnd() : headline, branches, style);
 }
 
 function failureTree(failure: Failure, style: Style): string {

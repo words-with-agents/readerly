@@ -118,14 +118,15 @@ A tool that keeps its own logger, such as Nuxt's kit reporter on consola, can fo
 
 ```ts [reporter.ts]
 import { consola } from "consola";
-import { colors } from "consola/utils";
-import { createStyle } from "readerly/color";
+import { colorEnabled, createStyle } from "readerly/color";
 import { detect } from "readerly/detect";
-import { nosticsFormatter } from "readerly/nostics";
+import { nosticsFormatter, type DiagnosticLike, type NosticsMethod } from "readerly/nostics";
 
-const format = nosticsFormatter(detect(), colors.isColorSupported ? createStyle(true) : undefined);
+const detection = detect();
+const style = createStyle(colorEnabled({ env: process.env, isTTY: detection.stdout.isTTY }));
+const format = nosticsFormatter(detection, style);
 
-const reporter = (diagnostic, options) => {
+const reporter = (diagnostic: DiagnosticLike, options?: { method?: NosticsMethod }) => {
   const method = options?.method ?? "warn";
   consola[method](format(diagnostic, { method }));
 };

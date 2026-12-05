@@ -75,7 +75,7 @@ export function nosticsFormatter(
     const record = fromNostics(d, severities[options?.method ?? "warn"]);
     const bare = { ...record, severity: undefined };
     if (detection.reader === "agent") return row(bare, false);
-    const text = rowTree(bare, style ?? createStyle(false), true);
+    const text = rowTree(bare, style ?? createStyle(false), true, true);
     // `log` maps to info, which has no workflow command, so it prints the tree alone.
     const annotation = github ? githubAnnotations([record]).trimEnd() : "";
     return annotation ? `${text}\n${annotation}` : text;

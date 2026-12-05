@@ -164,6 +164,19 @@ describe("nosticsFormatter", () => {
     );
   });
 
+  it("drops trailing line breaks before returning the tree or adding an annotation", () => {
+    const multiline = { why: "failed", fix: "Run setup\r\nThen retry\n\n" };
+    const tree = "failed\n╰▶ fix: Run setup\r\nThen retry";
+    expect(nosticsFormatter(terminal)(multiline)).toBe(tree);
+    expect(nosticsFormatter(actions)(multiline, { method: "log" })).toBe(tree);
+    expect(nosticsFormatter(actions)(multiline)).toBe(`${tree}\n::warning::failed`);
+  });
+
+  it("drops trailing line breaks in a styled headline before the ANSI reset", () => {
+    const format = nosticsFormatter(terminal, createStyle(true));
+    expect(format({ why: "failed\r\n" })).toBe(format({ why: "failed" }));
+  });
+
   it("omits the parts a diagnostic lacks", () => {
     const bare = { code: "ACME_W001", why: "deprecated option" };
     expect(nosticsFormatter(agent)(bare)).toBe("ACME_W001 deprecated option");
