@@ -13,7 +13,7 @@ Build one zero-dependency TypeScript package, `readerly` in the private `loadshe
 Fable 5.2 reviewed the first version of this page and made the calls on the name, the scope and five contract fixes; the changes are listed under "How I checked".
 
 > [!IMPORTANT]
-> **Your call:** take my recommendation on all five decisions in the table below (D1–D5)?
+> **Your call:** take my recommendation on all three decisions in the table below (D1, D2 and D5)?
 
 > [!NOTE]
 > The npm name `readerly` is being claimed in a separate step, with a trusted publisher. Until Maxi decides to publish, the package stays `"private": true` and nothing goes to npm.
@@ -253,7 +253,7 @@ out.end(verdict?)        // write the answer once, return the exit code
 | Define once, render per target | UI SDK `definePrimitive` |
 | Missing input names its flag, choices and rerun command | ViteHub `SetupFailure` (`setup/envelope.ts:57-71`) |
 
-`out.confirm` and `out.ask` first write out the answer collected so far, so the findings print above the prompt. `renderers` replaces any format's renderer, which is how loadsheet and ViteHub keep their JSON documents. `Detection`, `Profile` and the harness registry are in the design file, with full types. It is not a CLI framework: tools keep cac or `parseArgs`. It depends on nothing outside Node: color through `node:util` `styleText`, prompts through `node:readline`, and a 15-row CI table instead of std-env.
+`out.confirm` and `out.ask` first write out the answer collected so far, so the findings print above the prompt. `renderers` replaces any format's renderer, for a tool whose answer the generic renderers can't hold, such as Doctor's agent report. fleet's and ViteHub's JSON documents move to the shared envelope, a breaking change. `Detection`, `Profile` and the harness registry are in the design file, with full types. It is not a CLI framework: tools keep cac or `parseArgs`. It depends on nothing outside Node: color through `node:util` `styleText`, prompts through `node:readline`, and a 15-row CI table instead of std-env.
 
 ## Input: ask, or fail with the flag to pass
 
@@ -367,7 +367,7 @@ Each unit has a check that proves it. U0 to U7 are this build, all in one privat
 | U5b diagnostic renderers | glosslint's snapshots as golden files; 5 golden files; agent output never over budget, line 1 the verdict |
 | U6 progress, prompt | Gemini snapshot: `ask` fails without reading stdin |
 | U7 nostics bridge | round trip of a nostics `Diagnostic` |
-| M1–M6 consumers (next task) | existing snapshots unchanged; one no-hang test per ViteHub command |
+| M1–M6 consumers (next task) | vite-doctor, glosslint and loadsheet snapshots unchanged; fleet's and ViteHub's JSON in the shared envelope; one no-hang test per ViteHub command |
 
 ## What would change the plan
 
