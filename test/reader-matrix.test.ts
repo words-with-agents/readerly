@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vite-plus/test";
 import { detect } from "../src/detect.ts";
 import { readerFlags, resolveProfile } from "../src/profile.ts";
+import { canPrompt } from "../src/prompt.ts";
 import type { AgentInfo, Env, Failure, Format, Reader } from "../src/types.ts";
 
 interface Tty {
@@ -331,6 +332,15 @@ describe("reader matrix", () => {
     if (expected.full !== undefined) actual.full = profile.full;
     expect(actual).toEqual(expected);
   });
+
+  // A format picked from env (`ACME_FORMAT=json`) is not in a detection, so those rows are left to profile.interactive.
+  it.each(rows.filter((row) => row.argv === undefined && row.expected.format === "text"))(
+    "canPrompt matches profile.interactive without flags: $name",
+    ({ env, tty }) => {
+      const profile = profileFor(env, tty);
+      expect(canPrompt(profile.detection)).toBe(profile.interactive);
+    },
+  );
 
   it("rejects --format bogus as a usage failure with exit code 2", () => {
     let thrown: unknown;

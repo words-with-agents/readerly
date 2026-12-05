@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { FailureError, actionRequired, failure } from "./envelope.ts";
 import { processIo } from "./io.ts";
-import type { Env, Io, Missing, Profile, StdinLike } from "./types.ts";
+import type { Detection, Env, Io, Missing, Profile, StdinLike } from "./types.ts";
 
 /** What `ask` and `confirm` share: where a value can come from and what to say when none does. */
 export interface PromptSpec {
@@ -47,16 +47,9 @@ export interface ConfirmSpec extends PromptSpec {
   reason?: string;
 }
 
-/** True when a person can answer a prompt: a terminal reader on `text`, stdin and stderr TTYs, no `--no-input`. */
-export function canPrompt(profile: Profile): boolean {
-  const { detection } = profile;
-  return (
-    profile.interactive &&
-    detection.reader === "terminal" &&
-    profile.format === "text" &&
-    detection.stdin.isTTY &&
-    detection.stderr.isTTY
-  );
+/** True when a person can answer a prompt: a terminal reader with stdin and stderr on a TTY. Flags and the format are the caller's to check, as `ask` and `confirm` do with `profile.interactive`. */
+export function canPrompt(detection: Detection): boolean {
+  return detection.reader === "terminal" && detection.stdin.isTTY && detection.stderr.isTTY;
 }
 
 function usage(message: string, fix?: string): FailureError {
@@ -200,7 +193,7 @@ export async function ask(spec: AskSpec): Promise<string> {
     }
     return value;
   }
-  if (canPrompt(spec.profile)) {
+  if (spec.profile.interactive && canPrompt(spec.profile.detection)) {
     const hint = [
       choices ? choices.join("/") : undefined,
       spec.default === undefined ? undefined : `default ${spec.default}`,
@@ -251,7 +244,7 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   if (found) return asBoolean(spec, found);
   const exact = spec.requireExact;
   if (exact === undefined && spec.profile.yes) return true;
-  if (canPrompt(spec.profile)) {
+  if (spec.profile.interactive && canPrompt(spec.profile.detection)) {
     const prompt = session(spec);
     try {
       if (exact !== undefined) {

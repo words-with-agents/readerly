@@ -241,7 +241,7 @@ colorEnabled({ flag, env, isTTY })     // the one color rule
 planBudget(fixed, groups, maxChars)        // vite-doctor report-budget.ts, moved whole
 githubAnnotations(list, cap = 10)          // escaped workflow commands
 createProgress(label)                      // loadsheet scanProgress, stderr only
-canPrompt(profile); confirm(spec); ask(spec); readInput(source)
+canPrompt(detection); confirm(spec); ask(spec); readInput(source)
 failure(kind, message, extra); exitCodes   // 0 ok, 1 failed, 2 change the invocation
 tree(headline, branches, style)            // the ├▶ ╰▶ block
 fromNostics(d); nosticsReporter(out)       // structural, no nostics dependency

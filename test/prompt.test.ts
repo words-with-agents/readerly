@@ -68,24 +68,29 @@ async function rejection(run: Promise<unknown>): Promise<FailureError> {
 }
 
 describe("canPrompt", () => {
-  it("is true for a terminal reader on text with stdin and stderr TTYs", () => {
-    expect(canPrompt(terminal)).toBe(true);
+  it("is true for a terminal reader with stdin and stderr TTYs", () => {
+    expect(canPrompt(terminal.detection)).toBe(true);
   });
 
-  it("is false with --no-input, a non-text format, or a stream off the TTY", () => {
-    expect(canPrompt(profile(["--no-input"]))).toBe(false);
-    expect(canPrompt(profile(["--json"]))).toBe(false);
-    expect(canPrompt(profile([], detection({ reader: "terminal", stdin: { isTTY: false } })))).toBe(
-      false,
-    );
-    expect(
-      canPrompt(profile([], detection({ reader: "terminal", stderr: { isTTY: false } }))),
-    ).toBe(false);
+  it("is false with a stream off the TTY", () => {
+    expect(canPrompt(detection({ reader: "terminal", stdin: { isTTY: false } }))).toBe(false);
+    expect(canPrompt(detection({ reader: "terminal", stderr: { isTTY: false } }))).toBe(false);
   });
 
   it("is false for every reader but terminal, even on TTYs", () => {
     for (const reader of ["agent", "ci", "pipe"] as const) {
-      expect(canPrompt(profile([], detection({ reader })))).toBe(false);
+      expect(canPrompt(detection({ reader }))).toBe(false);
+    }
+  });
+
+  it("leaves --no-input and a non-text format to profile.interactive", async () => {
+    for (const argv of [["--no-input"], ["--json"]]) {
+      const flagged = profile(argv);
+      expect(flagged.interactive).toBe(false);
+      const error = await rejection(
+        ask({ name: "account", message: "Account", profile: flagged, io: quiet }),
+      );
+      expect(error.failure.kind).toBe("action_required");
     }
   });
 });
@@ -266,7 +271,7 @@ describe("Gemini in a TTY", () => {
   const geminiProfile = profile([], gemini);
 
   it("can't prompt", () => {
-    expect(canPrompt(geminiProfile)).toBe(false);
+    expect(canPrompt(geminiProfile.detection)).toBe(false);
   });
 
   it("rejects ask with action_required and never touches stdin", async () => {
