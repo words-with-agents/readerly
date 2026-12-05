@@ -138,6 +138,8 @@ For Nuxt's `NUXT_B4013`, a coding agent gets one line:
 NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
 ```
 
+A diagnostic with a docs URL ends its line with `docs: <url>`, so the agent can read more without a rerun.
+
 On GitHub Actions the same text tree a person sees is followed by a workflow command:
 
 ```text
