@@ -314,7 +314,7 @@ const out = createOut({
 })
 ```
 
-loadsheet and ViteHub keep their JSON documents through `renderers.json`.
+fleet's and ViteHub's JSON moves to the shared envelope (section 9).
 
 ## 7. Input
 
@@ -349,7 +349,7 @@ This is ViteHub's existing `SetupFailure` shape, with `missing`, `rerun` and exi
 | Where JSON errors go | stdout, same document with `status: "failed"`, non-zero exit. In `text` they go to stderr. | A parser of stdout always gets one valid document. Doctor, fleet and ViteHub already do it. |
 | Color precedence | `--color` flag, then `FORCE_COLOR` (`0` or `false` is off), then `NO_COLOR`, then TTY and `TERM != dumb`. Never in `agent`, `json`, `jsonl`. | Matches Node and force-color.org, and loadsheet's rule (`main.ts:253-258`). |
 | Agent in CI | Declared and strong agents win. Annotations are off in `agent` format. Weak markers never win in CI. | The agent reads the output even on a runner. Doctor behaves this way today. |
-| `--full`, `--all`, `-v` | `--full` shows the whole answer: no budget, no row caps, full detail. `-v` adds what the tool says about itself, on stderr. `--all` is not a shared flag. | One flag controls how much of the answer you see. The other never changes stdout. |
+| `--full`, `--all`, `-v` | `--full` shows the whole answer: no budget, no row caps, full detail. `-v` adds what the tool says about itself, on stderr. loadsheet's `--all` is removed; `--full` replaces it. | One flag controls how much of the answer you see. The other never changes stdout. |
 | Annotations stream | stderr. | `tool &gt; report.txt` in CI keeps the file clean and the runner still sees them. Doctor writes them to stdout today, so this changes Doctor. |
 | Exit codes | 0 ok. 1 failed. 2 the invocation must change, for a usage error or missing input. 3 and up belong to the tool. | Reconciles "2 is usage" with ViteHub's "2 is input needed". Doctor's 3 and ViteHub's 3 and 4 stay. |
 
@@ -358,10 +358,10 @@ This is ViteHub's existing `SetupFailure` shape, with `missing`, `rerun` and exi
 | Consumer | Deletes | Adopts | Breaking |
 |---|---|---|---|
 | vite-doctor | `agent-runtime.ts` detection, `report-budget.ts` (moves whole), the escape and cap code in `github-annotations.ts`, `detect-agent`, and `std-env` if nothing else uses it | `detect`, `resolveProfile`, `planBudget`, annotation encoder, `failure` | No flag changes. Detection becomes sync and knows more harnesses. `AI_AGENT=0` opts out. Annotations move to stderr. `FORCE_COLOR` now beats `NO_COLOR`. |
-| loadsheet | Color block (`main.ts:253-261`), `progress.ts` body | Profile, an agent default, `--format`, the shared footer. It needs a loadsheet agent renderer and `why`/`fix` strings on findings (`schema/src/types.ts:562-603` has none). | Agents get the agent report by default. That is the request. `--json` stays. `--full` keeps its meaning. `--all` is question 3. |
-| fleet, fleetrc | `jsonRequested`, `say`, `emit`, `usageError` (`fleet/src/cli.ts:326-363`) | `out.log`, `out.set`, `out.fail` | Under `--json`, human lines no longer go to stderr. The `{ ok: false, error }` document stays through `renderers.json`. |
+| loadsheet | Color block (`main.ts:253-261`), `progress.ts` body | Profile, an agent default, `--format`, the shared footer. It needs a loadsheet agent renderer and `why`/`fix` strings on findings (`schema/src/types.ts:562-603` has none). | Agents get the agent report by default. That is the request. `--json` stays. `--full` keeps the full renderer and also lifts the row caps, which `--all` did. `--all` is removed; use `--full`. |
+| fleet, fleetrc | `jsonRequested`, `say`, `emit`, `usageError` (`fleet/src/cli.ts:326-363`) | `out.log`, `out.set`, `out.fail` | Under `--json`, human lines no longer go to stderr. The `{ ok: false, error }` document is replaced by the shared envelope. |
 | glosslint | Color rule (`cli.ts:667`), three tree copies, two error classes mapped by hand | `tree`, color, generic renderers | None. `--format` gains `agent` and `jsonl`. `print md\|json` is content, untouched. |
-| ViteHub CLI | Six prompt gates, readline prompts, `setupFailure`, `writeSetupError`, `writeSetupJson` | `readerly/prompt`, `failure`, the nostics bridge, then `out`, one command at a time | None. `schemaVersion: 1` documents stay through `renderers.json`. |
+| ViteHub CLI | Six prompt gates, readline prompts, `setupFailure`, `writeSetupError`, `writeSetupJson` | `readerly/prompt`, `failure`, the nostics bridge, then `out`, one command at a time | `schemaVersion: 1` documents are replaced by the shared envelope. |
 
 Order:
 
@@ -386,7 +386,7 @@ Order:
 | U8 `resolveModel` | Fixture transcripts and a fake `/proc`. One live run each in Claude Code and Codex. | U1 |
 | M1 vite-doctor | Fixture suite before and after: agent, text, json and sarif byte-identical. Env-swap test through the Doctor process. | U1 to U4 |
 | M2 glosslint, M3 loadsheet | Existing text and JSON snapshots unchanged. New agent golden files. | U5, U6 |
-| M4 fleet, M5 ViteHub prompts, M6 ViteHub JSON | Existing tests. No-hang test per command. Each command's JSON document unchanged. | M3, U6, U5 |
+| M4 fleet, M5 ViteHub prompts, M6 ViteHub JSON | Existing tests. No-hang test per command. Each command's JSON matches the shared envelope. | M3, U6, U5 |
 
 Parallel waves, three at a time: U1, U3, U4. Then U2 and U8 with M1 preparation. Then U5 and U6. Then M2 and M3 with U7.
 
@@ -394,9 +394,7 @@ Parallel waves, three at a time: U1, U3, U4. Then U2 and U8 with M1 preparation.
 
 1. **Name and home.** `readerly`, in its own repository under `onmax`? Default: yes, after checking npm.
 2. **Agent format.** Compact text for new tools while Doctor keeps JSON `agent/v3`? Default: yes. Converge only after a small eval that compares the two on real fix tasks.
-3. **loadsheet `--all`.** Fold it into `--full`? Default: keep `--all` for one minor as an alias that prints a stderr note, then remove it.
-4. **Existing JSON documents.** Keep fleet's and ViteHub's shapes, or move them to the shared envelope? Default: keep them in v1. The shared envelope is for new commands.
-5. **Model detection.** Is a published library reading `~/.claude` transcripts and `/proc` acceptable? Default: yes, only in `readerly/model`, only when a tool calls it, built last.
+3. **Model detection.** Is a published library reading `~/.claude` transcripts and `/proc` acceptable? Default: yes, only in `readerly/model`, only when a tool calls it, built last.
 
 ## 12. Risks and what would reverse this
 
