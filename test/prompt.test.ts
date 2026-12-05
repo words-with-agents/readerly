@@ -95,6 +95,37 @@ describe("canPrompt", () => {
   });
 });
 
+describe("built-in prompt format gate", () => {
+  it.each(["json", "jsonl", "agent"])("does not ask on a profile changed to %s", async (format) => {
+    const io = tty(["from-prompt"]);
+    const result = await ask({
+      name: "account",
+      message: "Account",
+      profile: { ...terminal, format },
+      default: "personal",
+      io,
+    });
+    expect(result).toBe("personal");
+    expect(io.events).toEqual([]);
+  });
+
+  it.each(["json", "jsonl", "agent"])(
+    "does not confirm on a profile changed to %s",
+    async (format) => {
+      const io = tty(["yes"]);
+      const result = await confirm({
+        name: "apply",
+        message: "Apply changes?",
+        profile: { ...terminal, format },
+        default: false,
+        io,
+      });
+      expect(result).toBe(false);
+      expect(io.events).toEqual([]);
+    },
+  );
+});
+
 describe("ask resolution order", () => {
   const base = {
     name: "account",

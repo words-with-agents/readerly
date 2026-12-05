@@ -47,9 +47,13 @@ export interface ConfirmSpec extends PromptSpec {
   reason?: string;
 }
 
-/** True when a person can answer a prompt: a terminal reader with stdin and stderr on a TTY. Flags and the format are the caller's to check, as `ask` and `confirm` do with `profile.interactive`. */
+/** True for a terminal reader with stdin and stderr on a TTY. Does not check flags or format. */
 export function canPrompt(detection: Detection): boolean {
   return detection.reader === "terminal" && detection.stdin.isTTY && detection.stderr.isTTY;
+}
+
+function canPromptWithProfile(profile: Profile): boolean {
+  return profile.interactive && profile.format === "text" && canPrompt(profile.detection);
 }
 
 function usage(message: string, fix?: string): FailureError {
@@ -193,7 +197,7 @@ export async function ask(spec: AskSpec): Promise<string> {
     }
     return value;
   }
-  if (spec.profile.interactive && canPrompt(spec.profile.detection)) {
+  if (canPromptWithProfile(spec.profile)) {
     const hint = [
       choices ? choices.join("/") : undefined,
       spec.default === undefined ? undefined : `default ${spec.default}`,
@@ -244,7 +248,7 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   if (found) return asBoolean(spec, found);
   const exact = spec.requireExact;
   if (exact === undefined && spec.profile.yes) return true;
-  if (spec.profile.interactive && canPrompt(spec.profile.detection)) {
+  if (canPromptWithProfile(spec.profile)) {
     const prompt = session(spec);
     try {
       if (exact !== undefined) {
