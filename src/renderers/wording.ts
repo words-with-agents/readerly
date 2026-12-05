@@ -2,7 +2,9 @@
 import type { DiagnosticRecord, Missing } from "../types.ts";
 
 /** `file:line:column`, as much of it as the diagnostic has; undefined without a file. */
-export function locationText(d: DiagnosticRecord): string | undefined {
+export function locationText(
+  d: Pick<DiagnosticRecord, "file" | "line" | "column">,
+): string | undefined {
   if (!d.file) return undefined;
   if (d.line === undefined) return d.file;
   return d.column === undefined ? `${d.file}:${d.line}` : `${d.file}:${d.line}:${d.column}`;

@@ -1,6 +1,6 @@
 ---
 title: Recipes
-description: Short recipes for readerly with cac, Markdown answers rendered with @comark/ansi, progress for long steps, and the nostics bridge.
+description: Short recipes for readerly with cac, Markdown answers rendered with @comark/ansi, progress for long steps, the nostics bridge and a formatter for a logger.
 navigation.order: 11
 icon: i-lucide-chef-hat
 ---
@@ -111,3 +111,38 @@ error ACME_E001 src/app.ts:12:3 module "left-pad" failed to load. fix: run "npm 
 ```
 
 The call's `method` sets the severity: `error` is `error`, `log` is `info`, `warn` or none is `warn`. [API](/guide/api#readerlynostics) has `fromNostics` and the field mapping.
+
+### A logger that prints the level
+
+A tool that keeps its own logger, such as Nuxt's kit reporter on consola, can format each diagnostic for the reader with `nosticsFormatter` and leave the level to the logger:
+
+```ts [reporter.ts]
+import { consola } from "consola";
+import { colors } from "consola/utils";
+import { createStyle } from "readerly/color";
+import { detect } from "readerly/detect";
+import { nosticsFormatter } from "readerly/nostics";
+
+const format = nosticsFormatter(detect(), colors.isColorSupported ? createStyle(true) : undefined);
+
+const reporter = (diagnostic, options) => {
+  const method = options?.method ?? "warn";
+  consola[method](format(diagnostic, { method }));
+};
+```
+
+For Nuxt's `NUXT_B4013`, a coding agent gets one line:
+
+```text
+NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
+```
+
+On GitHub Actions the same text tree a person sees is followed by a workflow command:
+
+```text
+NUXT_B4013  A `auth` middleware already exists at `middleware/auth.ts`.
+╰▶ fix: Set `override: true` to replace it.
+::warning title=NUXT_B4013::A `auth` middleware already exists at `middleware/auth.ts`.
+```
+
+consola's fancy reporter still adds its badge and strips backticks, so an agent behind it doesn't see the line as printed here.

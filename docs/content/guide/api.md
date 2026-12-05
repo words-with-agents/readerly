@@ -20,7 +20,7 @@ Most commands need only `createOut`. The subpaths export the parts it is built f
 | `readerly/prompt` | `canPrompt`, `ask`, `confirm`, `readInput`, `PromptSpec`, `AskSpec`, `ConfirmSpec` |
 | `readerly/envelope` | `failure`, `actionRequired`, `FailureError`, `toFailure`, `exitCodes`, `FailureExtra` |
 | `readerly/tree` | `tree` |
-| `readerly/nostics` | `fromNostics`, `nosticsReporter`, `DiagnosticLike`, `NosticsMethod` |
+| `readerly/nostics` | `fromNostics`, `nosticsReporter`, `nosticsFormatter`, `DiagnosticLike`, `NosticsMethod` |
 
 The built-in renderers are not exported. Reach them through `createOut`.
 
@@ -317,6 +317,7 @@ Pass `createStyle(true)` as the third argument to make the headline and labels b
 ```ts
 function fromNostics(d: DiagnosticLike, severity?: Severity): DiagnosticRecord
 function nosticsReporter(sink: DiagnosticSink): (d: DiagnosticLike, options?: { method?: NosticsMethod }) => void
+function nosticsFormatter(detection: Detection, style?: Style): (d: DiagnosticLike, options?: { method?: NosticsMethod }) => string
 type NosticsMethod = "log" | "warn" | "error";
 ```
 
@@ -331,6 +332,8 @@ type NosticsMethod = "log" | "warn" | "error";
 | `sources` | `sources`, and the first one as `file`, `line` and `column` |
 
 A source in `file:line:column` or `file:line` form gives the location. Any other string becomes `file` alone. Windows paths such as `C:/a.ts:4:2` keep their drive letter.
+
+`nosticsFormatter` renders one diagnostic as a string, with no severity word and no trailing newline, for a tool that prints through its own logger. The `method` maps to a severity the same way. A coding agent gets one plain line, `CODE file:line:column message. fix: …`. CI on GitHub Actions gets the text tree, then a `::warning` or `::error` workflow command on the next line, and none for `log`. Everyone else gets the text tree with a `see:` branch for `docs`, styled when you pass a `style`. [Recipes](/guide/recipes#a-logger-that-prints-the-level) has a Nuxt-style example.
 
 ## Root-only exports and types
 

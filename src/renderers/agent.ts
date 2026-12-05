@@ -1,15 +1,8 @@
 // The `agent` format: compact text under a character budget, verdict on line 1, footer last.
 import { planGroups, type BudgetGroup } from "../budget.ts";
-import type {
-  Chunk,
-  DiagnosticRecord,
-  Failure,
-  Profile,
-  Renderer,
-  RunState,
-  Severity,
-} from "../types.ts";
+import type { Chunk, Failure, Profile, Renderer, RunState, Severity } from "../types.ts";
 import { countsText, failureCode, verdictWord, withFlag } from "../verdict.ts";
+import type { Row } from "./text.ts";
 import { locationText, missingText, nextLine } from "./wording.ts";
 
 type Kind = "next" | Severity | "log" | "answer";
@@ -40,7 +33,8 @@ function stop(text: string): string {
   return /[.!?]$/.test(text) ? text : `${text}.`;
 }
 
-function row(d: DiagnosticRecord, full: boolean): string {
+/** One line: `severity CODE location message. fix: …`, with `why` and `docs` when `full`. */
+export function row(d: Row, full: boolean): string {
   const head = [d.severity, d.code, locationText(d), oneLine(d.message)].filter(Boolean).join(" ");
   const tail = [
     full && d.why !== undefined ? `why: ${oneLine(d.why)}` : undefined,
