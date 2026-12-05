@@ -1,4 +1,8 @@
-import type { DiagnosticRecord, DiagnosticSink, Severity } from "./types.ts";
+import { createStyle } from "./color.ts";
+import { githubAnnotations } from "./github.ts";
+import { row } from "./renderers/agent.ts";
+import { rowTree } from "./renderers/text.ts";
+import type { Detection, DiagnosticRecord, DiagnosticSink, Severity, Style } from "./types.ts";
 
 /** A nostics `Diagnostic` or its `toJSON()`, by shape: readerly does not depend on nostics. */
 export interface DiagnosticLike {
@@ -54,4 +58,26 @@ export function nosticsReporter(
   sink: DiagnosticSink,
 ): (d: DiagnosticLike, options?: { method?: NosticsMethod }) => void {
   return (d, options) => sink.diagnostic(fromNostics(d, severities[options?.method ?? "warn"]));
+}
+
+/**
+ * Renders one diagnostic for the reader `detection` names, as a string for a logger that prints the
+ * level itself, such as consola: no severity word, and no trailing newline. An agent gets one plain
+ * line; CI on GitHub Actions gets the text tree and a `::warning` or `::error` command; everyone else
+ * gets the text tree with its `see` branch, styled when `style` is given.
+ */
+export function nosticsFormatter(
+  detection: Detection,
+  style?: Style,
+): (d: DiagnosticLike, options?: { method?: NosticsMethod }) => string {
+  const github = detection.reader === "ci" && detection.ci?.name === "github-actions";
+  return (d, options) => {
+    const record = fromNostics(d, severities[options?.method ?? "warn"]);
+    const bare = { ...record, severity: undefined };
+    if (detection.reader === "agent") return row(bare, false);
+    const text = rowTree(bare, style ?? createStyle(false), true, true);
+    // `log` maps to info, which has no workflow command, so it prints the tree alone.
+    const annotation = github ? githubAnnotations([record]).trimEnd() : "";
+    return annotation ? `${text}\n${annotation}` : text;
+  };
 }

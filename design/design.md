@@ -235,6 +235,7 @@ canPrompt(detection); confirm(spec); ask(spec); readInput(source)
 failure(kind, message, extra); exitCodes   // 0 ok, 1 failed, 2 change the invocation
 tree(headline, branches, style)            // the ├▶ ╰▶ block
 fromNostics(d); nosticsReporter(out)       // structural, no nostics dependency
+nosticsFormatter(detection, style?)       // one diagnostic as a string, for a logger that prints the level
 
 // Layer 3: the console
 const out = createOut<Result>({ tool, command, argv, renderers })
@@ -254,6 +255,18 @@ out.end(verdict?)        // write the answer once, return the exit code
 | Missing input names its flag, choices and rerun command | ViteHub `SetupFailure` (`setup/envelope.ts:57-71`) |
 
 `out.confirm` and `out.ask` first write out the answer collected so far, so the findings print above the prompt. `renderers` replaces any format's renderer, for a tool whose answer the generic renderers can't hold, such as Doctor's agent report. fleet's and ViteHub's JSON documents move to the shared envelope, a breaking change. `Detection`, `Profile` and the harness registry are in the design file, with full types. It is not a CLI framework: tools keep cac or `parseArgs`. It depends on nothing outside Node: color through `node:util` `styleText`, prompts through `node:readline`, and a 15-row CI table instead of std-env.
+
+### A diagnostic for a logger
+
+`nosticsFormatter(detection, style?)` returns `(d, { method }) => string` for a tool that keeps its own logger, such as Nuxt's kit reporter behind consola. It prints no severity word, because consola prints the level. Nuxt 4.7.0's `NUXT_B4013` comes out as `test/golden/nuxt-b4013/` holds it:
+
+| Reader | Output |
+| --- | --- |
+| agent | ``NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.`` |
+| terminal and other CI | the text row tree, `CODE  location  message`, then `fix:` and `see:` branches, styled when given a style |
+| CI on GitHub Actions | the same tree, then `::warning` (method `warn` or none) or `::error` (`error`) from `githubAnnotations`; `log` adds none |
+
+The agent line keeps backticks and is never styled or annotated.
 
 ## Input: ask, or fail with the flag to pass
 

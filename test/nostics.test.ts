@@ -1,6 +1,9 @@
+import { stripVTControlCharacters } from "node:util";
 import { Diagnostic, defineDiagnostics } from "nostics";
 import { describe, expect, it } from "vite-plus/test";
-import { fromNostics, nosticsReporter } from "../src/nostics.ts";
+import { createStyle } from "../src/color.ts";
+import { detect } from "../src/detect.ts";
+import { fromNostics, nosticsFormatter, nosticsReporter } from "../src/nostics.ts";
 import type { DiagnosticRecord } from "../src/types.ts";
 
 const collect = () => {
@@ -103,5 +106,81 @@ describe("fromNostics", () => {
       message: "short",
       why: "the long reason",
     });
+  });
+});
+
+describe("nosticsFormatter", () => {
+  const d = new Diagnostic({
+    code: "ACME_E001",
+    why: "Module `left-pad` failed to load",
+    fix: "Run `npm install left-pad`",
+    docs: "https://acme.dev/errors/acme_e001",
+    sources: ["src/app.ts:12:3"],
+  });
+  const at = (env: Record<string, string>, isTTY = false) =>
+    detect({ env, stdout: { isTTY }, stderr: { isTTY }, stdin: { isTTY } });
+  const agent = at({ AI_AGENT: "claude-code" });
+  const actions = at({ CI: "true", GITHUB_ACTIONS: "true" });
+  const terminal = at({}, true);
+
+  it("gives an agent one unstyled line with no level, even with a style", () => {
+    expect(nosticsFormatter(agent, createStyle(true))(d, { method: "error" })).toBe(
+      "ACME_E001 src/app.ts:12:3 Module `left-pad` failed to load. fix: Run `npm install left-pad`",
+    );
+  });
+
+  it("gives a terminal the tree with the docs branch and no level", () => {
+    expect(nosticsFormatter(terminal)(d)).toBe(
+      [
+        "ACME_E001  src/app.ts:12:3  Module `left-pad` failed to load",
+        "├▶ fix: Run `npm install left-pad`",
+        "╰▶ see: https://acme.dev/errors/acme_e001",
+      ].join("\n"),
+    );
+  });
+
+  it("styles the tree when given a style", () => {
+    const styled = nosticsFormatter(terminal, createStyle(true))(d);
+    expect(styled).toContain("\u001B[");
+    expect(stripVTControlCharacters(styled)).toBe(nosticsFormatter(terminal)(d));
+  });
+
+  it.each([
+    [undefined, "\n::warning "],
+    ["warn", "\n::warning "],
+    ["error", "\n::error "],
+  ] as const)("adds a GitHub annotation in Actions for method %s", (method, command) => {
+    const output = nosticsFormatter(actions)(d, method === undefined ? undefined : { method });
+    expect(output).toBe(
+      `${nosticsFormatter(terminal)(d)}${command}title=ACME_E001,file=src/app.ts,line=12,col=3::Module \`left-pad\` failed to load%0Ahttps://acme.dev/errors/acme_e001`,
+    );
+  });
+
+  it("adds no annotation for method log, or in CI outside GitHub Actions", () => {
+    const tree = nosticsFormatter(terminal)(d);
+    expect(nosticsFormatter(actions)(d, { method: "log" })).toBe(tree);
+    expect(nosticsFormatter(at({ CI: "true", GITLAB_CI: "true" }))(d, { method: "error" })).toBe(
+      tree,
+    );
+  });
+
+  it("drops trailing line breaks before returning the tree or adding an annotation", () => {
+    const multiline = { why: "failed", fix: "Run setup\r\nThen retry\n\n" };
+    const tree = "failed\n╰▶ fix: Run setup\r\nThen retry";
+    expect(nosticsFormatter(terminal)(multiline)).toBe(tree);
+    expect(nosticsFormatter(actions)(multiline, { method: "log" })).toBe(tree);
+    expect(nosticsFormatter(actions)(multiline)).toBe(`${tree}\n::warning::failed`);
+  });
+
+  it("drops trailing line breaks in a styled headline before the ANSI reset", () => {
+    const format = nosticsFormatter(terminal, createStyle(true));
+    expect(format({ why: "failed\r\n" })).toBe(format({ why: "failed" }));
+  });
+
+  it("omits the parts a diagnostic lacks", () => {
+    const bare = { code: "ACME_W001", why: "deprecated option" };
+    expect(nosticsFormatter(agent)(bare)).toBe("ACME_W001 deprecated option");
+    expect(nosticsFormatter(terminal)(bare)).toBe("ACME_W001  deprecated option");
+    expect(nosticsFormatter(agent)({ why: "no code" })).toBe("no code");
   });
 });

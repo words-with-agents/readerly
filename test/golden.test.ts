@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { defineDiagnostics } from "nostics";
 import { describe, expect, it } from "vite-plus/test";
+import { detect } from "../src/detect.ts";
 import { actionRequired } from "../src/envelope.ts";
+import { type DiagnosticLike, nosticsFormatter } from "../src/nostics.ts";
 import { createOut } from "../src/out.ts";
 import type { Env, Io } from "../src/types.ts";
 import { check } from "./golden/check.ts";
@@ -229,5 +231,33 @@ describe("failure guidance", () => {
     expect(JSON.parse(build("json", error).stdout).error).toMatchObject({ code: "ENOENT" });
     const records = build("jsonl", error).stdout.trimEnd().split("\n");
     expect(JSON.parse(records[1]!)).toMatchObject({ type: "error", code: "ENOENT" });
+  });
+});
+
+describe("Nuxt's NUXT_B4013 through nosticsFormatter", () => {
+  // Nuxt 4.7.0's definition, reported the way its kit reporter gets it.
+  const reported: DiagnosticLike[] = [];
+  const diagnostics = defineDiagnostics({
+    codes: {
+      NUXT_B4013: {
+        why: (p: { name: string; foundPath: string }) =>
+          `A \`${p.name}\` middleware already exists at \`${p.foundPath}\`.`,
+        fix: "Set `override: true` to replace it.",
+        docs: false,
+      },
+    },
+    reporters: [(d) => void reported.push(d)],
+  });
+  diagnostics.NUXT_B4013({ name: "auth", foundPath: "middleware/auth.ts" });
+  const [diagnostic] = reported;
+
+  it.each([
+    ["agent", { AI_AGENT: "claude-code" }, false],
+    ["actions", { CI: "true", GITHUB_ACTIONS: "true" }, false],
+    ["terminal", { TERM: "xterm-256color" }, true],
+  ] as const)("prints %s", (name, env, isTTY) => {
+    const detection = detect({ env, stdout: { isTTY }, stderr: { isTTY }, stdin: { isTTY } });
+    const format = nosticsFormatter(detection);
+    expect(`${format(diagnostic!, { method: "warn" })}\n`).toBe(golden(`nuxt-b4013/${name}.txt`));
   });
 });

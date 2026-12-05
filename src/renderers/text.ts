@@ -79,25 +79,29 @@ function rowsBlock(
   const sorted = ORDER.flatMap((severity) => diagnostics.filter((d) => d.severity === severity));
   if (sorted.length === 0) return undefined;
   const shown = sorted.slice(0, Math.max(0, ctx.maxRows));
-  const lines = shown.map((d) => rowTree(d, ctx));
+  const lines = shown.map((d) => rowTree(d, ctx.style, ctx.profile.full));
   const hidden = sorted.length - shown.length;
   if (hidden > 0)
     lines.push(ctx.style("dim", `… ${hidden} more (rerun: ${withFlag(rerun, "--full")})`));
   return lines.join("\n");
 }
 
-function rowTree(d: DiagnosticRecord, ctx: RenderContext): string {
-  const { style } = ctx;
-  const parts = [style(COLORS[d.severity], d.severity.padEnd(5))];
-  if (d.code) parts.push(` ${d.code}`);
-  const location = locationText(d);
-  if (location) parts.push(`  ${location}`);
-  parts.push(`  ${d.message}`);
+/** A record without a severity, for a caller such as a logger that prints the level itself. */
+export type Row = Omit<DiagnosticRecord, "severity"> & { severity?: Severity };
+
+/** `severity CODE  location  message`, then its `why`, `fix` and, with `docs`, `see` branches. */
+export function rowTree(d: Row, style: Style, docs: boolean, trimEnd = false): string {
+  const lead = [d.severity && style(COLORS[d.severity], d.severity.padEnd(5)), d.code]
+    .filter(Boolean)
+    .join(" ");
+  const headline = [...[lead, locationText(d)].filter(Boolean), d.message].join("  ");
   const branches: Array<[string, string]> = [];
   if (d.why) branches.push(["why", d.why]);
   if (d.fix) branches.push(["fix", d.fix]);
-  if (d.docs && ctx.profile.full) branches.push(["see", d.docs]);
-  return tree(parts.join(""), branches, style);
+  if (d.docs && docs) branches.push(["see", d.docs]);
+  const last = branches.at(-1);
+  if (trimEnd && last) last[1] = last[1].trimEnd();
+  return tree(trimEnd && !last ? headline.trimEnd() : headline, branches, style);
 }
 
 function failureTree(failure: Failure, style: Style): string {
