@@ -341,9 +341,9 @@ flowchart TB
 | --- | --- | --- | --- |
 | 1 | vite-doctor | agent detection, `report-budget.ts`, annotation escaping, `detect-agent` | :badge[nothing]{color="success"} |
 | 2 | vite-doctor | its own color rule | :badge[annotations to stderr]{color="warning"} |
-| 3 | loadsheet | color block, `progress.ts` body | :badge[agents get agent output]{color="warning"} |
-| 3 | ViteHub CLI | 6 prompt gates, setup failure writers | :badge[nothing]{color="success"} |
-| 4 | fleet, fleetrc | `say`, `emit`, `usageError` | :badge[quieter --json]{color="warning"} |
+| 3 | loadsheet | color block, `progress.ts` body | :badge[agents get agent output; `--all` removed, use `--full`]{color="warning"} |
+| 3 | ViteHub CLI | 6 prompt gates, setup failure writers | :badge[JSON moves to the shared envelope]{color="warning"} |
+| 4 | fleet, fleetrc | `say`, `emit`, `usageError` | :badge[quieter --json; JSON errors move to the shared envelope]{color="warning"} |
 | 4 | glosslint | color rule, 3 tree copies, 2 error classes | :badge[nothing]{color="success"} |
 
 - **vite-doctor keeps** `createReport`, its agent layout and its schemas; only the planner under them is generic. `std-env` stays too, since `src/doctor-process/client.ts:107` still imports it.
@@ -363,7 +363,7 @@ Each unit has a check that proves it. U0 to U7 are this build, all in one privat
 | U2 profile, color | precedence matrix: flag × tool env × reader |
 | U3 budget | Doctor's planner tests pass on the new import |
 | U4 github, envelope, tree | escape and cap tests; tree equals glosslint's strings |
-| U5a output channel | golden files of fleet's `say`, `emit`, `usageError` output match |
+| U5a output channel | fleet's human output matches golden files of `say` and `emit`; its `--json` error is the shared envelope |
 | U5b diagnostic renderers | glosslint's snapshots as golden files; 5 golden files; agent output never over budget, line 1 the verdict |
 | U6 progress, prompt | Gemini snapshot: `ask` fails without reading stdin |
 | U7 nostics bridge | round trip of a nostics `Diagnostic` |

@@ -314,7 +314,7 @@ const out = createOut({
 })
 ```
 
-`renderers` is a generic override, not a way to keep old documents: fleet's and ViteHub's JSON moves to the shared envelope (section 9).
+fleet's and ViteHub's JSON moves to the shared envelope (section 9).
 
 ## 7. Input
 
@@ -349,7 +349,7 @@ This is ViteHub's existing `SetupFailure` shape, with `missing`, `rerun` and exi
 | Where JSON errors go | stdout, same document with `status: "failed"`, non-zero exit. In `text` they go to stderr. | A parser of stdout always gets one valid document. Doctor, fleet and ViteHub already do it. |
 | Color precedence | `--color` flag, then `FORCE_COLOR` (`0` or `false` is off), then `NO_COLOR`, then TTY and `TERM != dumb`. Never in `agent`, `json`, `jsonl`. | Matches Node and force-color.org, and loadsheet's rule (`main.ts:253-258`). |
 | Agent in CI | Declared and strong agents win. Annotations are off in `agent` format. Weak markers never win in CI. | The agent reads the output even on a runner. Doctor behaves this way today. |
-| `--full`, `--all`, `-v` | `--full` shows the whole answer: no budget, no row caps, full detail. `-v` adds what the tool says about itself, on stderr. `--all` is not a shared flag. | One flag controls how much of the answer you see. The other never changes stdout. |
+| `--full`, `--all`, `-v` | `--full` shows the whole answer: no budget, no row caps, full detail. `-v` adds what the tool says about itself, on stderr. loadsheet's `--all` is removed; `--full` replaces it. | One flag controls how much of the answer you see. The other never changes stdout. |
 | Annotations stream | stderr. | `tool &gt; report.txt` in CI keeps the file clean and the runner still sees them. Doctor writes them to stdout today, so this changes Doctor. |
 | Exit codes | 0 ok. 1 failed. 2 the invocation must change, for a usage error or missing input. 3 and up belong to the tool. | Reconciles "2 is usage" with ViteHub's "2 is input needed". Doctor's 3 and ViteHub's 3 and 4 stay. |
 
