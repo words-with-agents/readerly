@@ -21,6 +21,7 @@ Most commands need only `createOut`. The subpaths export the parts it is built f
 | `readerly/envelope` | `failure`, `actionRequired`, `FailureError`, `toFailure`, `exitCodes`, `FailureExtra` |
 | `readerly/tree` | `tree` |
 | `readerly/nostics` | `fromNostics`, `nosticsReporter`, `nosticsFormatter`, `DiagnosticLike`, `NosticsMethod` |
+| `readerly/consola` | `consolaReporter`, `ConsolaReporterOptions`, `ConsolaReporterLike`, `ConsolaLogLike`, `ConsolaStream` |
 
 The built-in renderers are not exported. Reach them through `createOut`.
 
@@ -334,6 +335,20 @@ type NosticsMethod = "log" | "warn" | "error";
 A source in `file:line:column` or `file:line` form gives the location. Any other string becomes `file` alone. Windows paths such as `C:/a.ts:4:2` keep their drive letter.
 
 `nosticsFormatter` renders one diagnostic as a string, with no severity word and no trailing newline, for a tool that prints through its own logger. The `method` maps to a severity the same way. A coding agent gets one plain line, `CODE file:line:column message. fix: …`. CI on GitHub Actions gets the text tree, then a `::warning` or `::error` workflow command on the next line, and none for `log`. Everyone else gets the text tree with a `see:` branch for `docs`, styled when you pass a `style`. [Recipes](/guide/recipes#a-logger-that-prints-the-level) has a Nuxt-style example.
+
+## readerly/consola
+
+```ts
+function consolaReporter(options?: {
+  detection?: Detection;
+  io?: Partial<Io>;
+  fallback?: ConsolaReporterLike;
+}): ConsolaReporterLike
+```
+
+A [consola](https://github.com/unjs/consola) reporter, matched by shape, so readerly doesn't depend on consola. `detection` defaults to `detect()` over `io`, and `io` to `processIo()`. A coding agent gets one line per log, `type tag message`, with no badge, blank lines or color, and backticks kept. A `box` prints its title and text as plain lines. On GitHub Actions the line is the same, and `warn`, `error` and `fatal` add a `::warning` or `::error` workflow command, unless the text already has one, as `nosticsFormatter`'s output does. Everyone else gets `fallback`, or the plain line when there is none.
+
+The args are joined the way consola's basic reporter joins them: strings with spaces, an `Error` as its message, stack frames and cause, anything else inspected. Fatal, error and warn go to consola's `stderr`, the rest to its `stdout`. [Recipes](/guide/recipes#consola-and-nuxt) wires it into Nuxt's logger.
 
 ## Root-only exports and types
 

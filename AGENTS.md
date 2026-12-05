@@ -1,6 +1,6 @@
 # readerly
 
-readerly works out who reads a CLI's output (a person, a coding agent, CI, a pipe or a program that asked for JSON) and shapes the output and input for that reader. `createOut` (`src/out.ts`) is the main entry. The layers under it are separate subpath exports: `detect`, `profile`, `color`, `budget`, `github`, `progress`, `prompt`, `envelope`, `tree`, `nostics` and `out`. `src/index.ts` re-exports all of them and `processIo`. The design is in `design/design.md`; `DESIGN.md` is only the visual identity.
+readerly works out who reads a CLI's output (a person, a coding agent, CI, a pipe or a program that asked for JSON) and shapes the output and input for that reader. `createOut` (`src/out.ts`) is the main entry. The layers under it are separate subpath exports: `detect`, `profile`, `color`, `budget`, `github`, `progress`, `prompt`, `envelope`, `tree`, `nostics`, `consola` and `out`. `src/index.ts` re-exports all of them and `processIo`. The design is in `design/design.md`; `DESIGN.md` is only the visual identity.
 
 ## Rules
 

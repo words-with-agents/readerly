@@ -73,6 +73,10 @@
       "types": "./dist/nostics.d.mts",
       "default": "./dist/nostics.mjs"
     },
+    "./consola": {
+      "types": "./dist/consola.d.mts",
+      "default": "./dist/consola.mjs"
+    },
     "./out": {
       "types": "./dist/out.d.mts",
       "default": "./dist/out.mjs"
@@ -98,6 +102,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
+    "consola": "catalog:",
     "glosslint": "catalog:",
     "knip": "catalog:",
     "nostics": "catalog:",
