@@ -334,7 +334,7 @@ type NosticsMethod = "log" | "warn" | "error";
 
 A source in `file:line:column` or `file:line` form gives the location. Any other string becomes `file` alone. Windows paths such as `C:/a.ts:4:2` keep their drive letter.
 
-`nosticsFormatter` renders one diagnostic as a string, with no severity word and no trailing newline, for a tool that prints through its own logger. The `method` maps to a severity the same way. A coding agent gets one plain line, `CODE file:line:column message. fix: …`. CI on GitHub Actions gets the text tree, then a `::warning` or `::error` workflow command on the next line, and none for `log`. Everyone else gets the text tree with a `see:` branch for `docs`, styled when you pass a `style`. [Recipes](/guide/recipes#a-logger-that-prints-the-level) has a Nuxt-style example.
+`nosticsFormatter` renders one diagnostic as a string, with no severity word and no trailing newline, for a tool that prints through its own logger. The `method` maps to a severity the same way. A coding agent gets one plain line, `CODE file:line:column message. why: … fix: … docs: <url>`, with each part only when the diagnostic has it. CI on GitHub Actions gets the text tree, then a `::warning` or `::error` workflow command on the next line, and none for `log`. Everyone else gets the text tree with a `see:` branch for `docs`, styled when you pass a `style`. [Recipes](/guide/recipes#a-logger-that-prints-the-level) has a Nuxt-style example.
 
 ## readerly/consola
 

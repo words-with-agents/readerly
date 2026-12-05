@@ -125,8 +125,13 @@ describe("nosticsFormatter", () => {
 
   it("gives an agent one unstyled line with no level, even with a style", () => {
     expect(nosticsFormatter(agent, createStyle(true))(d, { method: "error" })).toBe(
-      "ACME_E001 src/app.ts:12:3 Module `left-pad` failed to load. fix: Run `npm install left-pad`",
+      "ACME_E001 src/app.ts:12:3 Module `left-pad` failed to load. fix: Run `npm install left-pad`. docs: https://acme.dev/errors/acme_e001",
     );
+  });
+
+  it("keeps why on the agent line when it differs from the message", () => {
+    const shape = { code: "X", message: "short", why: "the long reason", fix: "do it" };
+    expect(nosticsFormatter(agent)(shape)).toBe("X short. why: the long reason. fix: do it");
   });
 
   it("gives a terminal the tree with the docs branch and no level", () => {

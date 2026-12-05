@@ -267,7 +267,7 @@ out.end(verdict?)        // write the answer once, return the exit code
 | terminal and other CI | the text row tree, `CODE  location  message`, then `fix:` and `see:` branches, styled when given a style |
 | CI on GitHub Actions | the same tree, then `::warning` (method `warn` or none) or `::error` (`error`) from `githubAnnotations`; `log` adds none |
 
-The agent line keeps backticks and is never styled or annotated.
+The agent line keeps backticks and is never styled or annotated. It carries `why` and `docs: <url>` when the diagnostic has them, because a logger stream has no `--full` to rerun with; grouping, the budget and the `hidden:` footer stay in `createOut`. `NUXT_B4013` sets no docs in Nuxt 4.7.0, so its line has none.
 
 ### A consola reporter
 
