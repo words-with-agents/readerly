@@ -1,6 +1,23 @@
+import { appendFileSync } from 'node:fs'
 import { cp, mkdir, rm } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
+import { inspect } from 'node:util'
+import { consola } from 'consola'
 import { detectHost } from 'vite-hub'
+
+// READERLY_RECORD=<file> appends every consola log of the build to <file> as JSONL, which test/nuxt-build.test.ts replays.
+// Nuxt's scoped loggers copy their reporters when they are created, so a reporter added here would miss them: tap the dispatch instead.
+const recordTo = process.env.READERLY_RECORD
+if (recordTo) {
+  const proto = Object.getPrototypeOf(consola)
+  const dispatch = proto._log
+  proto._log = function (log: { type: string, level: number, tag: string, args: unknown[], date: Date, title?: string }) {
+    const text = (arg: unknown) => typeof arg === 'string' ? arg : arg instanceof Error ? arg.stack ?? String(arg) : inspect(arg, { depth: 4 })
+    const { type, level, tag, title } = log
+    appendFileSync(recordTo, `${JSON.stringify({ type, level, tag, ...(title && { title }), args: log.args.map(text), date: log.date.toISOString() })}\n`)
+    return dispatch.call(this, log)
+  }
+}
 
 // Local builds and CI run on Node with SQLite. Cloudflare Workers Builds deploys main: it sets WORKERS_CI, so its build
 // targets Cloudflare with the D1 database pinned below, and `pnpm run deploy` applies D1 migrations and uploads the Worker.

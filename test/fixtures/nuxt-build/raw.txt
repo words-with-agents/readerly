@@ -1,0 +1,213 @@
+$ nuxt build
+Building Nuxt for production...
+● Loading Nuxt config
+● Nuxt 4.7.0 (with Nitro 3.0.261103-rc, Vite 8.4.0 and Vue 3.5.46)
+● Setting up modules
+● Setting up modules (5.06s · total 9.69s)
+
+ WARN  [NDT_DEP_0005] addCustomTab is deprecated.
+├▶ fix: Use onDevtoolsReady((ctx) => ctx.docks.register(...)) instead.
+╰▶ see: https://nuxt.com/modules/devtools/module-migration#ndt_dep_0005
+
+● Preparing app
+ℹ Nuxt Icon server bundle mode is set to local
+[nuxt:icon] ✔ Nuxt Icon discovered local-installed 3 collections: lucide, simple-icons, vscode-icons
+[nuxt:icon] ✔ Nuxt Icon loaded local collection vitehub with 52 icons
+[nuxt:icon] ✔ Nuxt Icon loaded local collection vitehub with 52 icons
+
+ WARN  [NUXT_B9002] 2 Nitro v2 handlers have no route, which Nitro v3 requires:
+  - nuxt-agent-discovery/dist/runtime/server/middleware/negotiate
+  - nuxt-site-config/dist/runtime/server/middleware/init
+╰▶ fix: They have been registered as middleware on /**. Set middleware: true on each handler that runs for every request, or give it an explicit route. Report it to the module author if the handler is not your own.
+
+
+ WARN  [NUXT_B9003] Nitro v2 compatibility was applied to server code from 1 module, because of what it imports:
+  - #nuxt-icon-server-runtime (imports nitropack/runtime, h3)
+╰▶ fix: This layer is transitional and will be removed in Nuxt 6. Update the module to import from nuxt/server, registering the portable file alongside the one it ships today, or report it to the module author if the module is not your own.
+
+● Preparing app (18.9s · total 32.8s)
+● Deploy target: node-server
+● Generating types
+ℹ Nuxt Icon client bundle consist of 100 icons with 35.40KB(uncompressed) in size
+[nuxt] ℹ Generating templates took 1653ms. Set debug: { templates: true } to see how long each template took.
+● Building
+
+ WARN  The css.devSourcemap option is deprecated. Please use dev.sourcemap.css instead.
+
+● Bundling client
+● Bundling client (13.4s · total 54.3s)
+● Bundling client (18.6s · total 59.5s)
+● Bundling client (23.8s · total 1m 04s)
+● Bundling client (28.9s · total 1m 09s)
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:module" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/@vite-hub+ui@0.7.0_cd2476a415c452f884c051c6cd893fdc/node_modules/@vite-hub/ui/dist/rolldown-runtime-CahUhzF3.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-tests@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0.1_ad32239a2cd7fdd39336dbddadc08bcd/node_modules/comark-tests/dist/src-CdqDj5T4.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:zlib" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-bundle@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0._b563602b2b33012ff30bef1c6c6dd0cc/node_modules/comark-bundle/dist/src-DPN17X38.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:crypto" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-bundle@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0._b563602b2b33012ff30bef1c6c6dd0cc/node_modules/comark-bundle/dist/src-DPN17X38.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-bundle@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0._b563602b2b33012ff30bef1c6c6dd0cc/node_modules/comark-bundle/dist/src-DPN17X38.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-table@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0.1_062d8f4c9be67d76545ffa1035f260b4/node_modules/comark-table/dist/src-DUMrZ51n.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/comark-cast@0.14.4_@comark+html@0.9.2_katex@0.19.1_shiki@4.6.0__comark@0.9.2_katex@0.19_6b586eaa7b1c1b6cf8684809b9059b61/node_modules/comark-cast/dist/src-DOJ-aCD3.mjs". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+● Bundling client (33.9s · total 1m 14s)
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:path" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/@vite-hub+ui@0.7.0_cd2476a415c452f884c051c6cd893fdc/node_modules/@vite-hub/ui/dist/markdown-DDyOdYq_.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:crypto" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/@vite-hub+ui@0.7.0_cd2476a415c452f884c051c6cd893fdc/node_modules/@vite-hub/ui/dist/markdown-DDyOdYq_.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+
+ WARN  [plugin rolldown:vite-resolve] Module "node:zlib" has been externalized for browser compatibility, imported by "<root>/node_modules/.pnpm/@vite-hub+ui@0.7.0_cd2476a415c452f884c051c6cd893fdc/node_modules/@vite-hub/ui/dist/markdown-DDyOdYq_.js". See https://vite.dev/guide/troubleshooting.html#module-externalized-for-browser-compatibility for more details.
+
+● Bundling client (38.9s · total 1m 19s)
+● Bundling client (44.0s · total 1m 24s)
+● Bundling client (49.3s · total 1m 30s)
+● Bundling client (54.5s · total 1m 35s)
+
+ WARN  [plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+
+
+ WARN  The css.devSourcemap option is deprecated. Please use dev.sourcemap.css instead.
+
+● Bundling server
+● Bundling server (1m 06s · total 1m 47s)
+● Bundling server (1m 11s · total 1m 52s)
+● Bundling server (1m 16s · total 1m 57s)
+● Bundling server (1m 21s · total 2m 02s)
+● Bundling server (1m 26s · total 2m 07s)
+● Bundling server (1m 31s · total 2m 12s)
+● Bundling server (1m 36s · total 2m 17s)
+● Bundling server (1m 41s · total 2m 22s)
+● Bundling server (1m 46s · total 2m 27s)
+● Bundling server (1m 52s · total 2m 33s)
+● Building (1m 57s · total 2m 38s)
+● Prerendering routes
+● Prerendering routes 0/44 (2m 05s · total 2m 46s)
+● Prerendering routes 0/44 (2m 10s · total 2m 51s)
+● Prerendering routes 0/44 (2m 15s · total 2m 56s)
+● Prerendering routes 0/44 (2m 20s · total 3m 01s)
+● Prerendering routes 0/44 (2m 25s · total 3m 06s)
+● Prerendering routes 0/44 (2m 30s · total 3m 11s)
+● Prerendering routes 0/44 (2m 35s · total 3m 16s)
+● Prerendering routes 0/44 (2m 40s · total 3m 21s)
+ℹ Generated .output/nitro.json
+● Prerendering routes 0/44 (2m 45s · total 3m 26s)
+● Prerendering routes 0/44 (2m 50s · total 3m 31s)
+● Prerendering routes 0/44 (2m 55s · total 3m 36s)
+● Prerendering routes 0/44 (3m 00s · total 3m 41s)
+● Prerendering routes 0/44 (3m 05s · total 3m 46s)
+● Prerendering routes 0/44 (3m 10s · total 3m 51s)
+● Prerendering routes 0/44 (3m 15s · total 3m 56s)
+● Prerendering routes 0/44 (3m 20s · total 4m 01s)
+● Prerendering routes 0/44 (3m 25s · total 4m 06s)
+● Prerendering routes 0/44 (3m 30s · total 4m 11s)
+● Prerendering routes 0/44 (3m 35s · total 4m 16s)
+● Prerendering routes 27/44 (3m 40s · total 4m 21s)
+● Prerendering routes 28/44 (3m 45s · total 4m 26s)
+[Icon] loading icon vscode-icons:file-type-vscode timed out after 1500ms
+SyntaxError: Export 'aliases' is not defined in module
+    at compileSourceTextModule (node:internal/modules/esm/utils:319:16)
+    ... 8 lines matching cause stack trace ...
+    at ModuleJob.link (node:internal/modules/esm/module_job:381:17) {
+  cause: SyntaxError: Export 'aliases' is not defined in module
+      at compileSourceTextModule (node:internal/modules/esm/utils:319:16)
+      at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:89:18)
+      at #translate (node:internal/modules/esm/loader:438:20)
+      at afterLoad (node:internal/modules/esm/loader:506:29)
+      at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:511:12)
+      at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:564:36)
+      at afterResolve (node:internal/modules/esm/loader:611:52)
+      at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:617:12)
+      at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)
+      at ModuleJob.link (node:internal/modules/esm/module_job:381:17),
+  status: 500,
+  statusText: undefined,
+  headers: undefined,
+  data: undefined,
+  body: undefined,
+  unhandled: true
+}
+[vitehub] Unhandled error in GET /api/_nuxt_icon/vscode-icons.json {
+  message: "Export 'aliases' is not defined in module",
+  name: 'SyntaxError',
+  stack: "SyntaxError: Export 'aliases' is not defined in module\n" +
+    '    at compileSourceTextModule (node:internal/modules/esm/utils:319:16)\n' +
+    '    at ModuleLoader.moduleStrategy (node:internal/modules/esm/translators:89:18)\n' +
+    '    at #translate (node:internal/modules/esm/loader:438:20)\n' +
+    '    at afterLoad (node:internal/modules/esm/loader:506:29)\n' +
+    '    at ModuleLoader.loadAndTranslate (node:internal/modules/esm/loader:511:12)\n' +
+    '    at #getOrCreateModuleJobAfterResolve (node:internal/modules/esm/loader:564:36)\n' +
+    '    at afterResolve (node:internal/modules/esm/loader:611:52)\n' +
+    '    at ModuleLoader.getOrCreateModuleJob (node:internal/modules/esm/loader:617:12)\n' +
+    '    at ModuleJob.syncLink (node:internal/modules/esm/module_job:276:33)\n' +
+    '    at ModuleJob.link (node:internal/modules/esm/module_job:381:17)'
+}
+● Prerendering routes 31/44 (3m 50s · total 4m 31s)
+● Prerendering routes 86/105 (3m 55s · total 4m 36s)
+● Prerendering routes 105/105 (4m 00s · total 4m 41s)
+[@vite-hub/docs] ℹ Checked the links of 13 Markdown pages with vitehub content check
+● Prerendering routes 105/105 (4m 12s · total 4m 53s)
+● Bundling nitro
+● Bundling nitro (4m 19s · total 5m 00s)
+● Bundling nitro (4m 24s · total 5m 05s)
+(unwasm plugin) Failed to load the WebAssembly module; falling back to module mode: Cannot resolve module "env" (from: <root>/node_modules/.pnpm/shiki@4.6.0/node_modules/shiki/dist/onig.wasm)
+● Bundling nitro (4m 29s · total 5m 10s)
+● Bundling nitro (4m 34s · total 5m 15s)
+● Bundling nitro (4m 39s · total 5m 20s)
+nf3: could not resolve `traceInclude` entry "canvas" from any root
+ℹ Tracing dependencies:
+- libsql (0.5.29)
+- detect-libc (2.0.2)
+- @libsql/linux-x64-gnu (0.5.29)
+- @neon-rs/load (0.0.4)
+✔ Traced 4 dependencies (12 files) in 563ms.
+ℹ Ensure your production environment matches the builder OS and architecture (linux-x64) to avoid native module issues.
+● Bundling nitro (4m 44s · total 5m 25s)
+● Bundling nitro (4m 49s · total 5m 30s)
+● Bundling nitro (4m 54s · total 5m 35s)
+ℹ Generated .output/nitro.json
+[@vite-hub/docs] ℹ Checked links and fragments of 24 pages
+◆ Client (vite) built in 51.1s · 8.03 MB (3.05 MB gzip)
+  Server (vite) built in 54.0s · 9.60 MB
+  Prerendered 68 routes in 2m 14s
+  Routes:
+  /
+  /_og/s/o_2c3878a043f8c7e7.png
+  /_og/s/o_3d043487698d9f87.png
+  /_og/s/o_7c8cccbb2d6378d6.png
+  /_og/s/o_8c88846f26727a8a.png
+  /_og/s/o_9cf7017499240966.png
+  /_og/s/o_18d62fa35f515c96.png
+  /_og/s/o_39a85fa9e5ae8ddc.png
+  /_og/s/o_43a6548ef8b016ba.png
+  /_og/s/o_afe63bf208b047e1.png
+  /_og/s/o_b4e1189cb263a064.png
+  /_og/s/o_c5de10969ff99e7d.png
+  /_og/s/o_ed4c4e5246d28a11.png
+  /_og/s/o_f4d5526bc74d7bba.png
+  /api/_docs/page/guide.json
+  /api/_docs/page/guide/agents.json
+  /api/_docs/page/guide/api.json
+  /api/_docs/page/guide/diagnostics.json
+  /api/_docs/page/guide/failures.json
+  /api/_docs/page/guide/flags.json
+  … and 48 more. Run npx nuxt build --logLevel=verbose to see all prerendered routes.
+  Nitro (rolldown) built in 42.4s · 42.95 MB
+◆ Build complete in 5m 37s
+  config 4.63s · modules 9.26s · app 23.1s · types 3.85s · build 4m 57s
+◆ You can preview this build using npx nuxt preview

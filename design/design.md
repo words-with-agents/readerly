@@ -237,6 +237,7 @@ tree(headline, branches, style)            // the ├▶ ╰▶ block
 fromNostics(d); nosticsReporter(out)       // structural, no nostics dependency
 nosticsFormatter(detection, style?)       // one diagnostic as a string, for a logger that prints the level
 consolaReporter({ detection?, io?, fallback? }) // a consola reporter: plain lines for agents and Actions
+consolaCollector({ tool, command?, full?, ... }) // the same for a one-shot command: one report at end()
 
 // Layer 3: the console
 const out = createOut<Result>({ tool, command, argv, renderers })
@@ -280,6 +281,17 @@ consola picks its fancy reporter unless `isCI` or `isTest`, so a coding agent be
 | everyone else | `fallback.log`, such as consola's own reporter, or the plain line without one |
 
 Args are formatted as consola's basic reporter does, and levels below 2 (fatal, error, warn) go to stderr, the rest to stdout, the same rule. `consola.warn(nosticsFormatter(agent)(NUXT_B4013))` prints `test/golden/nuxt-b4013/consola-agent.txt`.
+
+### A consola collector
+
+A one-shot command such as `nuxt build` logs a few hundred lines, and the one an agent has to act on is near the end. `consolaCollector({ tool, command?, full?, detection?, io?, fallback? })` returns `{ reporter, end(verdict?) }` for it:
+
+| Reader | `reporter` | `end()` |
+| --- | --- | --- |
+| agent | prints nothing, and writes each log as its plain line to `full` | one `createOut` report in the `agent` format, and its exit code |
+| everyone else | what `consolaReporter` does, live | only the exit code |
+
+`fatal` and `error` logs become errors, `warn` a warning, and every other type is only counted. A group is a severity plus a code: the message's leading `[…]` token, such as `[NUXT_B1024]` or `[plugin rolldown:vite-resolve]`, else the consola tag, else the message itself. Its row is the first paragraph of the group's first message on one line, backticks kept, with `(+N more)` when the group has more. A `next:` line points at `full`, as `next: cat .nuxt/build.log   (all 215 log lines)`. The verdict's summary is `from N logs in 2m 45s`, where the time is the span between the first and last log's date, since only `src/io.ts` reads the clock. `test/nuxt-build.test.ts` replays a recorded Nuxt 4.7.0 build through it against `test/golden/nuxt-build/agent.stdout.txt`.
 
 ## Input: ask, or fail with the flag to pass
 

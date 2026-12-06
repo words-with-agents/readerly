@@ -21,7 +21,7 @@ Most commands need only `createOut`. The subpaths export the parts it is built f
 | `readerly/envelope` | `failure`, `actionRequired`, `FailureError`, `toFailure`, `exitCodes`, `FailureExtra` |
 | `readerly/tree` | `tree` |
 | `readerly/nostics` | `fromNostics`, `nosticsReporter`, `nosticsFormatter`, `DiagnosticLike`, `NosticsMethod` |
-| `readerly/consola` | `consolaReporter`, `ConsolaReporterOptions`, `ConsolaReporterLike`, `ConsolaLogLike`, `ConsolaStream` |
+| `readerly/consola` | `consolaReporter`, `consolaCollector`, `ConsolaReporterOptions`, `ConsolaCollectorOptions`, `ConsolaCollector`, `ConsolaReporterLike`, `ConsolaLogLike`, `ConsolaStream` |
 
 The built-in renderers are not exported. Reach them through `createOut`.
 
@@ -349,6 +349,18 @@ function consolaReporter(options?: {
 A [consola](https://github.com/unjs/consola) reporter, matched by shape, so readerly doesn't depend on consola. `detection` defaults to `detect()` over `io`, and `io` to `processIo()`. A coding agent gets one line per log, `type tag message`, with no badge, blank lines or color, and backticks kept. A `box` prints its title and text as plain lines. On GitHub Actions the line is the same, and `warn`, `error` and `fatal` add a `::warning` or `::error` workflow command, unless the text already has one, as `nosticsFormatter`'s output does. Everyone else gets `fallback`, or the plain line when there is none.
 
 The args are joined the way consola's basic reporter joins them: strings with spaces, an `Error` as its message, stack frames and cause, anything else inspected. Fatal, error and warn go to consola's `stderr`, the rest to its `stdout`. [Recipes](/guide/recipes#consola-and-nuxt) wires it into Nuxt's logger.
+
+```ts
+function consolaCollector(options: ConsolaReporterOptions & {
+  tool: string;
+  command?: string;
+  full?: { path: string; write(chunk: string): unknown };
+}): { reporter: ConsolaReporterLike; end(verdict?: Verdict): number }
+```
+
+The same reporter for a one-shot command such as `nuxt build`. A coding agent gets nothing until you call `end()`, then one `agent` report from `createOut`: the verdict first, then a row per group, then the footer. Everyone else gets what `consolaReporter` prints, live, and `end()` only returns the exit code.
+
+`fatal` and `error` logs count as errors, `warn` as a warning, and other types only in the verdict's `from N logs in 2m 5s`, whose time is the span between the first and last log's date. A group is a severity plus a code: the message's leading `[…]` token, such as `[NUXT_B1024]` or `[plugin rolldown:vite-resolve]`, else the consola tag, else the message itself. Its row is the first paragraph of the group's first message on one line, backticks kept, with `(+9 more)` when the group has more. With `full`, each log is also written to it as the plain line `consolaReporter` prints, and the report ends with `next: cat <path>   (all N log lines)`. `end()` returns 0, 1 or 2 as `out.end()` does.
 
 ## Root-only exports and types
 
