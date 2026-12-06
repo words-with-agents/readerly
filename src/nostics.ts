@@ -63,7 +63,7 @@ export function nosticsReporter(
 /**
  * Renders one diagnostic for the reader `detection` names, as a string for a logger that prints the
  * level itself, such as consola: no severity word, and no trailing newline. An agent gets one plain
- * line; CI on GitHub Actions gets the text tree and a `::warning` or `::error` command; everyone else
+ * line, with `why` and `docs` when the diagnostic has them; CI on GitHub Actions gets the text tree and a `::warning` or `::error` command; everyone else
  * gets the text tree with its `see` branch, styled when `style` is given.
  */
 export function nosticsFormatter(
@@ -74,7 +74,8 @@ export function nosticsFormatter(
   return (d, options) => {
     const record = fromNostics(d, severities[options?.method ?? "warn"]);
     const bare = { ...record, severity: undefined };
-    if (detection.reader === "agent") return row(bare, false);
+    // A stream has no `--full` to rerun with, so the agent line carries `why` and `docs` up front.
+    if (detection.reader === "agent") return row(bare, true);
     const text = rowTree(bare, style ?? createStyle(false), true, true);
     // `log` maps to info, which has no workflow command, so it prints the tree alone.
     const annotation = github ? githubAnnotations([record]).trimEnd() : "";
