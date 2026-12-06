@@ -134,6 +134,16 @@ describe("nosticsFormatter", () => {
     expect(nosticsFormatter(agent)(shape)).toBe("X short. why: the long reason. fix: do it");
   });
 
+  it("keeps docs text on the agent line without surrounding whitespace", () => {
+    const format = nosticsFormatter(agent);
+    expect(format({ why: "failed", docs: " https://example.com/errors/E1\r\n" })).toBe(
+      "failed. docs: https://example.com/errors/E1",
+    );
+    expect(format({ why: "failed", docs: "https://example.com/errors/E1\nMore info" })).toBe(
+      "failed. docs: https://example.com/errors/E1 More info",
+    );
+  });
+
   it("gives a terminal the tree with the docs branch and no level", () => {
     expect(nosticsFormatter(terminal)(d)).toBe(
       [

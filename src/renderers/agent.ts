@@ -39,7 +39,7 @@ export function row(d: Row, full: boolean): string {
   const tail = [
     full && d.why !== undefined ? `why: ${oneLine(d.why)}` : undefined,
     d.fix === undefined ? undefined : `fix: ${oneLine(d.fix)}`,
-    full && d.docs !== undefined ? `docs: ${d.docs}` : undefined,
+    full && d.docs !== undefined ? `docs: ${oneLine(d.docs).trim()}` : undefined,
   ].filter((part) => part !== undefined);
   return sentences([head, ...tail]);
 }
