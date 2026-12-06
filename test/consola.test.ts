@@ -2,7 +2,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { createConsola } from "consola";
 import { describe, expect, it } from "vite-plus/test";
-import { type ConsolaReporterLike, consolaReporter } from "../src/consola.ts";
+import {
+  type ConsolaLogLike,
+  type ConsolaReporterLike,
+  consolaCollector,
+  consolaReporter,
+} from "../src/consola.ts";
 import { detect } from "../src/detect.ts";
 import { nosticsFormatter } from "../src/nostics.ts";
 import type { Env } from "../src/types.ts";
@@ -193,5 +198,150 @@ describe("consolaReporter for everyone else", () => {
     const { logger, written } = setup({ TERM: "xterm-256color" }, true);
     logger.warn("careful");
     expect(written.stderr).toBe("warn careful\n");
+  });
+});
+
+describe("consolaCollector", () => {
+  const log = (type: string, args: string[], tag = "", seconds = 0): ConsolaLogLike => ({
+    type,
+    level: type === "error" ? 0 : type === "warn" ? 1 : 3,
+    tag,
+    args,
+    date: new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)),
+  });
+
+  function collect(env: Env, logs: ConsolaLogLike[], fullPath: string | false = ".nuxt/build.log") {
+    const written = { stdout: "", stderr: "" };
+    const file: string[] = [];
+    const io = {
+      env,
+      stdout: { write: (chunk: string) => ((written.stdout += chunk), true) },
+      stderr: { write: (chunk: string) => ((written.stderr += chunk), true) },
+    };
+    const live: ConsolaLogLike[] = [];
+    const { reporter, end } = consolaCollector({
+      tool: "nuxt",
+      command: "build",
+      io,
+      fallback: { log: (logObj) => void live.push(logObj) },
+      ...(fullPath !== false && {
+        full: { path: fullPath, write: (chunk) => void file.push(chunk) },
+      }),
+    });
+    for (const entry of logs) reporter.log(entry, { options: {} });
+    return { end, written, file, live, before: { ...written } };
+  }
+
+  const logs = [
+    log("info", ["Building"]),
+    log("warn", ["[plugin a] Module `x` was externalized, imported by one"], "", 1),
+    log("warn", ["[plugin a] Module `y` was externalized, imported by two"], "", 2),
+    log("error", ["renderer timed out for /a.png\n\nstack"], "og-image", 3),
+    log("error", ["renderer timed out for /b.png"], "og-image", 4),
+    log("error", ["[NUXT_B1024] 5 routes failed.\n╰▶ fix: Skip them."], "", 5),
+    log("warn", ["slow\n\ndetails"], "", 125),
+  ];
+
+  it("prints nothing for an agent until end, then one report", () => {
+    const run = collect(agentEnv, logs);
+    expect(run.before).toEqual({ stdout: "", stderr: "" });
+    expect(run.end()).toBe(1);
+    expect(run.written.stderr).toBe("");
+    expect(run.written.stdout).toBe(
+      [
+        "nuxt build: failed. 2 errors, 2 warnings from 7 logs in 2m 5s.",
+        "error og-image renderer timed out for /a.png (+1 more)",
+        "error NUXT_B1024 5 routes failed. ╰▶ fix: Skip them.",
+        "warn plugin a Module `x` was externalized, imported by one (+1 more)",
+        "warn slow",
+        "next: cat .nuxt/build.log   (all 10 log lines)",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("writes every log to the full log as its plain line", () => {
+    const run = collect(agentEnv, logs);
+    expect(run.file.join("")).toContain("error og-image renderer timed out for /b.png\n");
+    expect(run.file).toHaveLength(logs.length);
+  });
+
+  it("keeps the agent format despite the tool's format env override", () => {
+    const run = collect({ ...agentEnv, NUXT_FORMAT: "json" }, [log("warn", ["careful"])], false);
+    expect(run.end()).toBe(0);
+    expect(run.written.stdout).toBe("nuxt build: ok. 1 warning from 1 logs in 0s.\nwarn careful\n");
+  });
+
+  it("writes the report through a consola-wrapped stdout without capturing it", () => {
+    const written: string[] = [];
+    const file: string[] = [];
+    const stdout = { write: (chunk: string) => void written.push(chunk) };
+    const { reporter, end } = consolaCollector({
+      tool: "nuxt",
+      io: { env: agentEnv, stdout },
+      full: { path: "build.log", write: (chunk) => void file.push(chunk) },
+    });
+    const logger = createConsola({ reporters: [reporter], stdout: stdout as never, throttle: 0 });
+    logger.wrapStd();
+    try {
+      logger.warn("careful");
+      expect(written).toEqual([]);
+      expect(end()).toBe(0);
+      expect(written).toEqual([
+        "nuxt: ok. 1 warning from 1 logs in 0s.\nwarn careful\nnext: cat build.log   (all 1 log lines)\n",
+      ]);
+      expect(file).toEqual(["warn careful\n"]);
+    } finally {
+      logger.restoreStd();
+    }
+  });
+
+  it.each([
+    ["build logs/output.log", "'build logs/output.log'"],
+    ["-", "./-"],
+    ["-build's.log", "'./-build'\\''s.log'"],
+  ])("prints the full-log path %s as one filename", (path, arg) => {
+    const run = collect(agentEnv, [log("warn", ["careful"])], path);
+    run.end();
+    expect(run.written.stdout).toContain(`next: cat ${arg}   (all 1 log lines)`);
+  });
+
+  it("keeps uncoded messages separate from matching codes and tags", () => {
+    const run = collect(agentEnv, [
+      log("warn", ["CONFIG"]),
+      log("warn", ["[CONFIG] Missing project file"]),
+      log("warn", ["Missing another file"], "CONFIG"),
+    ]);
+    run.end();
+    expect(run.written.stdout).toContain(
+      "\nwarn CONFIG\nwarn CONFIG Missing project file (+1 more)\n",
+    );
+  });
+
+  it("keeps the full log's line count when a log has several lines", () => {
+    const run = collect(agentEnv, [log("error", ["a\nb\nc"])]);
+    run.end();
+    expect(run.written.stdout).toContain("(all 3 log lines)");
+  });
+
+  it("is ok with no errors, and takes the verdict's status and summary", () => {
+    const run = collect(agentEnv, [log("warn", ["careful"])], false);
+    expect(run.end({ status: "action_required", summary: "see above" })).toBe(2);
+    expect(run.written.stdout).toBe(
+      "nuxt build: action required. 1 warning see above.\nwarn careful\n",
+    );
+  });
+
+  it("hands everyone else the logs live and only returns the exit code", () => {
+    const run = collect({ CI: "true", GITLAB_CI: "true" }, logs);
+    expect(run.live).toHaveLength(logs.length);
+    expect(run.file).toEqual([]);
+    expect(run.end()).toBe(1);
+    expect(run.written).toEqual({ stdout: "", stderr: "" });
+  });
+
+  it("exits 0 when nothing failed", () => {
+    expect(collect(agentEnv, [log("success", ["done"])]).end()).toBe(0);
+    expect(collect({ CI: "true", GITLAB_CI: "true" }, []).end()).toBe(0);
   });
 });

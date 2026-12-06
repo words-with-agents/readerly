@@ -12,6 +12,7 @@ import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
 import { jsonlRenderer } from "./renderers/jsonl.ts";
 import { textRenderer } from "./renderers/text.ts";
+import { quoteShellArg } from "./shell.ts";
 import { withFlag } from "./verdict.ts";
 import type {
   Chunk,
@@ -136,12 +137,6 @@ function resolveIo(partial: Partial<Io> = {}): Io {
   };
 }
 
-const shellSafe = /^[\w@%+=:,./-]+$/;
-
-function quote(arg: string): string {
-  return shellSafe.test(arg) ? arg : `'${arg.replaceAll("'", "'\\''")}'`;
-}
-
 /** Resolves the profile; a bad reader flag becomes a stored failure and a profile without that flag. */
 function profileFor(
   base: Omit<Parameters<typeof resolveProfile>[0], "flags">,
@@ -235,7 +230,7 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
           ? (options.maxRows ?? 50)
           : Infinity,
     },
-    rerun: [...command, ...flags.rest.map(quote)].join(" "),
+    rerun: [...command, ...flags.rest.map(quoteShellArg)].join(" "),
     schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
     verbose:
       profile.verbosity === "verbose" &&
@@ -388,7 +383,10 @@ async function confirmFor(state: OutState<object>, question: ConfirmQuestion): P
   const step =
     flag === undefined
       ? undefined
-      : withFlag(state.rerun, requireExact === undefined ? flag : `${flag} ${quote(requireExact)}`);
+      : withFlag(
+          state.rerun,
+          requireExact === undefined ? flag : `${flag} ${quoteShellArg(requireExact)}`,
+        );
   return confirm({
     ...(step === undefined ? {} : { rerun: step }),
     ...question,
