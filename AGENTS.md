@@ -4,6 +4,7 @@ readerly works out who reads a CLI's output (a person, a coding agent, CI, a pip
 
 ## Rules
 
+- **No backwards compatibility.** When a format, flag, name or behaviour changes, delete the old one in the same change: no alias, fallback, migration, redirect or deprecation period, and no comment, test or doc about what it used to be. Code that reads the user's installed framework version or another tool's current format is not compatibility code.
 - `src/io.ts` is the only module that reads `process` or the clock. `Io` (`src/types.ts`) is the process boundary: the rest takes an `Io` or the part it needs, such as an `Env`, so a test or the docs demo passes a fake. `vite.config.ts` bans `process`, `node:process` and `Date.now` in `src/` outside `io.ts` for this reason. Keep it that way instead of adding a lint-disable.
 - `processIo()` reads `process` when called and uses getters, so importing readerly or never reading stdin opens nothing.
 - Reader detection order, color precedence, exit codes and JSON errors on stdout are the shared contract in `design/design.md`. Do not change one in code alone.

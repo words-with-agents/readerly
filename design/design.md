@@ -218,7 +218,7 @@ Terraform's rules: a `version` record first, every record has `type` and a reada
 
 ## The API: three layers, one build
 
-All three layers land together in one private package. Layers 1 and 2 are code moved out of vite-doctor and loadsheet, which parity tests prove. Layer 3, `createOut`, is new design: its output is checked against fleet's and glosslint's with golden files, and the consumer migrations remain the real test.
+All three layers land together in one private package. Layer 3, `createOut`, is new design: its output is checked against fleet's and glosslint's with golden files, and the consumer migrations remain the real test.
 
 ```ts
 // Layer 1: who reads
@@ -349,70 +349,11 @@ These rules hold in every tool; the arguments behind each are in its fold.
 :::
 ::
 
-## Migration order
-
-Doctor goes first because layers 1 and 2 are mostly its code moved out, so a byte-identical output test proves the move. That parity test, the hexagon, has to pass before anything else changes; Doctor's own behavior changes come in a second PR.
-
-```mermaid
-flowchart TB
-  m1["1 · vite-doctor on readerly"] --> parity{{"Doctor output byte-identical"}}
-  parity --> m2["2 · vite-doctor: annotations, color"]
-  parity --> m3["3 · loadsheet agent output"]
-  parity --> m4["3 · ViteHub prompts"]
-  m3 --> m5["4 · fleet + glosslint on createOut"]
-  m5 --> m6["5 · ViteHub JSON, command by command"]
-```
-
-| Step | Consumer | Removes | Breaks |
-| --- | --- | --- | --- |
-| 1 | vite-doctor | agent detection, `report-budget.ts`, annotation escaping, `detect-agent` | :badge[nothing]{color="success"} |
-| 2 | vite-doctor | its own color rule | :badge[annotations to stderr]{color="warning"} |
-| 3 | loadsheet | color block, `progress.ts` body | :badge[agents get agent output; `--all` removed, use `--full`]{color="warning"} |
-| 3 | ViteHub CLI | 6 prompt gates, setup failure writers | :badge[JSON moves to the shared envelope]{color="warning"} |
-| 4 | fleet, fleetrc | `say`, `emit`, `usageError` | :badge[quieter --json; JSON errors move to the shared envelope]{color="warning"} |
-| 4 | glosslint | color rule, 3 tree copies, 2 error classes | :badge[nothing]{color="success"} |
-
-- **vite-doctor keeps** `createReport`, its agent layout and its schemas; only the planner under them is generic. `std-env` stays too, since `src/doctor-process/client.ts:107` still imports it.
-- **loadsheet needs** an agent renderer and `why`/`fix` strings on findings, which its schema lacks (`schema/src/types.ts:562-603`). That is the change your comment on the output drop asked for.
-- **Step 3 needs no `createOut`:** loadsheet's agent output uses detection and the budget; ViteHub's fix uses the prompt parts.
-- **fleet tests the output channel and glosslint the diagnostic renderers.** Golden files of their output check `createOut` during the build; moving them onto it is the real test, before anything is published.
-- **ViteHub** moves its 76 hand-written JSON writes last, command by command.
-
-## Build plan
-
-Each unit has a check that proves it. U0 to U7 are this build, all in one private package; M1 to M6, the consumer migrations, are the next task. Waves of three: U1, U3, U4, then U2, U6, U7, then U5a and U5b.
-
-| Unit | Check |
-| --- | --- |
-| U0 private repo `loadsheet/readerly`, `"private": true` | builds; types resolve from every subpath |
-| U1 `detect` | env snapshots of 10 cases, incl. Codex in Cursor and leaked tmux; env changes between two calls |
-| U2 profile, color | precedence matrix: flag × tool env × reader |
-| U3 budget | Doctor's planner tests pass on the new import |
-| U4 github, envelope, tree | escape and cap tests; tree equals glosslint's strings |
-| U5a output channel | fleet's human output matches golden files of `say` and `emit`; its `--json` error is the shared envelope |
-| U5b diagnostic renderers | glosslint's snapshots as golden files; 5 golden files; agent output never over budget, line 1 the verdict |
-| U6 progress, prompt | Gemini snapshot: `ask` fails without reading stdin |
-| U7 nostics bridge | round trip of a nostics `Diagnostic` |
-| M1–M6 consumers (next task) | vite-doctor, glosslint and loadsheet snapshots unchanged; fleet's and ViteHub's JSON in the shared envelope; one no-hang test per ViteHub command |
-
-## What would change the plan
-
-| Risk | If it happens |
-| --- | --- |
-| Agent markers leak into human shells | keep turning off prompts and color, stop switching format (Vercel's position) |
-| `createOut` fits diagnostic tools only | if fleet or glosslint fights it in migration, change `createOut` before publishing; nothing is on npm yet |
-| Text vs JSON for agents unmeasured | flip the default in the renderer; records don't change |
-| Harness table goes stale | fixtures record harness version; a script dumps a live harness env |
-| Doctor parity fails | Doctor keeps its planner; the library ships a copy |
-| loadsheet stays dependency-free | the library stays at zero dependencies, or loadsheet vendors two files |
-
 > [!CAUTION]
 > **Not verified:** the TTY behavior of Gemini CLI, Cline and VS Code agents (from their source and docs, not live runs); the Windsurf, Copilot CLI and Pi markers; Grok's marker, since a live env dump was blocked (Grok Build usage balance exhausted, HTTP 402), and the Grok 1.0.92 binary contains `GROK_SESSION_ID`, `GROK_WORKSPACE_ROOT`, `GROK_SHELL` and `GROK_AGENT_ID`, none checked in a child shell; Codex 0.172's full env, since it declined to dump it; whether T3 sets `T3CODE_THREAD_ID` for Codex and Grok threads too; who parses fleet's JSON; that the 8,000-character default reads well to an agent; Fable's note that picocolors turns color on when `CI` is set, which would make "no color in Actions" one more Doctor change. **Corrected while checking:** ViteHub's setup failure has `missing`, `choices`, `rerun` and an exit code, but no literal `action_required` status yet; the design adds it.
 
 ::details{summary="Sources and method"}
 - **Method:** three research passes (detection, output and input negotiation, our repositories at `origin/main`), then a design pass by Fable 5.2, then my own check of its corrections against source.
-- **Version 2, after Fable 5.2's review:** the name moved to `@loadsheet/readerly`; 0.1.0 is layers 1 and 2 and `createOut` is 0.2.0; model lookup moved to `@loadsheet/harnesses`; `-v` stays `--version`; Doctor's parity PR is split from its behavior changes; `--format` no longer skips detection; prompts flush pending output; `--input` follows ViteHub's `<json|@file>`; the HTTP mapping is back. I checked each cited line in source.
-- **Version 3:** the package is unscoped `readerly` in the private repo `loadsheet/readerly`, `"private": true`, with the npm name claimed separately; the build delivers all three layers at once, `createOut` checked against fleet's and glosslint's output with golden files, and the consumer migrations move to the next task; the Grok and Codex env attempts are recorded under "Not verified".
 - **Live env:** this Claude Code 2.1.332 session under T3 on Linux: `CLAUDECODE=1`, `AI_AGENT=claude-code_2-1-332_agent`, `CLAUDE_EFFORT`, `CLAUDE_PID`, `T3CODE_THREAD_ID`, no model variable.
 - **Checked against source:** `vite-doctor.agent/v3` at `src/core/reports.ts:675`; ViteHub `packages/cli/src/setup/envelope.ts:57-71`; std-env imports in vite-doctor; Node floors ≥22.12 in all four packages I read (loadsheet 22.12, glosslint 22.18, vite-doctor 22.20, ViteHub CLI 24.15), so `styleText` is available.
 - **npm, 2026-11-29:** the working name `readout` taken (2.0.0), `squawk` taken, `agent-utils` unpublished in 2015. The unscoped `readerly` claim is a separate step.

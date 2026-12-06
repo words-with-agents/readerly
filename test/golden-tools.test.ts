@@ -1,6 +1,6 @@
 // design.md "The API": createOut's output is checked against fleet's and glosslint's.
 // The expected strings are copied from their own tests:
-// - fleet: skillfleet test/cli-contract.test.ts D5, test/cli.test.ts `list --json`, src/cli.ts usageError
+// - fleet: fleet test/cli-contract.test.ts D5, test/cli.test.ts `list --json`, src/cli.ts usageError
 // - glosslint: test/cli/check.test.ts
 import { describe, expect, it } from "vite-plus/test";
 import { failure, FailureError } from "../src/envelope.ts";

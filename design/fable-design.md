@@ -353,25 +353,7 @@ This is ViteHub's existing `SetupFailure` shape, with `missing`, `rerun` and exi
 | Annotations stream | stderr. | `tool &gt; report.txt` in CI keeps the file clean and the runner still sees them. Doctor writes them to stdout today, so this changes Doctor. |
 | Exit codes | 0 ok. 1 failed. 2 the invocation must change, for a usage error or missing input. 3 and up belong to the tool. | Reconciles "2 is usage" with ViteHub's "2 is input needed". Doctor's 3 and ViteHub's 3 and 4 stay. |
 
-## 9. Migration
-
-| Consumer | Deletes | Adopts | Breaking |
-|---|---|---|---|
-| vite-doctor | `agent-runtime.ts` detection, `report-budget.ts` (moves whole), the escape and cap code in `github-annotations.ts`, `detect-agent`, and `std-env` if nothing else uses it | `detect`, `resolveProfile`, `planBudget`, annotation encoder, `failure` | No flag changes. Detection becomes sync and knows more harnesses. `AI_AGENT=0` opts out. Annotations move to stderr. `FORCE_COLOR` now beats `NO_COLOR`. |
-| loadsheet | Color block (`main.ts:253-261`), `progress.ts` body | Profile, an agent default, `--format`, the shared footer. It needs a loadsheet agent renderer and `why`/`fix` strings on findings (`schema/src/types.ts:562-603` has none). | Agents get the agent report by default. That is the request. `--json` stays. `--full` keeps the full renderer and also lifts the row caps, which `--all` did. `--all` is removed; use `--full`. |
-| fleet, fleetrc | `jsonRequested`, `say`, `emit`, `usageError` (`fleet/src/cli.ts:326-363`) | `out.log`, `out.set`, `out.fail` | Under `--json`, human lines no longer go to stderr. The `{ ok: false, error }` document is replaced by the shared envelope. |
-| glosslint | Color rule (`cli.ts:667`), three tree copies, two error classes mapped by hand | `tree`, color, generic renderers | None. `--format` gains `agent` and `jsonl`. `print md\|json` is content, untouched. |
-| ViteHub CLI | Six prompt gates, readline prompts, `setupFailure`, `writeSetupError`, `writeSetupJson` | `readerly/prompt`, `failure`, the nostics bridge, then `out`, one command at a time | `schemaVersion: 1` documents are replaced by the shared envelope. |
-
-Order:
-
-1. **vite-doctor goes first, for layers 1 and 2.** The library is mostly Doctor's code moved out. A byte-identical parity test proves the move without any new design.
-2. **glosslint is the first layer 3 consumer.** It has one command, two formats and no published agent schema.
-3. **loadsheet**, which is the request that started this.
-4. **fleet and fleetrc**, in the same repository as loadsheet (`packages/fleet`, `packages/fleetrc`).
-5. **ViteHub.** Prompts go first, since that fixes a real hang. The 76 JSON writes follow, command by command.
-
-## 10. Build plan
+## 9. Build plan
 
 | Unit | Check | After |
 |---|---|---|
@@ -390,19 +372,18 @@ Order:
 
 Parallel waves, three at a time: U1, U3, U4. Then U2 and U8 with M1 preparation. Then U5 and U6. Then M2 and M3 with U7.
 
-## 11. Questions for you
+## 10. Questions for you
 
 1. **Name and home.** `readerly`, in its own repository under `onmax`? Default: yes, after checking npm.
 2. **Agent format.** Compact text for new tools while Doctor keeps JSON `agent/v3`? Default: yes. Converge only after a small eval that compares the two on real fix tasks.
 3. **Model detection.** Is a published library reading `~/.claude` transcripts and `/proc` acceptable? Default: yes, only in `readerly/model`, only when a tool calls it, built last.
 
-## 12. Risks and what would reverse this
+## 11. Risks and what would reverse this
 
 - **Markers are voluntary, undocumented, and leak into human shells.** The weak tier, `AI_AGENT=0` and the stderr notice limit the damage. If people report agent output in their own terminal more than rarely, detection keeps turning off prompts and color but stops changing the format. That is Vercel's position.
 - **Layer 3 may fit diagnostics tools and nothing else.** ViteHub is the test. If more than a third of its commands end up on `out.write()`, drop the generic renderers and keep layers 1 and 2.
 - **Text against JSON for agents is unmeasured.** Records are the same either way, so flipping the default is a renderer change.
 - **The table rots.** detect-agent renamed its ids in August 2026. Each fixture records the harness version, and a script dumps the env of a live harness into a new fixture.
-- **Parity fails.** If Doctor's output is not byte-identical after M1, Doctor keeps its planner, the library ships a copy, and I report why.
 - **loadsheet has no dependencies today.** `readerly` must stay at zero. If it ever needs one, loadsheet vendors the two files it uses.
 - **std-env could gain call-time detection and a parsed `AI_AGENT`.** Then the table could be replaced. `Detection` would not change.
 
