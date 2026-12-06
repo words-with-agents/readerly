@@ -210,7 +210,7 @@ describe("consolaCollector", () => {
     date: new Date(Date.UTC(2026, 11, 6, 10, 0, seconds)),
   });
 
-  function collect(env: Env, logs: ConsolaLogLike[], full = true) {
+  function collect(env: Env, logs: ConsolaLogLike[], fullPath: string | false = ".nuxt/build.log") {
     const written = { stdout: "", stderr: "" };
     const file: string[] = [];
     const io = {
@@ -224,7 +224,9 @@ describe("consolaCollector", () => {
       command: "build",
       io,
       fallback: { log: (logObj) => void live.push(logObj) },
-      ...(full && { full: { path: ".nuxt/build.log", write: (chunk) => void file.push(chunk) } }),
+      ...(fullPath !== false && {
+        full: { path: fullPath, write: (chunk) => void file.push(chunk) },
+      }),
     });
     for (const entry of logs) reporter.log(entry, { options: {} });
     return { end, written, file, live, before: { ...written } };
@@ -262,6 +264,58 @@ describe("consolaCollector", () => {
     const run = collect(agentEnv, logs);
     expect(run.file.join("")).toContain("error og-image renderer timed out for /b.png\n");
     expect(run.file).toHaveLength(logs.length);
+  });
+
+  it("keeps the agent format despite the tool's format env override", () => {
+    const run = collect({ ...agentEnv, NUXT_FORMAT: "json" }, [log("warn", ["careful"])], false);
+    expect(run.end()).toBe(0);
+    expect(run.written.stdout).toBe("nuxt build: ok. 1 warning from 1 logs in 0s.\nwarn careful\n");
+  });
+
+  it("writes the report through a consola-wrapped stdout without capturing it", () => {
+    const written: string[] = [];
+    const file: string[] = [];
+    const stdout = { write: (chunk: string) => void written.push(chunk) };
+    const { reporter, end } = consolaCollector({
+      tool: "nuxt",
+      io: { env: agentEnv, stdout },
+      full: { path: "build.log", write: (chunk) => void file.push(chunk) },
+    });
+    const logger = createConsola({ reporters: [reporter], stdout: stdout as never, throttle: 0 });
+    logger.wrapStd();
+    try {
+      logger.warn("careful");
+      expect(written).toEqual([]);
+      expect(end()).toBe(0);
+      expect(written).toEqual([
+        "nuxt: ok. 1 warning from 1 logs in 0s.\nwarn careful\nnext: cat build.log   (all 1 log lines)\n",
+      ]);
+      expect(file).toEqual(["warn careful\n"]);
+    } finally {
+      logger.restoreStd();
+    }
+  });
+
+  it.each([
+    ["build logs/output.log", "'build logs/output.log'"],
+    ["-", "./-"],
+    ["-build's.log", "'./-build'\\''s.log'"],
+  ])("prints the full-log path %s as one filename", (path, arg) => {
+    const run = collect(agentEnv, [log("warn", ["careful"])], path);
+    run.end();
+    expect(run.written.stdout).toContain(`next: cat ${arg}   (all 1 log lines)`);
+  });
+
+  it("keeps uncoded messages separate from matching codes and tags", () => {
+    const run = collect(agentEnv, [
+      log("warn", ["CONFIG"]),
+      log("warn", ["[CONFIG] Missing project file"]),
+      log("warn", ["Missing another file"], "CONFIG"),
+    ]);
+    run.end();
+    expect(run.written.stdout).toContain(
+      "\nwarn CONFIG\nwarn CONFIG Missing project file (+1 more)\n",
+    );
   });
 
   it("keeps the full log's line count when a log has several lines", () => {

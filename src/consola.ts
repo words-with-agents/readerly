@@ -3,6 +3,7 @@ import { detect } from "./detect.ts";
 import { githubAnnotations } from "./github.ts";
 import { processIo } from "./io.ts";
 import { createOut, type Verdict } from "./out.ts";
+import { quoteShellArg } from "./shell.ts";
 import type { Detection, Io, Severity, Status, Writer } from "./types.ts";
 
 /** A consola log object as reporters get it, by shape: readerly does not depend on consola. */
@@ -22,6 +23,11 @@ export interface ConsolaLogLike {
  * one is `__write`, so the reporter writes through it as consola's own reporters do.
  */
 export type ConsolaStream = Writer & { __write?: (chunk: string) => unknown };
+
+function writeUnwrapped(target: ConsolaStream, chunk: string): void {
+  if (target.__write) target.__write.call(target, chunk);
+  else target.write(chunk);
+}
 
 /** A consola reporter, by shape. */
 export interface ConsolaReporterLike {
@@ -74,9 +80,7 @@ export function consolaReporter(options: ConsolaReporterOptions = {}): ConsolaRe
         text += `\n${githubAnnotations([record]).trimEnd()}`;
       }
       const name = logObj.level < 2 ? "stderr" : "stdout";
-      const target = ctx.options[name] ?? stream(name);
-      if (target.__write) target.__write.call(target, `${text}\n`);
-      else target.write(`${text}\n`);
+      writeUnwrapped(ctx.options[name] ?? stream(name), `${text}\n`);
     },
   };
 }
@@ -147,7 +151,7 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
             .split(/\n\s*\n/)[0] ?? "";
         const token = /^\[([^\]]+)\]\s*/.exec(paragraph);
         const code = token?.[1] ?? (tag || undefined);
-        const key = `${severity}\0${code ?? message}`;
+        const key = `${severity}\0${code === undefined ? `message\0${message}` : `code\0${code}`}`;
         const group = groups.get(key);
         if (group) group.count++;
         else
@@ -161,11 +165,20 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
     },
     end: (verdict) => {
       if (!collecting) return exitFor[verdict?.status ?? (errors > 0 ? "failed" : "ok")];
+      const real = processIo();
       const out = createOut({
         tool,
         detection,
+        argv: ["--format", "agent"],
         ...(command === undefined ? {} : { command }),
-        ...(options.io === undefined ? {} : { io: options.io }),
+        io: {
+          get env() {
+            return options.io?.env ?? real.env;
+          },
+          stdout: {
+            write: (chunk) => writeUnwrapped(options.io?.stdout ?? real.stdout, chunk),
+          },
+        },
       });
       for (const { severity, code, message, count } of groups.values()) {
         out[severity]({
@@ -173,7 +186,10 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
           message: count > 1 ? `${message} (+${count - 1} more)` : message,
         });
       }
-      if (full) out.next(`cat ${full.path}`, `all ${lines} log lines`);
+      if (full) {
+        const path = full.path.startsWith("-") ? `./${full.path}` : full.path;
+        out.next(`cat ${quoteShellArg(path)}`, `all ${lines} log lines`);
+      }
       const summary =
         verdict?.summary ?? (logs > 0 ? `from ${logs} logs in ${span(last - first)}` : undefined);
       return out.end({
