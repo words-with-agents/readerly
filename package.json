@@ -1,6 +1,6 @@
 {
   "name": "readerly",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Reader-aware output for CLIs: detects whether a person, a coding agent, CI or a pipe reads the output and shapes it for that reader.",
   "keywords": [
     "agent",
