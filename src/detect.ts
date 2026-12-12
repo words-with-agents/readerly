@@ -1,7 +1,7 @@
 import { ciName } from "./ci.ts";
 import { processIo } from "./io.ts";
 import { harnesses, hasMarker, isFalsy, type Marker } from "./registry.ts";
-import type { AgentInfo, Detection, Env, Io, Reader } from "./types.ts";
+import type { AgentInfo, Detection, Env, Reader } from "./types.ts";
 
 export { ciName } from "./ci.ts";
 export { harnesses, type HarnessRow, type Marker } from "./registry.ts";
@@ -27,17 +27,16 @@ const bareTruthy = new Set(["1", "true", "yes", "on"]);
 
 /** Who reads the output: an agent, CI, a person at a terminal, or a pipe, and why. Synchronous; writes nothing. */
 export function detect(input: DetectInput = {}): Detection {
-  let io: Io | undefined;
-  const real = (): Io => (io ??= processIo());
-  const env = input.env ?? real().env;
-  const stdout = input.stdout ?? real().stdout;
+  const real = processIo();
+  const env = input.env ?? real.env;
+  const stdout = input.stdout ?? real.stdout;
   const streams = {
     stdout: {
       isTTY: stdout.isTTY === true,
       ...(typeof stdout.columns === "number" ? { columns: stdout.columns } : {}),
     },
-    stderr: { isTTY: (input.stderr ?? real().stderr).isTTY === true },
-    stdin: { isTTY: (input.stdin ?? real().stdin).isTTY === true },
+    stderr: { isTTY: (input.stderr ?? real.stderr).isTTY === true },
+    stdin: { isTTY: (input.stdin ?? real.stdin).isTTY === true },
   };
   const ci = ciName(env);
   const done = (reader: Reader, reason: string, agent?: AgentInfo): Detection => ({

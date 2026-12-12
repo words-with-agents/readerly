@@ -1,7 +1,7 @@
 import { formatWithOptions, stripVTControlCharacters } from "node:util";
 import { detect } from "./detect.ts";
 import { githubAnnotations } from "./github.ts";
-import { processIo } from "./io.ts";
+import { resolveIo } from "./io.ts";
 import { createOut, type Verdict } from "./out.ts";
 import { quoteShellArg } from "./shell.ts";
 import type { Detection, Io, Severity, Status, Writer } from "./types.ts";
@@ -40,7 +40,7 @@ export interface ConsolaReporterLike {
 export interface ConsolaReporterOptions {
   /** Who reads the output; defaults to `detect()` over `io`. */
   detection?: Detection;
-  /** The streams and env to fall back on; defaults to `processIo()`. */
+  /** The streams and env to fall back on; read from the process when absent. */
   io?: Partial<Io>;
   /** The reporter a person and other CI get, such as consola's own. */
   fallback?: ConsolaReporterLike;
@@ -59,14 +59,11 @@ const severities = new Map<string, Severity>([
  * 2 (fatal, error, warn) go to stderr and the rest to stdout.
  */
 export function consolaReporter(options: ConsolaReporterOptions = {}): ConsolaReporterLike {
-  const { io = {}, fallback } = options;
-  // detect() reads whatever `io` lacks from the process, the same way.
+  const { fallback } = options;
+  const io = resolveIo(options.io);
   const detection = options.detection ?? detect(io);
   const github = detection.reader === "ci" && detection.ci?.name === "github-actions";
   const own = detection.reader === "agent" || github ? undefined : fallback;
-  let real: Io | undefined;
-  const stream = (name: "stdout" | "stderr"): ConsolaStream =>
-    io[name] ?? (real ??= processIo())[name];
 
   return {
     log(logObj, ctx) {
@@ -80,7 +77,7 @@ export function consolaReporter(options: ConsolaReporterOptions = {}): ConsolaRe
         text += `\n${githubAnnotations([record]).trimEnd()}`;
       }
       const name = logObj.level < 2 ? "stderr" : "stdout";
-      writeUnwrapped(ctx.options[name] ?? stream(name), `${text}\n`);
+      writeUnwrapped(ctx.options[name] ?? io[name], `${text}\n`);
     },
   };
 }
@@ -121,7 +118,8 @@ function span(ms: number): string {
  */
 export function consolaCollector(options: ConsolaCollectorOptions): ConsolaCollector {
   const { tool, command, full, ...reporterOptions } = options;
-  const detection = options.detection ?? detect(options.io ?? {});
+  const io = resolveIo(options.io);
+  const detection = options.detection ?? detect(io);
   const live = consolaReporter({ ...reporterOptions, detection });
   const collecting = detection.reader === "agent";
   const groups = new Map<string, LogGroup>();
@@ -165,20 +163,12 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
     },
     end: (verdict) => {
       if (!collecting) return exitFor[verdict?.status ?? (errors > 0 ? "failed" : "ok")];
-      const real = processIo();
       const out = createOut({
         tool,
         detection,
         argv: ["--format", "agent"],
         ...(command === undefined ? {} : { command }),
-        io: {
-          get env() {
-            return options.io?.env ?? real.env;
-          },
-          stdout: {
-            write: (chunk) => writeUnwrapped(options.io?.stdout ?? real.stdout, chunk),
-          },
-        },
+        io: { env: io.env, stdout: { write: (chunk) => writeUnwrapped(io.stdout, chunk) } },
       });
       for (const { severity, code, message, count } of groups.values()) {
         out[severity]({
