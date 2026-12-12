@@ -94,6 +94,9 @@ function markerHit(env: Env, tier: "strong" | "weak"): Hit | undefined {
     const marker = row[tier]?.find((candidate) => hasMarker(env, candidate));
     if (marker !== undefined) return { id: row.id, name: markerName(marker) };
   }
+  if (tier === "strong" && env.AGENT === "goose" && env.GOOSE_TERMINAL === "1") {
+    return { id: "goose", name: "GOOSE_TERMINAL" };
+  }
   if (tier === "strong" || isFalsy(env.AGENT)) return undefined;
   const named = env.AGENT?.trim().toLowerCase();
   const id = harnesses.find((row) => row.id === named)?.id ?? "unknown";

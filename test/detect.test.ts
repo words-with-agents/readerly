@@ -129,6 +129,15 @@ describe("detection order", () => {
     expect(run({ AGENT: "0" }).reader).toBe("pipe");
   });
 
+  it("recognizes the Goose shell on a terminal only with both markers", () => {
+    const shell = { AGENT: "goose", GOOSE_TERMINAL: "1" };
+    expect(run(shell, true).agent).toEqual({ id: "goose", strength: "strong" });
+    expect(run({ AGENT: "goose" }, true).reader).toBe("terminal");
+    expect(run({ GOOSE_TERMINAL: "1" }, true).reader).toBe("terminal");
+    expect(run({ ...shell, AI_AGENT: "0" }, true).reader).toBe("terminal");
+    expect(run({ ...shell, AI_AGENT: "codex" }, true).agent?.id).toBe("codex");
+  });
+
   it("T3CODE_THREAD_ID alone is a weak t3-code marker", () => {
     expect(run({ T3CODE_THREAD_ID: "t-1" }).agent).toEqual({
       id: "t3-code",

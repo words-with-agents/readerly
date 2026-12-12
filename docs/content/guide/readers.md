@@ -49,7 +49,7 @@ Every strong marker is checked across all harnesses before any weak marker, so C
 | `copilot`\* | | | | |
 | `grok`\* | | `GROK_SESSION_ID`, `GROK_AGENT_ID` | `GROK_SESSION_ID` | |
 | `kiro`\* | | `TERM_PROGRAM=kiro` | | |
-| `goose`\* | | `GOOSE_TERMINAL` | | |
+| `goose`\* | `AGENT=goose` together with `GOOSE_TERMINAL=1` | `GOOSE_TERMINAL` alone | | |
 | `replit`\* | | `REPL_ID` | | |
 | `windsurf`\* | | `WINDSURF_CASCADE_TERMINAL` | | |
 | `pi`\* | | | | |
