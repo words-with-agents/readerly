@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { createInterface } from "node:readline";
 import { FailureError, actionRequired, failure } from "./envelope.ts";
-import { processIo } from "./io.ts";
+import { resolveIo } from "./io.ts";
 import type { Detection, Env, Io, Missing, Profile, StdinLike } from "./types.ts";
 
 /** What `ask` and `confirm` share: where a value can come from and what to say when none does. */
@@ -61,7 +61,7 @@ function usage(message: string, fix?: string): FailureError {
 }
 
 function envOf(spec: PromptSpec): Env {
-  return spec.io?.env ?? processIo().env;
+  return resolveIo(spec.io).env;
 }
 
 function source(spec: PromptSpec, step: "flag" | "input" | "env"): string {
@@ -124,8 +124,7 @@ const unread = new WeakMap<object, string[]>();
 
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
 function session(spec: PromptSpec): Session {
-  const stdin = spec.io?.stdin ?? processIo().stdin;
-  const stderr = spec.io?.stderr ?? processIo().stderr;
+  const { stdin, stderr } = resolveIo(spec.io);
   if (!isOpenStream(stdin)) {
     return {
       question: (text) => {
@@ -288,7 +287,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 async function readStdin(io?: Partial<Io>): Promise<string> {
-  const stdin = io?.stdin ?? processIo().stdin;
+  const { stdin } = resolveIo(io);
   const unreadable = usage("--input @- could not read stdin.");
   if (!isReadable(stdin)) throw unreadable;
   const chunks: Buffer[] = [];

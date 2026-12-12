@@ -4,7 +4,7 @@ import { createStyle } from "./color.ts";
 import { detect } from "./detect.ts";
 import { FailureError, toFailure } from "./envelope.ts";
 import { readerFlags } from "./flags.ts";
-import { processIo } from "./io.ts";
+import { resolveIo } from "./io.ts";
 import { resolveProfile } from "./profile.ts";
 import { createProgress } from "./progress.ts";
 import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
@@ -115,26 +115,6 @@ const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 }
 /** A table's own entry for `format`, so a format named `toString` finds no inherited method. */
 function own<T>(table: Partial<Record<string, T>> | undefined, format: string): T | undefined {
   return table && Object.hasOwn(table, format) ? table[format] : undefined;
-}
-
-/** The streams and clock from `partial`, falling back to the process when each is first read. */
-function resolveIo(partial: Partial<Io> = {}): Io {
-  const real = processIo();
-  return {
-    get env() {
-      return partial.env ?? real.env;
-    },
-    get stdout() {
-      return partial.stdout ?? real.stdout;
-    },
-    get stderr() {
-      return partial.stderr ?? real.stderr;
-    },
-    get stdin() {
-      return partial.stdin ?? real.stdin;
-    },
-    now: () => (partial.now ? partial.now() : real.now()),
-  };
 }
 
 /** Resolves the profile; a bad reader flag becomes a stored failure and a profile without that flag. */

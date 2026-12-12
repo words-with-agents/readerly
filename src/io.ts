@@ -20,3 +20,23 @@ export function processIo(): Io {
     now: () => Date.now(),
   };
 }
+
+/** The streams, env and clock from `partial`, each read from the process when it lacks one, on first use. */
+export function resolveIo(partial: Partial<Io> = {}): Io {
+  const real = processIo();
+  return {
+    get env() {
+      return partial.env ?? real.env;
+    },
+    get stdout() {
+      return partial.stdout ?? real.stdout;
+    },
+    get stderr() {
+      return partial.stderr ?? real.stderr;
+    },
+    get stdin() {
+      return partial.stdin ?? real.stdin;
+    },
+    now: () => partial.now?.() ?? real.now(),
+  };
+}
