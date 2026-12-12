@@ -110,6 +110,8 @@ flowchart TB
 | Cursor CLI | `CURSOR_AGENT` | :badge[pipe]{color="success"} |
 | Cursor IDE agent | `CURSOR_EXTENSION_HOST_ROLE=agent-exec` | :badge[pipe]{color="neutral"} |
 
+The [Goose shell](https://github.com/block/goose/blob/b87aff279222ebf269f228651120043023c749bf/crates/goose/src/agents/platform_extensions/developer/shell.rs#L709-L714) sets `AGENT=goose` and `GOOSE_TERMINAL=1` together. The pair identifies an agent even on a terminal. Each variable alone remains a weak marker.
+
 Weak markers include `CURSOR_TRACE_ID` (also set in a human Cursor terminal), `AGENT`, `REPL_ID` and `TERM_PROGRAM=kiro`. Checking every strong row before any weak row fixes the case where detect-agent reports Codex inside a Cursor terminal as Cursor. The registry is data, one row per harness, with the same ids as the `@loadsheet/harnesses` adapters: claude-code, codex, cursor, gemini, grok, kiro, opencode, pi and t3-code. Grok and Pi have no confirmed marker yet; see "Not verified" below. Amp, Goose, Augment, Windsurf, Replit, Devin and Jules are in the research table.
 
 ## One command, five readers
