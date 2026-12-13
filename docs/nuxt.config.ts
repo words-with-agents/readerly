@@ -84,7 +84,7 @@ export default defineNuxtConfig({
   docs: {
     site: {
       name: 'readerly',
-      url: 'https://readerly.loadsheet.dev',
+      url: 'https://readerly.wordswithagents.com',
       description: 'Reader-aware output for CLIs: one command, shaped for a person, a coding agent, CI, a pipe or a program.',
       logo: { light: '/logo-mark-small.svg', dark: '/logo-mark-small-dark.svg' },
     },
@@ -110,7 +110,10 @@ export default defineNuxtConfig({
   nitro: {
     cloudflare: {
       wrangler: {
-        routes: [{ pattern: 'readerly.loadsheet.dev', custom_domain: true }],
+        routes: [
+          { pattern: 'readerly.wordswithagents.com', custom_domain: true },
+          { pattern: 'readerly.loadsheet.dev', custom_domain: true },
+        ],
         workers_dev: false,
         // The public key of the ViteHub Console link (app 8a22e94f), so the Console's signed requests verify.
         vars: { VITEHUB_CONSOLE_KEY_CONSOLE_8A22E94F: 'Z1eDEPq8gLZAt36SHMJMu6g1ROPiZV-XQINN8SFVDiU' },
