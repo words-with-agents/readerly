@@ -101,7 +101,7 @@ import { explain } from "./explain.ts";
 process.exitCode = await explain(process.argv.slice(2));
 ```
 
-At a terminal, the heading and bullets render in color and backticks are removed:
+At a terminal, the verdict, heading and inline code print in color; backticks drop and bullets appear:
 
 ```sh
 node main.ts ACME001
@@ -141,7 +141,7 @@ With `--json`, the document carries the raw Markdown in `answer`.
 
 ## Progress
 
-Call `out.progress(label)` for stderr-only progress that stays silent for 2 seconds. A terminal updates one bar line in place and clears it on `stop()`. CI and pipes print a plain line every 5 seconds. Formats `agent`, `json`, `jsonl` and `--quiet` do nothing. Pass `doneBytes` and `totalBytes` for byte progress.
+`out.progress(label)` stays silent for 2 seconds. A TTY stderr shows a bar cleared by `stop()`. Otherwise updates print plain lines at most once every 5 seconds. Only non-quiet `text` shows progress (`agent`, `json`, `jsonl` and `--quiet` do nothing). Pass `doneBytes` and `totalBytes` to track bytes.
 
 ```ts [check.ts]
 import { setTimeout as sleep } from "node:timers/promises";
@@ -161,7 +161,7 @@ out.info("Checked " + files.length + " files");
 process.exitCode = out.end();
 ```
 
-In a pipe, stderr prints:
+With stdout, stderr and stdin redirected (piping stdout alone leaves stderr on the terminal), stderr prints these lines (timing varies):
 
 ```sh
 node check.ts
@@ -213,7 +213,7 @@ error ACME_E001 src/app.ts:12:3 module "left-pad" failed to load. fix: run "npm 
 ## consola
 
 ```sh
-pnpm add consola
+pnpm add consola nostics
 ```
 
 Pair `consolaReporter` with `nosticsFormatter` when your logger prints the level itself. Terminals keep `fallback`, while agents and GitHub Actions get plain lines with backticks kept.

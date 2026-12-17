@@ -59,14 +59,14 @@ interface Renderer<Result extends object = object> {
 }
 ```
 
-Renderers are synchronous and never write directly; readerly writes `stdout`, then `stderr`. Optional `entry` runs per item (`undefined` defers), and `render` runs before prompts and at `out.end()`.
+Renderers are synchronous and never write directly; readerly writes `stdout`, then `stderr`. Optional `entry` runs per item (`undefined` defers); `render` runs before prompts, at `out.end()` and at `out.fail()`.
 
 | Field | Holds |
 | --- | --- |
 | `RunState.tool`, `command`, `version`, `schema` | Values passed to `createOut`. |
-| `RunState.rerun` | Shell-quoted invocation without reader flags. |
+| `RunState.rerun` | Tool and command plus shell-quoted `rest` arguments. |
 | `RunState.entries`, `counts`, `result` | Entries in order, `{ error, warn, info }`, and `out.set()` data. |
-| `RunState.status`, `summary`, `failure`, `answer` | Verdict fields, failure, and `out.write()` text. |
+| `RunState.status`, `summary`, `failure`, `answer` | Verdict fields, failure from `out.fail()` or a rejected reader flag, and `out.write()` text. |
 | `RunState.part`, `before` | `"whole"`, `"head"` or `"tail"`, and prior `{ counts, status, summary }`. |
 | `RenderContext.profile`, `style`, `maxRows` | Profile, color-gated `Style`, and row cap (`Infinity` off terminal `text` or under `--full`). |
 | `Chunk.stdout`, `stderr` | Strings for readerly to write. |

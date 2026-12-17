@@ -108,7 +108,7 @@ For a thrown nostics `Diagnostic` or evlog `EvlogError`, readerly reads `code`, 
 
 ## `action_required`
 
-An **`action_required`** failure stops with exit code `2` when required caller input is missing. It carries `missing` (`field`, plus optional `flag`, `env` and `choices`) and `rerun` without reader flags.
+An **`action_required`** failure stops with exit code `2` when required caller input is missing. It carries `missing` (`field`, plus optional `flag`, `env` and `choices`) and an optional `rerun`. That `rerun` is generated from the invocation and `flag` without reader flags, or supplied by you.
 
 ```ts [deploy.ts]
 import { parseArgs } from "node:util";

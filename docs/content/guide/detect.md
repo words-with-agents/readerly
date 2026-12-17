@@ -6,7 +6,7 @@ navigation.group: Reference
 icon: i-lucide-radar
 ---
 
-Reference for `readerly/detect` and `readerly/profile` ([Readers](/guide/readers)).
+These [detection](/guide/readers) and profile examples redirect stdout, stderr and stdin.
 
 ## readerly/detect
 
@@ -19,7 +19,7 @@ interface Detection { reader: Reader; reason: string; agent?: AgentInfo; ci?: { 
 interface AgentInfo { id: string; strength: "declared" | "strong" | "weak"; raw?: string; version?: string; mode?: "agent" | "harness"; sessionId?: string; effort?: string; wrapper?: { id: string; threadId?: string } }
 ```
 
-Synchronous and silent; missing fields read from `processIo()`. Passing `agent: true` still fills `agent` from `AI_AGENT` or markers; `agent: false` skips agent detection.
+Synchronous and silent; missing fields read from `processIo()`. Passing `agent: true` forces the reader and includes matching `agent` details (an `AI_AGENT` opt-out suppresses marker details). Passing `agent: false` skips agent detection.
 
 ```ts [detect.ts]
 import { detect } from "readerly/detect";
@@ -83,7 +83,7 @@ Bare markers match when set and not `0`, `false`, `no`, `off` or empty (trimmed,
 | `goose` | `AGENT=goose` + `GOOSE_TERMINAL=1` (`marker:GOOSE_TERMINAL`) | `GOOSE_TERMINAL` alone | | |
 | `replit` | | `REPL_ID` | | |
 | `windsurf` | | `WINDSURF_CASCADE_TERMINAL` | | |
-| `pi` | | | | `AI_AGENT` only |
+| `pi` | | | | `AI_AGENT=pi` or weak `AGENT=pi` |
 | `t3-code` | | `T3CODE_THREAD_ID` | `T3CODE_THREAD_ID` | `wrapper` beside another agent |
 
 Bare non-falsy `AGENT` is a weak marker (`weak:AGENT`) giving a matching lowercased `id` or `"unknown"`.
@@ -109,16 +109,24 @@ function ciName(env: Env): string | undefined
 
 Returns the first matching provider, `"generic"` for bare `CI`, or `undefined` (including `CI=0`/`false`/`no`/`off`, even with `GITHUB_ACTIONS`). Only `github-actions` changes `createOut` output; `CODEX_CI` is a Codex marker.
 
-| `ci.name` | Variable | `ci.name` | Variable |
-| --- | --- | --- | --- |
-| `github-actions` | `GITHUB_ACTIONS` | `teamcity` | `TEAMCITY_VERSION` |
-| `gitlab` | `GITLAB_CI` | `drone` | `DRONE` |
-| `circleci` | `CIRCLECI` | `woodpecker` | `CI=woodpecker` |
-| `travis` | `TRAVIS` | `appveyor` | `APPVEYOR` |
-| `buildkite` | `BUILDKITE` | `vercel` | `VERCEL` |
-| `azure-pipelines` | `TF_BUILD` | `netlify` | `NETLIFY` |
-| `bitbucket` | `BITBUCKET_BUILD_NUMBER` | `cloudflare-pages` | `CF_PAGES` |
-| `jenkins` | `JENKINS_URL` | `generic` | `CI` |
+| `ci.name` | Variable |
+| --- | --- |
+| `github-actions` | `GITHUB_ACTIONS` |
+| `gitlab` | `GITLAB_CI` |
+| `circleci` | `CIRCLECI` |
+| `travis` | `TRAVIS` |
+| `buildkite` | `BUILDKITE` |
+| `azure-pipelines` | `TF_BUILD` |
+| `bitbucket` | `BITBUCKET_BUILD_NUMBER` |
+| `jenkins` | `JENKINS_URL` |
+| `teamcity` | `TEAMCITY_VERSION` |
+| `drone` | `DRONE` |
+| `woodpecker` | `CI=woodpecker` |
+| `appveyor` | `APPVEYOR` |
+| `vercel` | `VERCEL` |
+| `netlify` | `NETLIFY` |
+| `cloudflare-pages` | `CF_PAGES` |
+| `generic` | `CI` |
 
 ## readerly/profile
 

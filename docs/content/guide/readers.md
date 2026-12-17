@@ -30,6 +30,8 @@ import { detect } from "readerly/detect";
 console.log(JSON.stringify(detect(), null, 2));
 ```
 
+These runs redirect stdout, stderr and stdin, so every `isTTY` is `false` (at a terminal, the opt-out below returns `terminal` instead of `pipe`).
+
 ```sh
 CLAUDECODE=1 node detect.ts
 ```

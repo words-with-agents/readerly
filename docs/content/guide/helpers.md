@@ -34,7 +34,7 @@ Returns `colorDecision(input).enabled`.
 function createStyle(enabled: boolean): Style
 ```
 
-Returns a browser-safe `(format, text) => string` (no Node imports). Passing `false` leaves `text` unchanged; `true` emits `styleText`-compatible ANSI codes for `STYLE_CODES` names (skipping `"none"`) and `#rgb`/`#rrggbb` hex, throwing `TypeError` on unknown names or invalid hex.
+Returns a browser-safe `(format, text) => string` (no Node imports). Passing `false` leaves `text` unchanged. Passing `true` emits `styleText` ANSI names (`bold`, `dim`, `red`, `bgRed`, `gray`; `"none"` is skipped) and `#rgb`/`#rrggbb` hex, throwing `TypeError` on unknown names or invalid hex.
 
 ```ts [color.ts]
 import { createOut } from "readerly";
@@ -79,7 +79,7 @@ function planBudget(fixed: number, groups: readonly BudgetGroup[], maxChars: num
 interface BudgetGroup { tier: number; header: number; rows: number[]; detail: number }
 ```
 
-Returns `BudgetUnit[]` fitting in `maxChars` after `fixed` (`tier` lower first; `detail` enters whole groups only when nothing is hidden).
+Returns `BudgetUnit[]` fitting in `maxChars` characters after `fixed` (head and footer). Each group measures `header`, each entry in `rows`, and extra `detail` in characters. Lower `tier` plans first; once all rows fit, `detail` enters whole groups that fit.
 
 ### planGroups
 
@@ -213,7 +213,7 @@ node annotate.ts
 function createProgress(label: string, options?: ProgressOptions): Progress
 ```
 
-Always prints on stderr (ignores format and `--quiet`); returns `{ update, stop }`.
+Targets stderr after 2 seconds unless stopped (ignores format and `--quiet`); returns `{ update, stop }`.
 
 | Option or rule | Default / behavior |
 | --- | --- |
@@ -239,7 +239,7 @@ function ask(spec: AskSpec): Promise<string>
 function confirm(spec: ConfirmSpec): Promise<boolean>
 ```
 
-Prompt only with prompt-capable `detection`, `profile.interactive` and `text`; throw `FailureError` (exit `2`) on bad or missing values. For `ask`, `--input` numbers and booleans stringify while other non-strings fail; reruns place `<flag> <name>` before `--`.
+Prompt only with prompt-capable `detection`, `profile.interactive` and `text`; throw `FailureError` (exit `2`) on bad or missing values. For `ask`, `--input` numbers and booleans stringify while other non-strings fail. Direct calls supply `rerun` themselves; `out.ask` inserts `<flag> <name>` before `--` when given a flag. `createOut` supplies `profile`, `input`, `flush`, `onDefault` and `io` for both question types.
 
 | Spec field | Applies to | Meaning |
 | --- | --- | --- |

@@ -6,7 +6,13 @@ navigation.group: Get started
 icon: i-lucide-book-open
 ---
 
-readerly detects who runs your CLI and formats output for that **reader** (`terminal`, `agent`, `ci` or `pipe`). A **coding agent** is a tool such as Claude Code, Codex or Gemini CLI that runs shell commands. You report once through [`createOut`](/guide/api) and readerly chooses the **format** (`text`, `agent`, `json` or `jsonl`).
+readerly detects who runs your CLI and formats output for that **reader** (`terminal`, `agent`, `ci` or `pipe`). A **coding agent** is a tool such as Claude Code, Codex or Gemini CLI that runs shell commands. [`createOut`](/guide/api) checks the environment and terminal streams for the reader, then uses `argv` to resolve the **format** (`text`, `agent`, `json` or `jsonl`).
+
+[Set up Node and ESM](/guide/installation#before-you-start), then install readerly.
+
+```sh
+npm install readerly
+```
 
 ```ts [check.ts]
 import { createOut } from "readerly";
@@ -46,7 +52,7 @@ error ACME001 src/app.ts:14 Route handler reads process.env at module scope
 | `ci` | `text` | Plain findings on stdout, plus annotations on stderr in [GitHub Actions](/guide/formats#github-actions) |
 | `pipe` | `text` | Plain findings on stdout and failures on stderr, no prompts |
 | `--json` / `--format json` | `json` | One JSON document on stdout, also on failure |
-| `--format jsonl` | `jsonl` | One JSONL record per line on stdout as entries happen |
+| `--format jsonl` | `jsonl` | One JSON object per line on stdout as entries happen |
 
 ## When to use something else
 

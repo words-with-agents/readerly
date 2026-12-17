@@ -29,7 +29,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | `render` | `Renderer<Result>["render"]` | | Replaces every format's rendering and wins over `renderers`. |
 | `summary` | `(result: Partial<Result>, counts: Counts) => string \| undefined` | | Text appended after the verdict counts. |
 | `maxRows` | `number` | `50` | Row cap for a `terminal` reader on `text`. |
-| `stderrOnly` | `boolean` | `false` | Routes stdout output to stderr; suppresses verbose/debug in `json` and `jsonl`. |
+| `stderrOnly` | `boolean` | `false` | Routes stdout to stderr without changing format, color or budget; suppresses `--verbose` and `out.debug()` in `json` and `jsonl`. |
 | `io` | `Partial<Io>` | `processIo()` | Process boundary (`env`, streams, `now`); missing fields fall back to the process. |
 | `detection` | `Detection` | `detect()` | Detection to use instead of calling `detect()` on `io`. |
 
@@ -49,7 +49,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | `ask(question: AskQuestion): Promise<string>` | Resolves a string from flag, `--input`, env, prompt or default. |
 | `write(answer: string): void` | Sets the command's answer; a second call replaces the first. |
 | `fail(error: unknown): number` | Renders `error` (or the stored usage failure if a reader flag was bad) and returns its exit code. |
-| `end(verdict?: Verdict): number` | Renders the run and returns `0` (`ok`), `1` (`failed`) or `2` (`action_required`). `verdict.summary` wins for this run. |
+| `end(verdict?: { status?: Status; summary?: string }): number` | Renders the run and returns `0` (`ok`), `1` (`failed`) or `2` (`action_required`). `verdict.summary` wins for this run. Rejected reader flags return `2`. |
 
 Calling `end` or `fail` twice throws `out.end or out.fail was already called.` (if `end()` throws while rendering, `fail()` can still be called).
 
@@ -62,7 +62,7 @@ Calling `end` or `fail` twice throws `out.end or out.fail was already called.` (
 | `readerly/detect` | `detect`, `DetectInput`, `ciName`, `harnesses`, `HarnessRow`, `Marker` | [Detection and profile](/guide/detect#readerlydetect) |
 | `readerly/profile` | `resolveProfile`, `ProfileInput`, `formatEnvName`, `readerFlags` | [Detection and profile](/guide/detect#readerlyprofile) |
 | `readerly/color` | `colorDecision`, `colorEnabled`, `createStyle`, `ColorInput` | [Helpers](/guide/helpers#readerlycolor) |
-| `readerly/budget` | `DEFAULT_REPORT_BUDGET`, `planBudget`, `planGroups`, `shownGroups`, `hiddenCounts`, `hasHidden`, types | [Helpers](/guide/helpers#readerlybudget) |
+| `readerly/budget` | `DEFAULT_REPORT_BUDGET`, `planBudget`, `planGroups`, `shownGroups`, `hiddenCounts`, `hasHidden`, `BudgetGroup`, `BudgetUnit`, `GroupShown`, `BudgetHidden`, `PlannedGroup` | [Helpers](/guide/helpers#readerlybudget) |
 | `readerly/github` | `githubAnnotations` | [Helpers](/guide/helpers#readerlygithub) |
 | `readerly/progress` | `createProgress`, `ProgressOptions` | [Helpers](/guide/helpers#readerlyprogress) |
 | `readerly/prompt` | `canPrompt`, `ask`, `confirm`, `readInput`, `PromptSpec`, `AskSpec`, `ConfirmSpec` | [Helpers](/guide/helpers#readerlyprompt) |

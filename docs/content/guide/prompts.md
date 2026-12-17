@@ -81,8 +81,8 @@ rerun: acme deploy --prod --account <account>
 | 3 | Non-empty `env` | Outside `choices` exits `2`. |
 | 4 | `--yes` / `-y` | `out.confirm` only; skipped when `requireExact` is set. |
 | 5 | Prompt (`profile.interactive`) | Bad choice or empty reply without default asks again; Enter with default takes it. |
-| 6 | `default` | Adds `next:` naming `flag` (omitted when `confirm` has `default: true`). |
-| 7 | `action_required` | Exits `2` with `missing` and `rerun`. |
+| 6 | `default` | Adds `next:` only when `flag` is set (with `reason` on `out.confirm` if set; omitted when `confirm` has `default: true`). |
+| 7 | `action_required` | Exits `2` with `missing` and optional `rerun`. |
 
 ## Who gets a prompt
 
@@ -97,7 +97,7 @@ node deploy.ts --prod --input '{"account":"team","region":"us"}'
 echo '{"account":"team"}' | node deploy.ts --prod --input @-
 ```
 
-It is read at most once and only when a question lacks a flag `value`. Only `--input @-` and allowed prompts read stdin. Invalid `--input` exits `2` (`usage`) and never echoes inline JSON, though it echoes an `@file` path on read or parse errors.
+It is read at most once and only when a question lacks a flag `value`. Only `--input @-` and allowed prompts read stdin. Read and parse errors exit `2` (`usage`) and can show a file path. Parse errors hide inline JSON. Validation errors can print individual values.
 
 ```sh
 CLAUDECODE=1 node deploy.ts --prod --input @answers.json
@@ -115,8 +115,8 @@ Declare boolean flags without a parser default so absent flags stay `undefined`.
 
 | Mode | Rules |
 | --- | --- |
-| `out.confirm` | `y`/`yes`/`true`/`1` confirm, `n`/`no`/`false`/`0` refuse (any case); Enter takes default (`false` if unset); invalid replies ask again; prompt shows `(Y/n)` for `default: true`, else `(y/N)`. |
-| `requireExact` | Typed answer matches literally without trimming; neither `--yes` nor `default: true` confirms; off a TTY, `default: false` returns `false` and adds `next:` with `<flag> <name>`. |
+| `out.confirm` | `y`/`yes`/`true`/`1` confirm, `n`/`no`/`false`/`0` refuse (any case); supplied answers accept booleans or these strings (JSON numbers fail with `usage`); Enter takes default (`false` if unset); invalid replies ask again; prompt shows `(Y/n)` for `default: true`, else `(y/N)`. |
+| `requireExact` | Typed answer must match literally without trimming (any other typed reply returns `false`); a supplied mismatch fails with `usage` unless it is `false` or a no string; neither `--yes` nor `default: true` confirms; when no prompt can run, `default: false` returns `false` and adds `next:` with `<flag> <requireExact>` (shell-quoted) when `flag` is set. |
 
 ```ts [drop.ts]
 import { parseArgs } from "node:util";

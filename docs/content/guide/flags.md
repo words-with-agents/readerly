@@ -6,7 +6,7 @@ navigation.group: Build a command
 icon: i-lucide-flag
 ---
 
-**Reader flags** are the flags every readerly command accepts. Strip them with `readerFlags(argv).rest` before calling your parser. Pass only the command's arguments to `createOut`, not `process.argv`, so reruns never repeat the command.
+**Reader flags** are the flags every readerly command accepts. Strip them with `readerFlags(argv).rest` before calling your parser. Pass only the command's arguments to `createOut` (not `process.argv` or the subcommand name), so reruns never repeat the command.
 
 ## Wire `parseArgs`
 
@@ -65,18 +65,20 @@ acme check: failed. Unknown option '--fx'. To specify a positional argument star
 
 ## Flags and `<TOOL>_FORMAT`
 
+A **profile** holds resolved format, color, interactivity and budget.
+
 | Flag or env | Effect |
 | --- | --- |
 | `--format <name>` | Picks `text`, `agent`, `json`, `jsonl` or a [custom format](/guide/custom-format); wins over `--json`. |
 | `--json` | Same as `--format json`. |
 | `<TOOL>_FORMAT` | Env fallback (`vite-doctor` reads `VITE_DOCTOR_FORMAT`). |
-| `--full` | Removes the [agent budget](/guide/agents#budget) and row cap; adds `why:`/`docs:` in `agent` and `see:` in `text`. |
+| `--full` | Removes the [agent budget](/guide/agents#budget) and [row cap](/guide/diagnostics#the-row-cap); adds `why:`/`docs:` in `agent` and `see:` in `text`. |
 | `--max-chars <n>` | Sets agent budget to positive integer `n`; `--full` wins. |
 | `--color`, `--no-color` | Sets color in `text` and custom formats; last wins. |
-| `--no-input`, `--non-interactive` | Disables prompts; defaults apply and required questions fail with `action_required`. |
-| `--yes`, `-y` | Confirms `out.confirm` when nothing else answered, except `requireExact`. |
-| `--verbose` | Prints profile reasons and `out.debug()` on stderr, except in `stderrOnly` JSON/JSONL. |
-| `--quiet` | Drops `out.log()`, info rows and progress in `text` only (`jsonl` still emits them). |
+| `--no-input`, `--non-interactive` | Disables prompts; defaults apply and required prompts fail with [`action_required`](/guide/failures#action_required). |
+| `--yes`, `-y` | Confirms `out.confirm` when nothing else answered, except [`requireExact`](/guide/prompts#confirm-and-requireexact). |
+| `--verbose` | Prints profile reasons and `out.debug()` on stderr, except in [`stderrOnly`](/guide/api#createout) JSON/JSONL. |
+| `--quiet` | Drops `out.log()`, info rows and progress in `text` only (`jsonl` still emits logs and info records). |
 | `--input <json\|@file\|@->` | Passes answers as JSON, file or stdin ([Ask for input](/guide/prompts#input-as-json)). |
 
 Flags `--verbose` and `--quiet` cancel (last wins). Both `-v` and `-q` stay in `rest`.
@@ -115,7 +117,7 @@ node flags.ts
 
 ## Bad reader flags and `--verbose`
 
-A bad `--format` or `--max-chars` does not throw from `createOut`. readerly stores the first usage failure (`--format` before `--max-chars`) and prints it at `out.end()` or `out.fail()`, exiting `2`. Questions throw it before prompting.
+A bad `--format` or `--max-chars` does not throw from `createOut`. It stores the first usage failure (`--format` before `--max-chars`) and resolves the format without rejected flags, using remaining flags and detection. Prompts throw it before asking; `out.end()` and `out.fail()` report it and return `2`.
 
 ```ts [check.ts]
 import { createOut } from "readerly";
@@ -125,7 +127,7 @@ out.error({ code: "ACME001", message: "Route handler reads process.env at module
 process.exitCode = out.end();
 ```
 
-Exit code `2` on stderr.
+Here the failure goes to stderr (exit `2`):
 
 ```sh
 node check.ts --format yaml
@@ -136,7 +138,7 @@ node check.ts --format yaml
 ╰▶ fix: Pass --format with one of: text, agent, json, jsonl.
 ```
 
-A **profile** holds resolved format, color, interactivity and budget. With `--verbose`, `profile.why` prints once on stderr on first output, `out.debug()` or `out.progress()`.
+With `--verbose`, stderr shows `profile.why` once on first output (after its stdout), `out.debug()` or active text progress, except in [`stderrOnly`](/guide/api#createout) JSON or JSONL.
 
 ```sh
 AI_AGENT=claude-code node check.ts --verbose

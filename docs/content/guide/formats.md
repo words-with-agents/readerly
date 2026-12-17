@@ -12,8 +12,8 @@ readerly picks one format per run from four built-ins, and a tool can [add its o
 | --- | --- | --- | --- |
 | `text` | `terminal`, `ci`, `pipe` | Per the [color rule](/guide/flags#color) | Findings on stdout; prompts, progress, annotations and failures on stderr |
 | `agent` | `agent` | Never | Verdict, rows, `next:` and failures on stdout under a [budget](/guide/agents#budget) |
-| `json` | `--format json` or `--json` | Never | One JSON document on stdout, also on failure |
-| `jsonl` | `--format jsonl` | Never | One JSONL record per line on stdout as entries happen |
+| `json` | `--format json` or `--json` | Never | One [JSON document](/guide/json) on stdout, also on failure |
+| `jsonl` | `--format jsonl` | Never | One [JSONL record](/guide/json#the-jsonl-stream) per line on stdout as entries happen |
 
 ## How a format is picked
 
@@ -21,7 +21,7 @@ The `resolveProfile()` call uses the first source set.
 
 1. `--format <name>`.
 2. `--json` (same as `--format json`; `--format` wins if both appear).
-3. `<TOOL>_FORMAT` (`tool` uppercased, non-alphanumerics replaced by `_`). Unknown values are ignored unless `--verbose` is set.
+3. `<TOOL>_FORMAT` (`tool` uppercased, non-alphanumerics replaced by `_`). Unknown values fall through to detection (`--verbose` notes them).
 4. Detection: `agent` for an `agent` [reader](/guide/readers), else `text`.
 
 Changing the format never changes the reader. Passing `--format text` under an agent still disables prompts.

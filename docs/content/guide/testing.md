@@ -85,7 +85,7 @@ export async function check(argv: string[], options: Pick<OutOptions, "io" | "de
 
 ## A fake Io
 
-`Io.env` replaces `process.env` completely. `stdout.isTTY` selects `terminal` or `pipe`. Prompts require `isTTY: true` on `stdin` and `stderr`, keep typed-ahead lines for the next prompt, and take their default if `stdin` ends. `now: () => 0` keeps `progress.update()` silent, though `createProgress` still arms a real 2-second timer that prints the label once if `stop()` is not called in time.
+`Io.env` replaces `process.env` completely. `stdout.isTTY` selects `terminal` or `pipe`. Prompts require `isTTY: true` on `stdin` and `stderr`, keep typed-ahead lines for the next prompt, and take their default if `stdin` ends. `now: () => 0` keeps `progress.update()` silent. `createProgress` still arms a real 2-second timer that prints the latest update (or the label without one) if `stop()` is not called in time.
 
 ```ts [test/check.test.ts]
 import { readFileSync } from "node:fs";
@@ -144,7 +144,7 @@ it("annotates files on GitHub Actions", async () => {
 
 ## Check that it worked
 
-Save `terminal.stdout.txt`, `agent.stdout.txt` and `actions.stderr.txt` under `test/golden/` and run Vitest (times vary per run; a terminal shows color):
+Install Vitest with `pnpm add -D vitest`. Copy `terminal.stdout.txt`, `agent.stdout.txt` and `actions.stderr.txt` from [readerly's golden files](https://github.com/words-with-agents/readerly/tree/main/test/golden) into `test/golden/`, preserving final newlines. Run Vitest (times vary; a terminal shows color):
 
 ```sh
 npx vitest run

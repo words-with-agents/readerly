@@ -81,6 +81,6 @@ interface ConsolaCollectorOptions extends ConsolaReporterOptions { tool: string;
 interface ConsolaCollector { reporter: ConsolaReporterLike; end(verdict?: Verdict): number }
 ```
 
-For `agent`, logs buffer until `end()` prints one `agent` report via `createOut`. Other readers get live `consolaReporter` output, and `end()` returns `1` on any `fatal` or `error` unless `verdict.status` overrides it.
+For `agent`, logs buffer until `end()` prints one `agent` report via `createOut`. Other readers get live `consolaReporter` output and write nothing to `full`. Their `end()` prints nothing and returns `1` on any `fatal` or `error` (else `0`), unless `verdict.status` overrides it.
 
-`fatal` and `error` count as errors, `warn` counts as warnings, and other types appear in `from N logs in <first..last date span>` (replaced by `end({ summary })`). Logs group by severity and leading `[…]` token, else `tag`, else message; rows print the first paragraph with `(+N more)`. With `full`, every plain line writes to `full` and `end()` adds `next: cat <path>   (all N log lines)` (shell-quoted, `./` prefixed if `path` starts with `-`). Calling `end()` returns `0`, `1` or `2`.
+For `agent` only, `fatal` and `error` form error groups and `warn` forms warning groups. All logs count toward `from N logs in <first..last date span>` unless `verdict.summary` replaces it, and other types appear only there. Logs group by severity and leading `[…]` token, else `tag`, else message. Each group counts once in the verdict and prints its first paragraph, adding `(+N more)` for repeats. With `full`, `agent` runs also write every plain log to `full.write` and add `next: cat <path>   (all N log lines)` (shell-quoted, `./` before leading `-`). Calling `end()` returns `0`, `1` or `2`.

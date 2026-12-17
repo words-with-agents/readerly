@@ -89,7 +89,7 @@ node sizes.ts --format json
 
 | Field | Holds |
 | --- | --- |
-| `schema` | `<tool>.<command>/v1` (`<tool>.run/v1` without `command`), or `createOut({ schema })`. |
+| `schema` | `<tool>.<command>/v1` (`<tool>.run/v1` without `command`), or `createOut({ schema })`. Bump `schema` yourself when the result shape changes. |
 | `status` | `"ok"`, `"failed"` or `"action_required"`. |
 | `summary` | `{ error, warn, info }` counts. |
 | `diagnostics` | All [`DiagnosticRecord`](/guide/diagnostics#the-record) items in call order, including `data`, with no cap or budget. |
@@ -125,13 +125,13 @@ Every JSONL record starts with `type`. The `version` record writes with the firs
 | `next` | On each `out.next()` | `message` (command), optional `reason`. |
 | `error` | On failure, before `result` | Error fields, plus optional `missing` and `rerun`. |
 | `answer` | At end, before `result` | `message` (only when `out.write()` set one). |
-| `result` | Last, at `end()` or `fail()` | `status`, `message` (counts/summary, or error message on failure), `data` (`{}` if unserializable on failure). |
+| `result` | Last, at `end()` or `fail()` | `status`, `message` (counts/summary, or error message on failure), `data` (`result`, or `{}` if unserializable on failure). |
 
 ## What a parser can rely on
 
 - Stdout carries only JSON or JSONL (`--verbose` and `out.debug()` go to stderr); [`stderrOnly`](/guide/api#createout) moves output to stderr and suppresses verbose/debug.
-- Progress prints nothing, ANSI escapes never appear, and stdin stays closed unless `--input @-` is passed.
-- `status` matches exit codes: `ok` (`0`), `action_required` (`2`), `failed` (`1`, `2` for `usage`, or custom `exitCode`).
+- Progress prints nothing, ANSI escapes never appear, and readerly never waits for stdin unless `--input @-` is passed.
+- Default exits are `0` for `ok`, `2` for `action_required` and `1` for `failed` (`2` for `usage`). Failures can override `status` and `exitCode` independently.
 
 ## The failure document
 

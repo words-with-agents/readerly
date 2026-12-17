@@ -28,6 +28,8 @@ import { detect } from "readerly/detect";
 console.log(JSON.stringify(detect(), null, 2));
 ```
 
+At a terminal (all three streams are TTYs):
+
 ```sh
 CLAUDECODE=1 node detect.ts
 ```
@@ -123,7 +125,7 @@ acme lint --json -- --extra
 
 ## `ACME_FORMAT` has no effect
 
-The variable holds an unknown format, ignored unless `--verbose` is set. Passing `--format` or `--json` also overrides it.
+An unknown format falls through to detection even with `--verbose`, which only notes it on stderr. Passing `--format` or `--json` also overrides it.
 
 ```ts [check.ts]
 import { createOut } from "readerly";
@@ -133,7 +135,7 @@ out.error({ code: "ACME001", message: "Route handler reads process.env at module
 process.exitCode = out.end();
 ```
 
-Stderr shows the ignored value.
+With stdout, stderr and stdin redirected, stderr explains the fallback.
 
 ```sh
 ACME_FORMAT=yaml node check.ts --verbose
@@ -155,7 +157,9 @@ ACME_FORMAT=json node check.ts
 
 ## No annotations on GitHub Actions
 
-Either `GITHUB_ACTIONS` is unset, `CI` is falsy (`0`, `false`, `no`, `off`), a strong or declared agent beat CI, or format is not `text`.
+Either `GITHUB_ACTIONS` is unset or falsy, `CI` is falsy (`0`, `false`, `no`, `off`), a strong or declared agent beat CI, or format is not `text`.
+
+This run also redirects stdout, stderr and stdin.
 
 ```sh
 CI=false GITHUB_ACTIONS=true node detect.ts

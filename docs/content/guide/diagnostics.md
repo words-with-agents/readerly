@@ -98,8 +98,8 @@ Severity labels are red (`error`), yellow (`warn`) and cyan (`info`); verdicts, 
 | Glyph | Color | Means |
 | --- | --- | --- |
 | `✖` | red | `failed` verdict or failure headline |
-| `⚠` | yellow | Errors/warnings when status is not `failed`, or `action_required` |
-| `✔` | green | Clean verdict (`✔ no problems`) |
+| `⚠` | yellow | Errors/warnings when status is not `failed`, or [`action_required`](/guide/failures#action_required) |
+| `✔` | green | `ok` verdict with no errors or warnings (such as `✔ no problems`) |
 | `├▶`, `╰▶` | dim | Branch under the row above (`╰▶` is last) |
 | `… N more` | dim | Rows hidden by the row cap, with `--full` rerun |
 | `next:` | none | Suggested command and reason |

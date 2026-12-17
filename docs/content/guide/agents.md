@@ -59,7 +59,7 @@ info Cache was cold
 
 ## Budget
 
-The default `DEFAULT_REPORT_BUDGET` is `8000` characters. Only `agent` enforces `profile.budget`; other formats print every line.
+The default `DEFAULT_REPORT_BUDGET` is `8000` characters. Only `agent` enforces `profile.budget`. Terminal `text` has a separate [row cap](/guide/diagnostics#the-row-cap).
 
 | Case | `profile.budget` | `profile.why.budget` |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ The default `DEFAULT_REPORT_BUDGET` is `8000` characters. Only `agent` enforces 
 
 ## What survives a cut
 
-Whole lines stay or drop; no line is sliced. Priority order is line 1 (verdict), `next:` lines (tier 0), then errors, warnings, infos and logs. No warning enters while an error is hidden, and rows per severity group by `code` round-robin. Printed order is errors, warnings, infos, logs, answer lines, then `next:` lines.
+Whole lines stay or drop; no line is sliced. Priority order is line 1 (verdict), `next:` lines (tier 0), then errors, warnings, infos and logs. No warning enters while an error is hidden, and rows per severity group by `code` round-robin. Output prints errors, warnings, infos, logs, then `next:`. An [answer](/guide/installation) replaces diagnostics and logs.
 
 ## The `hidden:` footer
 
@@ -79,7 +79,7 @@ The first line over budget stops planning. The last line lists hidden kinds in o
 
 ## `--max-chars` and `--full`
 
-Passing `--max-chars <n>` requires a positive integer or exits `2` (`usage`). Flag `--full` wins over it.
+Passing `--max-chars <n>` requires a positive integer or exits `2` (`usage`). The `--full` flag overrides valid limits only.
 
 ```ts [lint.ts]
 import { createOut } from "readerly";
@@ -109,7 +109,7 @@ next: acme lint --fix   (applies 3 safe fixes)
 hidden: 120 warn. rerun: acme lint --full, or acme lint --format json
 ```
 
-On a tight failure budget, verdict, `missing:` and `rerun:` stay even past `--max-chars`. Over budget, `fix:` drops with `hidden: fix. rerun: <command> --full`. With `full: true` and a finite budget, `docs:` drops first, then `why:`, then `fix:`.
+On a tight failure budget, verdict, `missing:` and `rerun:` stay even past `--max-chars`. Over budget, `fix:` drops with `hidden: fix. rerun: <command> --full`.
 
 ## Related
 
