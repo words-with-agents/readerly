@@ -18,7 +18,7 @@
 
 readerly works out who reads a CLI command's output: a person at a terminal, a coding agent, CI, a pipe, or a program that asked for JSON. It then shapes the output, and the input the command accepts, for that reader.
 
-[Docs](https://readerly.wordswithagents.com) · [Get started](https://readerly.wordswithagents.com/guide/installation) · [Readers](https://readerly.wordswithagents.com/guide/readers) · [For agents](https://readerly.wordswithagents.com/guide/agents) · [Formats](https://readerly.wordswithagents.com/guide/formats) · [API](https://readerly.wordswithagents.com/guide/api)
+[Docs](https://readerly.wordswithagents.com) · [Get started](https://readerly.wordswithagents.com/guide/installation) · [API](https://readerly.wordswithagents.com/guide/api)
 
 ## Install
 
