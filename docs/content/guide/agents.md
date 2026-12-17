@@ -1,33 +1,65 @@
 ---
 title: Coding agents
-description: "What a coding agent gets from a readerly command: one line per finding, the verdict on line 1, next lines, and an 8,000-character budget."
-navigation.order: 4
+description: "How the agent format keeps output compact: verdict on line 1, the 8,000-character budget, what survives truncation, hidden footers and --full."
+navigation.order: 11
+navigation.group: Concepts
 icon: i-lucide-bot
 ---
 
-When the reader is a coding agent, readerly prints the `agent` format: plain text on stdout, verdict on line 1, no prompts, and an 8,000-character budget.
+A coding agent gets plain text on stdout with the verdict on line 1, no prompts, and an 8,000-character **budget**. Omitted lines collapse into a **`hidden:` footer**.
 
 ## What an agent gets
 
-A coding agent running `acme check` from [`test/golden`](https://github.com/words-with-agents/readerly/blob/main/test/golden) gets:
+Line 1 prints `<tool> <command>: <status>. <counts>.` (omitting `<command>` when absent), with no color, `✖` or trees. Each diagnostic is one line (`severity CODE file:line:column message`, plus `. fix: …` if set); line breaks inside messages, `why`, `fix` and logs collapse to one space. Both `why:` and `docs:` print only under `--full`. Failures print to stdout too ([Ask for input](/guide/prompts) covers skipped prompts).
 
-```text
-acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
-error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
-error ACME004 src/db.ts:3:1 Top-level await in a server entry. fix: Move the call into the plugin setup
-warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
-next: acme check --fix   (applies 2 safe fixes)
-next: acme explain <code>   (explains one code)
+```ts [lint.ts]
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "lint", argv: process.argv.slice(2) });
+out.error({
+  code: "ACME001",
+  message: "Route handler reads process.env at module scope",
+  why: "The value is fixed at build time",
+  fix: "Read it inside the handler",
+  docs: "https://acme.dev/rules/ACME001",
+  file: "src/app.ts",
+  line: 14,
+  column: 3,
+});
+out.warn({ code: "ACME010", message: "Alias shadows a workspace package", file: "vite.config.ts", line: 8, column: 5 });
+out.info("Cache was cold");
+process.exitCode = out.end();
 ```
 
-- **Verdict on line 1.** Agent hosts cut the middle of long output, so line 1 always names the command, status and full counts.
-- **No color and no glyphs.** No escape codes, no `✖`, no tree. Each diagnostic is one line with its `fix:` appended. `why:` and `docs:` appear only with `--full`.
-- **No prompts.** When a prompt has a default, readerly uses it and appends a `next:` line with the flag that changes it (`acme check --fix`). Without a default, the command fails with `action_required` and exit code 2. See [Prompts and input](/guide/prompts).
-- **Failures on stdout.** Failures print to stdout in this format too, so an agent sees the error, fix and rerun command in one read.
+```sh
+CLAUDECODE=1 node lint.ts
+```
+
+<!-- prettier-ignore -->
+```text [Output]
+acme lint: failed. 1 error, 1 warning, 1 info.
+error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+info Cache was cold
+```
+
+With `--full`, `why:` and `docs:` appear without a budget.
+
+```sh
+CLAUDECODE=1 node lint.ts --full
+```
+
+<!-- prettier-ignore -->
+```text [Output]
+acme lint: failed. 1 error, 1 warning, 1 info.
+error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. why: The value is fixed at build time. fix: Read it inside the handler. docs: https://acme.dev/rules/ACME001
+warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+info Cache was cold
+```
 
 ## Budget
 
-`DEFAULT_REPORT_BUDGET` in [`src/budget.ts`](https://github.com/words-with-agents/readerly/blob/main/src/budget.ts) is `8000` characters, below Claude Code's 30,000-character Bash limit and Codex's 10,000-token cap.
+The default `DEFAULT_REPORT_BUDGET` is `8000` characters. Only `agent` enforces `profile.budget`; other formats print every line.
 
 | Case | `profile.budget` | `profile.why.budget` |
 | --- | --- | --- |
@@ -37,36 +69,38 @@ next: acme explain <code>   (explains one code)
 | agent reader on `text` | `8000` | `agent reader on text` |
 | anything else | `Infinity` | `no budget for <reader> on <format>` |
 
-Only the `agent` renderer enforces `profile.budget`. `text`, `json` and `jsonl` print every line regardless.
+## What survives a cut
 
-## What survives truncation
-
-The `agent` renderer keeps or drops whole lines and never slices a line mid-sentence:
-
-1. **Verdict first.** Line 1 always prints with the full counts.
-2. **`next:` lines before rows.** Suggested commands survive a tight budget.
-3. **Errors before warnings.** Then errors, warnings, infos and logs. No warning enters while an error is hidden.
-4. **One of each code.** Inside each severity, rows group by code and fill round-robin, so 120 copies of one warning never crowd out another code.
-
-The first line that would pass the budget stops the plan. Everything after it moves into the `hidden:` footer.
+Whole lines stay or drop; no line is sliced. Priority order is line 1 (verdict), `next:` lines (tier 0), then errors, warnings, infos and logs. No warning enters while an error is hidden, and rows per severity group by `code` round-robin. Printed order is errors, warnings, infos, logs, answer lines, then `next:` lines.
 
 ## The `hidden:` footer
 
-When anything is dropped, the last line names every hidden kind (`error`, `warn`, `info`, `log`, or `lines` of an `out.write()` answer) and gives two rerun commands:
-
-```text
-warn ACME010 packages/pkg-91/vite.config.ts:8:5 Alias shadows a workspace package
-next: acme lint --fix   (applies 3 safe fixes)
-hidden: 29 warn. rerun: acme lint --full, or acme lint --format json
-```
-
-readerly reserves space for the longest possible footer before planning the cut. If the budget is smaller than the verdict and footer combined, those required lines still print past the budget.
+The first line over budget stops planning. The last line lists hidden kinds in order: `error`, `warn`, `info`, `log`, `lines` (for `out.write()` answers; singular `1 line`), and `next` (`N next`), with `--full` and `--format json` reruns. Below their combined size, the verdict and footer still print.
 
 ## `--max-chars` and `--full`
 
-`--max-chars <n>` sets the budget to any positive integer. A lint with 3 errors and 120 warnings under `--max-chars 600` prints 511 characters:
+Passing `--max-chars <n>` requires a positive integer or exits `2` (`usage`). Flag `--full` wins over it.
 
-```text
+```ts [lint.ts]
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "lint", argv: process.argv.slice(2) });
+for (let i = 1; i <= 3; i++) {
+  out.error({ code: "ACME001", message: "Route handler reads process.env at module scope", file: "src/routes/r" + i + ".ts", line: 14, column: 3, fix: "Read it inside the handler" });
+}
+for (let i = 1; i <= 120; i++) {
+  out.warn({ code: "ACME010", message: "Alias shadows a workspace package", file: "packages/pkg-" + i + "/vite.config.ts", line: 8, column: 5 });
+}
+out.next("acme lint --fix", "applies 3 safe fixes");
+process.exitCode = out.end();
+```
+
+```sh
+CLAUDECODE=1 node lint.ts --max-chars 600
+```
+
+<!-- prettier-ignore -->
+```text [Output]
 acme lint: failed. 3 errors, 120 warnings.
 error ACME001 src/routes/r1.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
 error ACME001 src/routes/r2.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
@@ -75,8 +109,10 @@ next: acme lint --fix   (applies 3 safe fixes)
 hidden: 120 warn. rerun: acme lint --full, or acme lint --format json
 ```
 
-`--full` removes the budget and adds `why:` and `docs:` to each line. A non-positive-integer `--max-chars` is a usage failure with exit code 2.
+On a tight failure budget, verdict, `missing:` and `rerun:` stay even past `--max-chars`. Over budget, `fix:` drops with `hidden: fix. rerun: <command> --full`. With `full: true` and a finite budget, `docs:` drops first, then `why:`, then `fix:`.
 
-On a failure under a tight budget, the verdict, `missing:` and `rerun:` always stay, even if they exceed `--max-chars`. `fix:` drops first with `hidden: fix. rerun: <command> --full` (and if a custom profile combines `full: true` with a finite budget, `docs:` and `why:` drop before `fix:`).
+## Related
 
-To use the budget planner without `createOut`, see [`planBudget`](/guide/api#readerlybudget).
+- [Helpers](/guide/helpers#readerlybudget), `planBudget`
+- [Readers](/guide/readers), agent detection
+- [Wire the reader flags](/guide/flags), `--full` and `--max-chars`

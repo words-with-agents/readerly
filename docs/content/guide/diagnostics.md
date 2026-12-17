@@ -1,35 +1,21 @@
 ---
-title: Diagnostics
-description: The DiagnosticRecord fields, the out.error, warn, info and diagnostic calls, how text prints each finding, the row cap, the glyphs and the verdict line.
-navigation.order: 6
+title: Report diagnostics
+description: Collect errors, warnings and info records with createOut, control the terminal row cap with maxRows, and set your own verdict.
+navigation.order: 4
+navigation.group: Build a command
 icon: i-lucide-list-tree
 ---
 
-A diagnostic is one finding your command reports, such as a lint error or a config warning. You add them while the command runs, and readerly prints them once, at the end, for the reader.
+A **diagnostic** is one finding your command reports, such as a lint error or warning. readerly collects diagnostics and prints the **verdict** (counts, optional summary and status) once at `out.end()`, or earlier before a [prompt](/guide/prompts). Only `jsonl` writes each record immediately.
 
-## The record
+## Add diagnostics
 
-Every diagnostic is a `DiagnosticRecord` from [`src/types.ts`](https://github.com/words-with-agents/readerly/blob/main/src/types.ts). It follows the nostics shape and adds a location.
-
-| Field | Type | What it holds |
-| --- | --- | --- |
-| `severity` | `"error" \| "warn" \| "info"` | Required. Errors fail the run. |
-| `code` | `string` | A stable rule or error code, such as `ACME001`. |
-| `message` | `string` | Required. One sentence about what is wrong. |
-| `why` | `string` | The reason it matters. |
-| `fix` | `string` | What to change. |
-| `docs` | `string` | A URL that explains the code. |
-| `file` | `string` | Path of the file the finding is in. |
-| `line`, `column` | `number` | Where it starts. |
-| `endLine`, `endColumn` | `number` | Where it ends. Only GitHub annotations use them. |
-| `sources` | `string[]` | Source locations, as nostics reports them. |
-| `data` | `unknown` | Anything else. `json` and `jsonl` carry it; `text` and `agent` don't print it. |
-
-## Adding diagnostics
-
-`out.error`, `out.warn` and `out.info` take a message string or a record without `severity`. `out.diagnostic` takes a full record, for when the severity comes from your own rule table.
+Call `out.error`, `out.warn` or `out.info` with a string or a record without `severity`. Call `out.diagnostic` when you already have a full `DiagnosticRecord`.
 
 ```ts [lint.ts]
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "lint", argv: process.argv.slice(2) });
 out.error({
   code: "ACME001",
   message: "Route handler reads process.env at module scope",
@@ -42,32 +28,103 @@ out.error({
 });
 out.warn({ code: "ACME010", message: "Alias shadows a workspace package", file: "vite.config.ts", line: 8, column: 5 });
 out.info("Cache was cold");
+process.exitCode = out.end();
 ```
 
-Nothing prints when you call them. readerly collects and counts the records, and renders them at `out.end()`, or earlier when a [prompt](/guide/prompts) needs the screen. `jsonl` is the exception: it writes each record as you add it. With `--quiet`, `text` drops infos and logs from the report but still counts them.
+In `text`, rows sort errors, warnings, then infos. Each row pads severity to five characters, puts one space before `code`, and puts two spaces before `file:line:column` and `message`. Branches print `why:` and `fix:` always, and `see:` (`docs`) only under `--full`.
 
-## How text prints them
+At a terminal (terminal blocks on this page appear in color there):
 
-A person at a terminal gets the verdict, then one row per finding, errors first, then warnings, then infos. Each row is the severity padded to five characters (`error`, `warn `, `info `), the code, the location as `file:line:column` and the message, separated by two spaces. Below it, one branch per field: `why:`, `fix:`, and `see:` with the `docs` URL under `--full`. [Get started](/guide/installation#run-it-twice) shows the full output.
+```sh
+node lint.ts
+```
+
+```text [Output]
+✖ 1 error, 1 warning, 1 info
+
+error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
+├▶ why: The value is fixed at build time
+╰▶ fix: Read it inside the handler
+warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
+info   Cache was cold
+```
+
+With `--full` at a terminal (`see:` appears):
+
+```sh
+node lint.ts --full
+```
+
+```text [Output]
+✖ 1 error, 1 warning, 1 info
+
+error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
+├▶ why: The value is fixed at build time
+├▶ fix: Read it inside the handler
+╰▶ see: https://acme.dev/rules/ACME001
+warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
+info   Cache was cold
+```
+
+As a coding agent:
+
+```sh
+CLAUDECODE=1 node lint.ts
+```
+
+<!-- prettier-ignore -->
+```text [Output]
+acme lint: failed. 1 error, 1 warning, 1 info.
+error ACME001 src/app.ts:14:3 Route handler reads process.env at module scope. fix: Read it inside the handler
+warn ACME010 vite.config.ts:8:5 Alias shadows a workspace package
+info Cache was cold
+```
+
+## The record
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `severity` | `"error" \| "warn" \| "info"` | Required. Any `error` makes the default status `failed`. |
+| `code` | `string` | Optional stable rule code, such as `ACME001`. |
+| `message` | `string` | Required. One sentence about the finding. |
+| `why`, `fix`, `docs` | `string` | Optional reason, fix and URL. |
+| `file`, `line`, `column` | `string`, `number` | Optional start location. |
+| `endLine`, `endColumn` | `number` | Optional end location. Among renderers, only [GitHub annotations](/guide/formats#github-actions) use them; JSON/JSONL keep them. |
+| `sources` | `string[]` | Optional nostics source locations. |
+| `data` | `unknown` | Optional extra data; kept in JSON/JSONL, omitted in `text` and `agent`. |
+
+Severity labels are red (`error`), yellow (`warn`) and cyan (`info`); verdicts, headlines and branch labels are bold. Every glyph stays when color is off:
 
 | Glyph | Color | Means |
 | --- | --- | --- |
-| `✖` | red | The run failed, or the failure that stopped it |
-| `⚠` | yellow | Errors or warnings in a run that didn't fail, or `action_required` |
-| `✔` | green | The run finished clean, as `✔ no problems` |
-| `├▶` `╰▶` | dim | A branch of the row above; `╰▶` is the last |
-| `… N more` | dim | Rows the row cap hid, with the rerun command |
-| `next:` | none | A command to run next, then its reason |
-| `?` | none | A prompt waiting for an answer, on stderr |
-| `█ ░` | none | A progress bar, on stderr |
-
-Severity labels are red, yellow and cyan; the verdict, each headline and the branch labels are bold. Color is never the only signal: with color off, every glyph and word stays, so a pipe or CI log reads the same. A tool built on readerly uses these glyphs the same way and adds no others.
+| `✖` | red | `failed` verdict or failure headline |
+| `⚠` | yellow | Errors/warnings when status is not `failed`, or `action_required` |
+| `✔` | green | Clean verdict (`✔ no problems`) |
+| `├▶`, `╰▶` | dim | Branch under the row above (`╰▶` is last) |
+| `… N more` | dim | Rows hidden by the row cap, with `--full` rerun |
+| `next:` | none | Suggested command and reason |
+| `?` | none | Prompt on stderr |
+| `█`, `░` | none | Progress bar on stderr |
 
 ## The row cap
 
-A terminal shows at most 50 rows; set `maxRows` in `createOut` to change it. The rest collapse into one dim line. With `maxRows: 3`:
+The **row cap** limits `text` at a `terminal` reader to `50` rows (`maxRows` changes it). CI, pipes and `--full` print every row; `agent` uses its [budget](/guide/agents#budget).
 
-```text
+```ts [lint.ts]
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "lint", argv: process.argv.slice(2), maxRows: 3 });
+out.error({ code: "ACME001", message: "Route handler reads process.env at module scope", why: "The value is fixed at build time", fix: "Read it inside the handler", file: "src/app.ts", line: 14, column: 3 });
+for (let i = 1; i <= 4; i++) out.warn({ code: "ACME010", message: "Alias shadows a workspace package", file: "packages/p" + i + "/vite.config.ts", line: 8, column: 5 });
+out.info("Cache was cold");
+process.exitCode = out.end();
+```
+
+```sh
+node lint.ts
+```
+
+```text [Output]
 ✖ 1 error, 4 warnings, 1 info
 
 error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
@@ -78,28 +135,33 @@ warn  ACME010  packages/p2/vite.config.ts:8:5  Alias shadows a workspace package
 … 3 more (rerun: acme lint --full)
 ```
 
-The cap applies only to the `terminal` reader on `text`. CI logs, pipes and `--full` get every row. In `agent`, the [budget](/guide/agents#budget) decides what fits instead.
+## Set your own verdict
 
-## The verdict
-
-The verdict is the counts, an optional summary and a status.
-
-- **Counts.** `2 errors, 1 warning`. Severities with no records are left out; a run with none says `no problems`.
-- **Summary.** Text after the counts, such as `in 212 files (0.8s)`. Pass `summary: (result, counts) => string | undefined` to `createOut`, or a string to `out.end({ summary })`.
-- **Status.** `failed` when there is at least one error, else `ok`. Pass `out.end({ status })` to decide it yourself.
-
-A tool that tolerates errors can end with `ok`:
+Counts omit zero severities and read `no problems` when none exist. Pass `summary` to `createOut`, or override it for one run with `out.end({ summary })`. Status defaults to `failed` when any error exists and `ok` otherwise, unless `out.end({ status })` sets it.
 
 ```ts [lint.ts]
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "lint", argv: process.argv.slice(2) });
 out.error("Unused export");
-return out.end({ status: "ok", summary: "(errors tolerated)" });
+process.exitCode = out.end({ status: "ok", summary: "(errors tolerated)" });
 ```
 
-The exit code is 0, and a coding agent gets:
+Exit code `0`:
 
-```text
+```sh
+CLAUDECODE=1 node lint.ts
+```
+
+```text [Output]
 acme lint: ok. 1 error (errors tolerated).
 error Unused export
 ```
 
-In `text`, that verdict shows `⚠`, because the counts still hold an error. Only a `failed` status shows `✖`.
+In `text`, this prints `⚠` instead of `✖` because only `failed` shows `✖`.
+
+## Next
+
+- [Stop with a failure and an exit code](/guide/failures), report fatal errors
+- [Coding agents](/guide/agents), how the agent budget trims long lists
+- [Formats](/guide/formats#github-actions), GitHub Actions annotations

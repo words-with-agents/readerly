@@ -1,126 +1,128 @@
 ---
-title: Get started
-description: Install readerly, wrap one command with createOut, wire readerFlags into node:util parseArgs, and run it as a person, a coding agent and JSON.
+title: Quick start
+description: Install readerly, write count.ts with createOut, and run it as a person at a terminal, a coding agent and a JSON consumer.
 navigation.order: 2
+navigation.group: Get started
 icon: i-lucide-download
 ---
 
-Install `readerly`, wrap one command with `createOut`, and pass the remaining flags to your argument parser.
+Install `readerly`, write one command and inspect its output for three readers.
 
-```sh pm
+> [!NOTE]
+> **Agent prompt:** Add readerly to this CLI following `https://readerly.wordswithagents.com`, wrap commands with `createOut`, return `out.end()`, and verify terminal, agent and `--json` outputs.
+
+## Before you start
+
+- Node 22.12 or later (no runtime dependencies) and `"type": "module"` in `package.json` (ESM only).
+- Running `node count.ts` without a flag needs Node 22.18 or later; pass `--experimental-strip-types` on Node 22.12 to 22.17.
+
+## Your first command
+
+### 1. Install
+
+::code-group
+
+```sh [pnpm] icon=pm:pnpm
 pnpm add readerly
 ```
 
-Requires Node 22.12 or later. readerly is ESM only and has no dependencies.
-
-::callout{title="Ask your coding agent to add it"}
-```text
-Add readerly to this CLI, following readerly.wordswithagents.com.
-Wrap each command with createOut, report findings with out.diagnostic, and return out.end() as the exit code.
-Run one command as yourself and once with --format json, and check both outputs.
+```sh [npm] icon=pm:npm
+npm install readerly
 ```
+
 ::
 
-## First command
+### 2. Write `count.ts`
 
-`createOut` reads the flags, environment and TTY, renders once at `out.end()`, and returns the exit code. Your parser reads `--fix`, as [Wire your argument parser](#wire-your-argument-parser) shows, and passes it in.
+Pass your **tool** (`acme`) and **command** (`count`) to `createOut`. `out.write()` sets an **answer** (text your command formats itself). `out.next()` adds a **next step** (`next:`), and `out.end()` renders once and returns the exit code.
 
-```ts [check.ts]
+```ts [count.ts]
 import { createOut } from "readerly";
 
-// argv holds the command's arguments; fix is what your parser read for --fix, undefined when it was not passed.
-export async function check(argv: string[], fix?: boolean): Promise<number> {
-  const out = createOut<{ files: number; durationMs: number }>({
-    tool: "acme",
-    command: "check",
-    argv,
-    summary: (r) =>
-      r.files === undefined ? undefined : `in ${r.files} files (${((r.durationMs ?? 0) / 1000).toFixed(1)}s)`,
-  });
-  for (const finding of await scan()) out.diagnostic(finding);
-  out.set({ files: 212, durationMs: 840 });
-  const apply = await out.confirm({
-    name: "fix",
-    flag: "--fix",
-    value: fix,
-    default: false,
-    message: "Apply 2 safe fixes?",
-    reason: "applies 2 safe fixes",
-  });
-  if (apply) await applyFixes();
-  out.next("acme explain <code>", "explains one code");
-  return out.end();
-}
+const out = createOut({ tool: "acme", command: "count", argv: process.argv.slice(2) });
+out.set({ files: 212, lines: 18340 });
+out.write("212 files, 18340 lines");
+out.warn({ code: "ACME010", message: "3 files have no newline at the end", file: "src/app.ts", fix: "Run acme fmt" });
+out.next("acme fmt", "adds the newlines");
+process.exitCode = out.end();
 ```
 
-## Run it twice
+### 3. Run it as three readers
 
-A person at a terminal gets the findings on stdout, then the prompt on stderr. After pressing Enter, `next:` follows:
+At a terminal (lines 1, 3 and 4 appear in color there):
 
-```text
-✖ 2 errors, 1 warning in 212 files (0.8s)
-
-error ACME001  src/app.ts:14:3  Route handler reads process.env at module scope
-├▶ why: The value is fixed at build time
-╰▶ fix: Read it inside the handler
-error ACME004  src/db.ts:3:1  Top-level await in a server entry
-╰▶ fix: Move the call into the plugin setup
-warn  ACME010  vite.config.ts:8:5  Alias shadows a workspace package
-? Apply 2 safe fixes? (y/N) 
-
-next: acme explain <code>   (explains one code)
+```sh
+node count.ts
 ```
 
-Run it with `AI_AGENT=claude-code acme check`. A coding agent gets the verdict on line 1, one line per finding, no prompt, and a `next:` line for the skipped `--fix` flag:
+```text [Output]
+⚠ 1 warning
 
-```text
-acme check: failed. 2 errors, 1 warning in 212 files (0.8s).
-…
-next: acme check --fix   (applies 2 safe fixes)
+warn  ACME010  src/app.ts  3 files have no newline at the end
+╰▶ fix: Run acme fmt
+
+212 files, 18340 lines
+
+next: acme fmt   (adds the newlines)
 ```
 
-See [Coding agents](/guide/agents) for the full agent output.
+> [!NOTE]
+> Inside a coding agent's shell, `node count.ts` prints the agent output below. Pass `--format text` (`CLAUDECODE=1 node count.ts --format text`) to inspect the terminal layout.
 
-Run `acme check --format json` for a machine-readable document on stdout:
+As a coding agent:
 
-```json
+```sh
+CLAUDECODE=1 node count.ts
+```
+
+```text [Output]
+acme count: ok. 1 warning.
+212 files, 18340 lines
+next: acme fmt   (adds the newlines)
+```
+
+The agent sees `212 files, 18340 lines` instead of `ACME010` because `out.write()` replaces diagnostics and logs in `agent` format. The verdict still counts the warning.
+
+For a program that wants JSON:
+
+```sh
+node count.ts --json
+```
+
+```json [Output]
 {
-  "schema": "acme.check/v1",
-  "status": "failed",
-  "summary": { "error": 2, "warn": 1, "info": 0 },
-  "diagnostics": [ /* 3 records */ ],
-  "result": { "files": 212, "durationMs": 840 },
+  "schema": "acme.count/v1",
+  "status": "ok",
+  "summary": {
+    "error": 0,
+    "warn": 1,
+    "info": 0
+  },
+  "diagnostics": [
+    {
+      "severity": "warn",
+      "code": "ACME010",
+      "message": "3 files have no newline at the end",
+      "file": "src/app.ts",
+      "fix": "Run acme fmt"
+    }
+  ],
+  "result": {
+    "files": 212,
+    "lines": 18340
+  },
   "next": [
-    { "command": "acme check --fix", "reason": "applies 2 safe fixes" }
-  ]
+    {
+      "command": "acme fmt",
+      "reason": "adds the newlines"
+    }
+  ],
+  "answer": "212 files, 18340 lines"
 }
 ```
 
-Every run exits `1` because the run has errors. See [Formats](/guide/formats) for the full JSON document and JSONL stream.
+## Next
 
-## Wire your argument parser
-
-`readerFlags(argv).rest` strips the [shared flags](/guide/flags) so your parser never sees them, and keeps `--` so an argument after it stays a positional. A parse error, such as an unknown option, becomes a usage failure, so a program running `acme check --json --fiz` still gets a JSON document and exit code 2.
-
-```ts [cli.ts]
-import { parseArgs } from "node:util";
-import { createOut, failure, FailureError, readerFlags } from "readerly";
-import { check } from "./check.ts";
-
-export async function run(argv: string[]): Promise<number> {
-  let fix: boolean | undefined;
-  try {
-    ({ values: { fix } } = parseArgs({
-      args: readerFlags(argv).rest,
-      options: { fix: { type: "boolean" } },
-      allowPositionals: true,
-    }));
-  } catch (error) {
-    const out = createOut({ tool: "acme", command: "check", argv });
-    return out.fail(new FailureError(failure("usage", (error as Error).message)));
-  }
-  return check(argv, fix);
-}
-```
-
-Declare `--fix` without a default, so `fix` stays `undefined` when it is absent and a person still gets the prompt. Pass the command's own arguments to `createOut`, not the full `process.argv`. readerly builds rerun commands from `tool`, `command` and `rest`: passing `argv: ["check", "src"]` prints `acme check check src --fix` instead of `acme check src --fix`. For `cac`, see [Recipes](/guide/recipes#cac).
+- [Wire the reader flags](/guide/flags), pass `readerFlags(argv).rest` into `parseArgs`
+- [Report diagnostics](/guide/diagnostics), report errors, warnings and your own verdict
+- [Readers](/guide/readers), how readerly detects each reader
