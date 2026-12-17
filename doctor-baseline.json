@@ -735,11 +735,6 @@
     },
     {
       "ruleId": "typescript/evidence/no-known-value-widening",
-      "file": "docs/nuxt.config.ts",
-      "fingerprint": "f9ad7a150ec362187beefe029e805da92d15bc60385cd7c8e0fe10a7e81580a0"
-    },
-    {
-      "ruleId": "typescript/evidence/no-known-value-widening",
       "file": "src/out.ts",
       "fingerprint": "a297efc6293cb0dd7fea412366e92a0e286be5f0efa58bb8e5a6f4647eafaa9c"
     },

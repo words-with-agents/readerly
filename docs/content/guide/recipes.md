@@ -1,15 +1,20 @@
 ---
-title: Recipes
-description: Recipes for readerly with cac, Markdown answers through @comark/ansi, progress for long steps, nostics diagnostics and consola.
-navigation.order: 11
+title: Use with other libraries
+description: Wire readerly with cac, @comark/ansi Markdown answers, progress bars, nostics diagnostics and consola loggers.
+navigation.order: 9
+navigation.group: Go further
 icon: i-lucide-chef-hat
 ---
 
-Four things a command built on readerly often needs, each in a few lines.
+Wire readerly into `cac`, `@comark/ansi`, `out.progress`, `nostics` and `consola`.
 
 ## cac
 
-cac matches the command for you, so `createOut` gets `argv` without the command's name. This ran with cac 7.1.1:
+```sh
+pnpm add cac
+```
+
+Strip reader flags before `cli.parse`, keeping `"node", "acme"` because `cac` drops the first two items. Pass `{ run: false }` so `runMatchedCommand()` returns the exit code. Splice `"check"` out of `argv` before `createOut`. Reader flags work before or after the command name.
 
 ```ts [acme.ts]
 import { cac } from "cac";
@@ -38,11 +43,32 @@ try {
 }
 ```
 
-`cli.parse` drops the first two items, as it does with `process.argv`, hence `"node", "acme"`. `{ run: false }` lets `runMatchedCommand()` return the exit code. Reader flags work before or after the command name, and an unknown option leaves through the `catch` as a usage failure, exit code 2.
+```sh
+CLAUDECODE=1 node acme.ts check src --fix
+```
+
+```text [Output]
+acme check: ok. 1 info.
+info checked src with fixes
+```
+
+An unknown option becomes a `usage` failure on stderr (exit code `2`):
+
+```sh
+node acme.ts check --watch
+```
+
+```text [Output]
+✖ Unknown option `--watch`
+```
 
 ## Markdown answers
 
-Some commands answer with a page, not findings: an `explain` command or a help topic. readerly doesn't render Markdown. Render it with [@comark/ansi](https://www.npmjs.com/package/@comark/ansi) when the format is `text`, and hand everyone else the Markdown as is:
+readerly does not render Markdown. Install `@comark/ansi`, render only when `out.profile.format === "text"`, and pass raw Markdown to `out.write()` otherwise.
+
+```sh
+pnpm add @comark/ansi
+```
 
 ```ts [explain.ts]
 import { renderAnsi } from "@comark/ansi";
@@ -56,39 +82,110 @@ export async function explain(argv: string[]): Promise<number> {
   out.next("acme check", "finds every ACME001");
   return out.end();
 }
+
+async function pageFor(code: string): Promise<string> {
+  return [
+    "# " + code,
+    "",
+    "Read `process.env` inside the handler, not at module scope.",
+    "",
+    "- At module scope the value is fixed at build time.",
+    "- Inside the handler it is read on every request.",
+  ].join("\n");
+}
 ```
 
-A coding agent gets the verdict line, the Markdown unchanged, then the `next:` lines, under its [budget](/guide/agents#budget). The agent format prints the answer in place of diagnostics, but the verdict still counts them. `json` adds the page as `answer`; `jsonl` sends an `answer` record before `result`. `out.write()` keeps one answer, so a second call replaces the first.
+```ts [main.ts]
+import { explain } from "./explain.ts";
+
+process.exitCode = await explain(process.argv.slice(2));
+```
+
+At a terminal, the verdict, heading and inline code print in color; backticks drop and bullets appear:
+
+```sh
+node main.ts ACME001
+```
+
+```text [Output]
+✔ no problems
+
+# ACME001
+
+Read process.env inside the handler, not at module scope.
+
+• At module scope the value is fixed at build time.
+• Inside the handler it is read on every request.
+
+next: acme check   (finds every ACME001)
+```
+
+A coding agent gets the Markdown unchanged under its [budget](/guide/agents#budget):
+
+```sh
+CLAUDECODE=1 node main.ts ACME001
+```
+
+```text [Output]
+acme explain: ok. no problems.
+# ACME001
+
+Read `process.env` inside the handler, not at module scope.
+
+- At module scope the value is fixed at build time.
+- Inside the handler it is read on every request.
+next: acme check   (finds every ACME001)
+```
+
+With `--json`, the document carries the raw Markdown in `answer`.
 
 ## Progress
 
-`out.progress(label)` shows that a long step is alive, on stderr only:
+`out.progress(label)` stays silent for 2 seconds. A TTY stderr shows a bar cleared by `stop()`. Otherwise updates print plain lines at most once every 5 seconds. Only non-quiet `text` shows progress (`agent`, `json`, `jsonl` and `--quiet` do nothing). Pass `doneBytes` and `totalBytes` to track bytes.
 
 ```ts [check.ts]
+import { setTimeout as sleep } from "node:timers/promises";
+import { createOut } from "readerly";
+
+const out = createOut({ tool: "acme", command: "check", argv: process.argv.slice(2) });
+const files = Array.from({ length: 14 }, (_, i) => "src/file-" + i + ".ts");
+const lint = (file: string) => sleep(500);
+
 const scan = out.progress("Scanning files");
 for (const [index, file] of files.entries()) {
   await lint(file);
   scan.update({ done: index + 1, total: files.length });
 }
 scan.stop();
+out.info("Checked " + files.length + " files");
+process.exitCode = out.end();
 ```
 
-Nothing prints for the first 2 seconds, so a short step shows nothing. After that, a person at a terminal gets one line rewritten in place:
+With stdout, stderr and stdin redirected (piping stdout alone leaves stderr on the terminal), stderr prints these lines (timing varies):
 
-```text
-Scanning files  ████████░░░░░░░░░░░░░░░░░░░░░░  25%  ~8s left
+```sh
+node check.ts
 ```
 
-CI and pipes get a plain line every 5 seconds, such as `Scanning files: 80 of 400 files, 20%, ~8s left`. Coding agents, `json`, `jsonl` and `--quiet` get nothing, and `update` and `stop` do nothing there, so you call them the same way for every reader. With `doneBytes` and `totalBytes`, the share follows bytes. `createProgress` from `readerly/progress` is the same line without `createOut`; see [API](/guide/api#readerlyprogress).
+```text [Output]
+Scanning files: 3 of 14 files, 21%, ~8s left
+Scanning files: 14 of 14 files, 100%
+```
 
 ## nostics
 
-[nostics](https://www.npmjs.com/package/nostics) defines diagnostic codes with a `why`, a `fix` and a docs link. `nosticsReporter(out)` from `readerly/nostics` turns each one it reports into a [`DiagnosticRecord`](/guide/diagnostics#the-record). It matches nostics by shape, so readerly doesn't depend on it.
+```sh
+pnpm add nostics
+```
+
+Pass `nosticsReporter(out)` in `reporters` (see [nostics and consola](/guide/integrations#readerlynostics)):
 
 ```ts [diagnostics.ts]
+import { createOut } from "readerly";
 import { defineDiagnostics } from "nostics";
 import { nosticsReporter } from "readerly/nostics";
 
+const out = createOut({ tool: "acme", command: "build", argv: process.argv.slice(2) });
 const diagnostics = defineDiagnostics({
   docsBase: "https://acme.dev/errors",
   codes: {
@@ -101,79 +198,75 @@ const diagnostics = defineDiagnostics({
 });
 
 diagnostics.ACME_E001({ name: "left-pad", sources: ["src/app.ts:12:3"] }, { method: "error" });
+process.exitCode = out.end();
 ```
 
-A coding agent gets:
+```sh
+CLAUDECODE=1 node diagnostics.ts
+```
 
-```text
+```text [Output]
 acme build: failed. 1 error.
 error ACME_E001 src/app.ts:12:3 module "left-pad" failed to load. fix: run "npm install left-pad"
 ```
 
-The call's `method` sets the severity: `error` is `error`, `log` is `info`, `warn` or none is `warn`. [API](/guide/api#readerlynostics) has `fromNostics` and the field mapping.
+## consola
 
-### A logger that prints the level
+```sh
+pnpm add consola nostics
+```
 
-A tool that keeps its own logger, such as Nuxt's kit reporter on consola, can format each diagnostic for the reader with `nosticsFormatter` and leave the level to the logger:
+Pair `consolaReporter` with `nosticsFormatter` when your logger prints the level itself. Terminals keep `fallback`, while agents and GitHub Actions get plain lines with backticks kept.
 
-```ts [reporter.ts]
+```ts [logger.ts]
 import { consola } from "consola";
-import { colorEnabled, createStyle } from "readerly/color";
+import { defineDiagnostics } from "nostics";
+import { consolaReporter } from "readerly/consola";
 import { detect } from "readerly/detect";
-import { nosticsFormatter, type DiagnosticLike, type NosticsMethod } from "readerly/nostics";
+import { nosticsFormatter, type DiagnosticLike } from "readerly/nostics";
 
-const detection = detect();
-const style = createStyle(colorEnabled({ env: process.env, isTTY: detection.stdout.isTTY }));
-const format = nosticsFormatter(detection, style);
+consola.setReporters([consolaReporter({ fallback: consola.options.reporters[0] })]);
 
-const reporter = (diagnostic: DiagnosticLike, options?: { method?: NosticsMethod }) => {
-  const method = options?.method ?? "warn";
-  consola[method](format(diagnostic, { method }));
-};
+const reporter = (d: DiagnosticLike) => consola.warn(nosticsFormatter(detect())(d));
+const diagnostics = defineDiagnostics({
+  codes: {
+    NUXT_B4013: {
+      why: (p: { name: string; foundPath: string }) => "A `" + p.name + "` middleware already exists at `" + p.foundPath + "`.",
+      fix: "Set `override: true` to replace it.",
+      docs: false,
+    },
+  },
+  reporters: [reporter],
+});
+diagnostics.NUXT_B4013({ name: "auth", foundPath: "middleware/auth.ts" });
+consola.withTag("nuxt").info("ready in", 12, "ms");
 ```
 
-For Nuxt's `NUXT_B4013`, a coding agent gets one line:
+As an agent, stdout gets `info nuxt ready in 12 ms` and stderr prints:
 
-```text
-NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
+```sh
+CLAUDECODE=1 node logger.ts
 ```
 
-A diagnostic with a docs URL ends its line with `docs: <url>`, so the agent can read more without a rerun.
+<!-- prettier-ignore -->
+```text [Output]
+warn NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
+```
 
-On GitHub Actions the same text tree a person sees is followed by a workflow command:
+On GitHub Actions, stderr keeps the one `::warning` command:
 
-```text
-NUXT_B4013  A `auth` middleware already exists at `middleware/auth.ts`.
+```sh
+CI=true GITHUB_ACTIONS=true node logger.ts
+```
+
+```text [Output]
+warn NUXT_B4013  A `auth` middleware already exists at `middleware/auth.ts`.
 ╰▶ fix: Set `override: true` to replace it.
 ::warning title=NUXT_B4013::A `auth` middleware already exists at `middleware/auth.ts`.
 ```
 
-consola's fancy reporter still adds its badge and strips backticks, so an agent behind it doesn't see the line as printed here. The [consola reporter](#consola-and-nuxt) fixes that.
+## Next
 
-## consola and Nuxt
-
-consola prints through its fancy reporter unless it runs in CI or a test. `consolaReporter` from `readerly/consola` prints plain lines for a coding agent and GitHub Actions, and hands everyone else to the reporter you pass as `fallback`:
-
-```ts [logger.ts]
-import { consola } from "consola";
-import { consolaReporter } from "readerly/consola";
-
-consola.setReporters([consolaReporter({ fallback: consola.options.reporters[0] })]);
-```
-
-Nuxt's unscoped `useLogger()` uses the consola singleton. Replacing its reporters doesn't update scoped loggers already created with `useLogger("nuxt")`; install the reporter before creating scoped loggers or set it on each existing instance you control.
-
-This changes how consola prints a diagnostic, not how Nuxt formats it. With only this reporter installed, Nuxt Kit 4.7.0's built-in `NUXT_B4013` reaches a coding agent as:
-
-```text
-warn [NUXT_B4013] A `auth` middleware already exists at `middleware/auth.ts`.
-╰▶ fix: Set `override: true` to replace it.
-```
-
-For diagnostics you own, use `nosticsFormatter` in your diagnostic reporter as shown above, then send the result to consola. The same diagnostic would then reach a coding agent as:
-
-```text
-warn NUXT_B4013 A `auth` middleware already exists at `middleware/auth.ts`. fix: Set `override: true` to replace it.
-```
-
-On GitHub Actions, consola prepends `warn` and keeps the formatter's one `::warning` command. A person at a terminal still sees consola's fancy output.
+- [nostics and consola](/guide/integrations), `readerly/nostics` and `readerly/consola` reference
+- [Helpers](/guide/helpers#readerlyprogress), `createProgress` options
+- [Wire the reader flags](/guide/flags), `readerFlags` with `parseArgs`

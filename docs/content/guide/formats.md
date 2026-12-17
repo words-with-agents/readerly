@@ -1,199 +1,104 @@
 ---
 title: Formats
-description: The four formats readerly prints, text, agent, json and jsonl, how it picks one, the JSON and JSONL contract, GitHub annotations and your own formats.
-navigation.order: 5
+description: Compare readerly's text, agent, json and jsonl formats, see how format precedence works, and emit GitHub Actions annotations.
+navigation.order: 12
+navigation.group: Concepts
 icon: i-lucide-file-text
 ---
 
-A format is how a command's output is written. readerly has four, picks one per run, and a tool can add its own.
+readerly picks one format per run from four built-ins, and a tool can [add its own](/guide/custom-format).
 
 | Format | Picked for | Color | Writes |
 | --- | --- | --- | --- |
-| `text` | A person at a terminal, CI, a pipe | When the [color rule](/guide/flags#color) allows | Findings on stdout; prompts, progress and failures on stderr |
-| `agent` | A coding agent | Never | The report and failures on stdout, under a [budget](/guide/agents#budget) |
-| `json` | `--format json` or `--json` | Never | One document on stdout, also on failure |
-| `jsonl` | `--format jsonl` | Never | One record per line on stdout, as entries happen |
+| `text` | `terminal`, `ci`, `pipe` | Per the [color rule](/guide/flags#color) | Findings on stdout; prompts, progress, annotations and failures on stderr |
+| `agent` | `agent` | Never | Verdict, rows, `next:` and failures on stdout under a [budget](/guide/agents#budget) |
+| `json` | `--format json` or `--json` | Never | One [JSON document](/guide/json) on stdout, also on failure |
+| `jsonl` | `--format jsonl` | Never | One [JSONL record](/guide/json#the-jsonl-stream) per line on stdout as entries happen |
 
-[Diagnostics](/guide/diagnostics) shows the `text` layout and [Coding agents](/guide/agents) the `agent` one.
+## How a format is picked
 
-## How readerly picks one
-
-`resolveProfile()` in [`src/profile.ts`](https://github.com/words-with-agents/readerly/blob/main/src/profile.ts) takes the first of these that is set:
+The `resolveProfile()` call uses the first source set.
 
 1. `--format <name>`.
-2. `--json`, the same as `--format json`. When both are given, `--format` wins.
-3. The `<TOOL>_FORMAT` environment variable: the tool name in upper case, with every character other than a letter or digit turned into `_`. `acme` reads `ACME_FORMAT`, `vite-doctor` reads `VITE_DOCTOR_FORMAT`.
-4. Detection: `agent` when the [reader](/guide/readers) is an agent, `text` for every other reader.
+2. `--json` (same as `--format json`; `--format` wins if both appear).
+3. `<TOOL>_FORMAT` (`tool` uppercased, non-alphanumerics replaced by `_`). Unknown values fall through to detection (`--verbose` notes them).
+4. Detection: `agent` for an `agent` [reader](/guide/readers), else `text`.
 
-The format never changes who the reader is. `--format text` under an agent still prints no prompt. A `<TOOL>_FORMAT` value that is not a format is ignored, and `--verbose` says so:
+Changing the format never changes the reader. Passing `--format text` under an agent still disables prompts.
 
-```text
-format: text (ACME_FORMAT=yaml ignored, not one of text, agent, json, jsonl; detected pipe (stdout not a TTY))
+## One command in `text` and `agent`
+
+```ts [sizes.ts]
+import { createOut } from "readerly";
+
+const out = createOut<{ packages: { name: string; bytes: number }[] }>({ tool: "acme", command: "sizes", version: "1.2.0", argv: process.argv.slice(2) });
+const packages = [
+  { name: "core", bytes: 48210 },
+  { name: "cli", bytes: 12044 },
+  { name: "docs", bytes: 310772 },
+];
+out.set({ packages });
+for (const p of packages) out.log(p.name.padEnd(5) + String(p.bytes).padStart(7) + " bytes");
+out.warn({ code: "ACME030", message: "docs is over 300 kB", file: "packages/docs/package.json", fix: "Move the images out of the package" });
+out.error({ code: "ACME031", message: "cli has no license field", file: "packages/cli/package.json", line: 1, column: 1, why: "npm publish warns without it", fix: 'Add "license": "MIT"', docs: "https://acme.dev/codes/ACME031" });
+out.next("acme sizes --why docs", "lists the largest files");
+process.exitCode = out.end();
 ```
 
-An unknown `--format` value, or `--format` with no value, is a usage failure with exit code 2, printed in the format the other flags and detection pick. In `text` it goes to stderr:
-
-```text
-✖ --format yaml is not a format. Use one of: text, agent, json, jsonl.
-╰▶ fix: Pass --format with one of: text, agent, json, jsonl.
+```sh
+node sizes.ts --format text
 ```
 
-## The json document
+```text [Output]
+core   48210 bytes
+cli    12044 bytes
+docs  310772 bytes
+✖ 1 error, 1 warning
 
-`acme check --json` prints [`json.stdout.json`](https://github.com/words-with-agents/readerly/blob/main/test/golden/json.stdout.json):
+error ACME031  packages/cli/package.json:1:1  cli has no license field
+├▶ why: npm publish warns without it
+╰▶ fix: Add "license": "MIT"
+warn  ACME030  packages/docs/package.json  docs is over 300 kB
+╰▶ fix: Move the images out of the package
 
-```json
-{
-  "schema": "acme.check/v1",
-  "status": "failed",
-  "summary": {
-    "error": 2,
-    "warn": 1,
-    "info": 0
-  },
-  "diagnostics": [
-    {
-      "severity": "error",
-      "code": "ACME001",
-      "message": "Route handler reads process.env at module scope",
-      "why": "The value is fixed at build time",
-      "fix": "Read it inside the handler",
-      "file": "src/app.ts",
-      "line": 14,
-      "column": 3
-    },
-    {
-      "severity": "error",
-      "code": "ACME004",
-      "message": "Top-level await in a server entry",
-      "fix": "Move the call into the plugin setup",
-      "file": "src/db.ts",
-      "line": 3,
-      "column": 1
-    },
-    {
-      "severity": "warn",
-      "code": "ACME010",
-      "message": "Alias shadows a workspace package",
-      "file": "vite.config.ts",
-      "line": 8,
-      "column": 5
-    }
-  ],
-  "result": {
-    "files": 212,
-    "durationMs": 840
-  },
-  "next": [
-    {
-      "command": "acme check --fix",
-      "reason": "applies 2 safe fixes"
-    },
-    {
-      "command": "acme explain <code>",
-      "reason": "explains one code"
-    }
-  ]
-}
+next: acme sizes --why docs   (lists the largest files)
 ```
 
-| Field | What it holds |
-| --- | --- |
-| `schema` | `<tool>.<command>/v1`, or `<tool>.run/v1` without a `command`. Pass `schema` to `createOut` to name it, and bump the version when the shape of `result` changes. |
-| `status` | `"ok"`, `"failed"` or `"action_required"`. |
-| `summary` | The counts, as `{ error, warn, info }`. |
-| `diagnostics` | Every [`DiagnosticRecord`](/guide/diagnostics#the-record) in the order added, with `data` if set. No row cap, no budget. |
-| `result` | What `out.set()` merged, starting from `{}`. |
-| `next` | Each `out.next()` as `{ command, reason }`, plus the lines skipped prompts add. |
-| `answer` | Only when the command called `out.write()`. |
-
-Logs from `out.log()` are left out. On a failure the document keeps only what a caller needs to act: `schema`, `status`, `error`, and `missing` and `rerun` when the failure has them. [Failures and exit codes](/guide/failures) shows one.
-
-## The jsonl stream
-
-`acme check --format jsonl` prints [`jsonl.stdout.jsonl`](https://github.com/words-with-agents/readerly/blob/main/test/golden/jsonl.stdout.jsonl):
-
-```text
-{"type":"version","schema":"acme.check/v1","tool":"acme@1.2.0"}
-{"type":"diagnostic","severity":"error","code":"ACME001","message":"Route handler reads process.env at module scope","why":"The value is fixed at build time","fix":"Read it inside the handler","file":"src/app.ts","line":14,"column":3}
-{"type":"diagnostic","severity":"error","code":"ACME004","message":"Top-level await in a server entry","fix":"Move the call into the plugin setup","file":"src/db.ts","line":3,"column":1}
-{"type":"diagnostic","severity":"warn","code":"ACME010","message":"Alias shadows a workspace package","file":"vite.config.ts","line":8,"column":5}
-{"type":"next","message":"acme check --fix","reason":"applies 2 safe fixes"}
-{"type":"next","message":"acme explain <code>","reason":"explains one code"}
-{"type":"result","status":"failed","message":"2 errors, 1 warning in 212 files (0.8s)","data":{"files":212,"durationMs":840}}
+```sh
+node sizes.ts --format agent
 ```
 
-Every record has `type` first, following Terraform's machine-readable UI: a `version` record first, a readable `message` on every record after it, and readers ignore types they don't know. Diagnostics, logs and `next` records go out the moment they are added; `error`, `answer` and `result` go out when the run ends.
-
-| `type` | When | Fields |
-| --- | --- | --- |
-| `version` | First | `schema`, `tool` as `name@version`, or `name` without a `version` |
-| `diagnostic` | Each `out.error`, `warn`, `info` or `diagnostic` | The record's fields |
-| `log` | Each `out.log()` | `message` |
-| `next` | Each `out.next()` | `message` (the command), `reason` |
-| `error` | On a failure, before `result` | The error fields, `missing`, `rerun` |
-| `answer` | At the end, before `result`, when `out.write()` set one | `message` |
-| `result` | Last, at `out.end()` or `out.fail()` | `status`, `message` (the verdict), `data` (`result`; on a failure whose `result` can't be serialized, `{}`) |
-
-## What a parser can rely on
-
-- By default, only the document or records go to stdout. The profile's explanations and `out.debug()` lines go to stderr with `--verbose`.
-- With [`stderrOnly`](/guide/api), the document or records go to stderr and readerly leaves stdout to the tool. In `json` and `jsonl`, readerly suppresses both kinds of verbose output so stderr stays parseable with the built-in renderers.
-- `out.progress()` prints nothing in `json` or `jsonl`.
-- No ANSI escapes, whatever `--color` or `FORCE_COLOR` say.
-- No prompts and no waiting on stdin, unless the caller passes `--input @-`.
-- `status` and the exit code agree: `ok` is 0 and `action_required` is 2. `failed` is 1 by default, 2 for a usage failure, or the [`exitCode`](/guide/failures#your-own-exit-codes) the tool set.
+```text [Output]
+acme sizes: failed. 1 error, 1 warning.
+error ACME031 packages/cli/package.json:1:1 cli has no license field. fix: Add "license": "MIT"
+warn ACME030 packages/docs/package.json docs is over 300 kB. fix: Move the images out of the package
+core   48210 bytes
+cli    12044 bytes
+docs  310772 bytes
+next: acme sizes --why docs   (lists the largest files)
+```
 
 ## GitHub Actions
 
-On GitHub Actions the reader is `ci` and the format is `text`, without color or prompts. readerly also writes workflow commands to stderr, and the pull request marks each line. A workflow needs no flag:
+On GitHub Actions, an **annotation** (`::error` or `::warning`) marks a pull request line. Reader is `ci`, format is `text`, prompts are off, and color stays off unless `--color` or `FORCE_COLOR` sets it. Workflows need no flag (`- run: npx acme check`).
 
-```yaml [.github/workflows/check.yml]
-- run: npx acme check
+Stderr prints these annotations.
+
+```sh
+CI=true GITHUB_ACTIONS=true node sizes.ts
 ```
 
-Next to the `text` report, the `acme check` example writes:
-
-```text
-::error title=ACME001,file=src/app.ts,line=14,col=3::Route handler reads process.env at module scope
-::error title=ACME004,file=src/db.ts,line=3,col=1::Top-level await in a server entry
-::warning title=ACME010,file=vite.config.ts,line=8,col=5::Alias shadows a workspace package
+<!-- prettier-ignore -->
+```text [Output]
+::warning title=ACME030,file=packages/docs/package.json::docs is over 300 kB
+::error title=ACME031,file=packages/cli/package.json,line=1,col=1::cli has no license field%0Ahttps://acme.dev/codes/ACME031
 ```
 
-- Annotations appear only when the reader is `ci`, the provider is `github-actions` and the format is `text`. `--json` and `--format jsonl` turn them off, and no flag selects them.
-- Errors become `::error`, warnings `::warning`. Infos get none. A record without a `file` becomes a command without a location.
-- At most 10 errors and 10 warnings are annotated.
-- A declared or strong coding agent on the runner gets the `agent` format and no annotations, the same report it gets on a laptop.
+Annotations print only for `ci` on `github-actions` in `text`. Passing `--json`, `--format jsonl` or running a strong or declared agent disables them; no flag enables them. Errors become `::error`, warnings `::warning`, infos get none, records without `file` omit location, and at most 10 errors and 10 warnings print on stderr so redirected stdout stays clean.
 
-They go to stderr, so `acme check > report.txt` keeps the file clean. To write them yourself, see [`githubAnnotations`](/guide/api#readerlygithub).
+## Related
 
-## Your own format
-
-Add a name to `formats` and give it a renderer:
-
-```ts [check.ts]
-import { createOut, type Renderer } from "readerly";
-
-const grep: Renderer = {
-  render(run) {
-    if (run.failure) return { stderr: `error: ${run.failure.error.message}\n` };
-    const rows = run.entries.flatMap((entry) =>
-      entry.type === "diagnostic"
-        ? [`${entry.diagnostic.file}: ${entry.diagnostic.severity} ${entry.diagnostic.code} ${entry.diagnostic.message}`]
-        : [],
-    );
-    return { stdout: rows.map((row) => `${row}\n`).join("") };
-  },
-};
-
-const out = createOut({ tool: "acme", command: "check", argv, formats: ["grep"], renderers: { grep } });
-```
-
-With two diagnostics, `acme check --format grep` prints:
-
-```text
-src/app.ts: error ACME001 Route handler reads process.env at module scope
-vite.config.ts: warn ACME010 Alias shadows a workspace package
-```
-
-`--format grep` and `ACME_FORMAT=grep` now work, and the `--format` error lists `grep` with the built-in four. readerly still owns the exit code, the rerun command and the reader flags. `renderers` can also replace a built-in format, such as `{ json }`. A name in `formats` without a renderer makes `createOut` throw `No renderer for format grep.` The [API](/guide/api#renderers) covers `Renderer`, `RunState` and the parts around prompts.
+- [JSON document and JSON Lines](/guide/json), `json` and `jsonl` schema
+- [Add your own format](/guide/custom-format), custom renderers
+- [Helpers](/guide/helpers#readerlygithub), `githubAnnotations`
+- [API](/guide/api#createout), `stderrOnly`

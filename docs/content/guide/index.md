@@ -1,12 +1,18 @@
 ---
-title: Introduction to readerly
-description: Write a CLI command's output once, and readerly prints it for a person, a coding agent, CI, a pipe or a JSON parser.
+title: Introduction
+description: Report CLI findings once with createOut and let readerly format output for a terminal, a coding agent, CI, a pipe or JSON.
 navigation.order: 1
-navigation.title: Introduction
+navigation.group: Get started
 icon: i-lucide-book-open
 ---
 
-readerly works out who reads a command's output and prints it for that reader. You report findings, prompts and the next steps once, with [`createOut`](/guide/api), and never check who runs the command.
+readerly detects who runs your CLI and formats output for that **reader** (`terminal`, `agent`, `ci` or `pipe`). A **coding agent** is a tool such as Claude Code, Codex or Gemini CLI that runs shell commands. [`createOut`](/guide/api) checks the environment and terminal streams for the reader, then uses `argv` to resolve the **format** (`text`, `agent`, `json` or `jsonl`).
+
+[Set up Node and ESM](/guide/installation#before-you-start), then install readerly.
+
+```sh
+npm install readerly
+```
 
 ```ts [check.ts]
 import { createOut } from "readerly";
@@ -16,33 +22,46 @@ out.error({ code: "ACME001", message: "Route handler reads process.env at module
 process.exitCode = out.end();
 ```
 
-`createOut` reads the flags, the TTY and the environment, then sorts the run into one of four readers:
+At a terminal (shown in color there):
 
-::card-group
-:::card{title="Terminal" icon="i-lucide-square-terminal" to="/guide/readers"}
-A person: color, a tree of findings, and prompts
-:::
+```sh
+node check.ts
+```
 
-:::card{title="Agent" icon="i-lucide-bot" to="/guide/agents"}
-A coding agent: the verdict first, one line per finding, a budget
-:::
+```text [Output]
+✖ 1 error
 
-:::card{title="CI" icon="i-simple-icons-githubactions" to="/guide/formats#github-actions"}
-A CI job: the log, plus GitHub annotations
-:::
+error ACME001  src/app.ts:14  Route handler reads process.env at module scope
+```
 
-:::card{title="Pipe" icon="i-lucide-arrow-right-left" to="/guide/readers"}
-Another program or a file: plain text, no prompts
-:::
-::
+As a coding agent:
 
-## Four formats
+```sh
+CLAUDECODE=1 node check.ts
+```
 
-| Format | Picked for | Writes |
+```text [Output]
+acme check: failed. 1 error.
+error ACME001 src/app.ts:14 Route handler reads process.env at module scope
+```
+
+| Reader or flag | Format | Output |
 | --- | --- | --- |
-| `text` | A person, CI, a pipe | Findings on stdout; prompts, progress and failures on stderr |
-| `agent` | A coding agent | The report on stdout, under an 8,000-character budget |
-| `json` | `--format json` or `--json` | One document on stdout, also on failure |
-| `jsonl` | `--format jsonl` | One record per line, as entries happen |
+| `terminal` | `text` | Colored findings on stdout; prompts, progress and failures on stderr |
+| `agent` | `agent` | Verdict on line 1, compact rows and failures on stdout under an 8,000-character budget |
+| `ci` | `text` | Plain findings on stdout, plus annotations on stderr in [GitHub Actions](/guide/formats#github-actions) |
+| `pipe` | `text` | Plain findings on stdout and failures on stderr, no prompts |
+| `--json` / `--format json` | `json` | One JSON document on stdout, also on failure |
+| `--format jsonl` | `jsonl` | One JSON object per line on stdout as entries happen |
 
-A reader that can't answer a prompt gets a `next:` line with the flag that answers it. Start with [Get started](/guide/installation), or read the full [API](/guide/api).
+## When to use something else
+
+- You need argument parsing: readerly strips its own flags and leaves the rest to your parser.
+- You need CommonJS or Node before 22.12: readerly is ESM only on Node 22.12 or later.
+- You only log through consola: use the [consola integration](/guide/recipes#consola) instead of `createOut`.
+
+## Next
+
+- [Quick start](/guide/installation), run one command for three readers
+- [Wire the reader flags](/guide/flags), pass `readerFlags` to `parseArgs`
+- [API](/guide/api), every `createOut` option and method

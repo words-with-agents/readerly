@@ -1,41 +1,99 @@
 ---
-title: Testing your CLI
-description: Test one readerly command as a person at a terminal, a coding agent, GitHub Actions and --format json, with a fake Io and one golden file per reader.
-navigation.order: 10
+title: Test each reader
+description: Test a readerly CLI as a terminal, coding agent, GitHub Actions and JSON using a fake Io and golden files.
+navigation.order: 7
+navigation.group: Go further
 icon: i-lucide-flask-conical
 ---
 
-A readerly command prints something different for each reader, so one test per reader catches a change that only an agent or only CI would see. `createOut` takes an `Io` with the environment, the three streams and a clock, and reads nothing else from `process`, so a test needs no real terminal.
+A **fake `Io`** replaces `process.env`, stdin, stdout, stderr and the clock so tests need no real terminal. A **golden file** stores the exact expected output for one reader and stream so any changed space or glyph fails the test.
 
-readerly tests itself this way in [`test/golden.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden.test.ts), with the `acme check` command from [`test/golden/check.ts`](https://github.com/words-with-agents/readerly/blob/main/test/golden/check.ts).
+## Accept `io` and `detection`
 
-## Make the command testable
-
-Give the command a second parameter and spread it into `createOut`. In production you call `check(argv)`, and both fields fall back to the real process:
+Add an optional `Pick<OutOptions, "io" | "detection">` parameter and spread it into `createOut`. Missing fields fall back to the real process.
 
 ```ts [src/check.ts]
-import { createOut, type OutOptions } from "readerly";
+import { createOut, type DiagnosticRecord, type OutOptions } from "readerly";
 
-export async function check(argv: string[], options: Pick<OutOptions, "io" | "detection"> = {}) {
-  const out = createOut({ tool: "acme", command: "check", version: "1.2.0", argv, ...options });
-  // The scan, the confirm and the next lines.
+export const findings: (DiagnosticRecord & { fixable: boolean })[] = [
+  {
+    severity: "error",
+    code: "ACME001",
+    message: "Route handler reads process.env at module scope",
+    why: "The value is fixed at build time",
+    fix: "Read it inside the handler",
+    file: "src/app.ts",
+    line: 14,
+    column: 3,
+    fixable: true,
+  },
+  {
+    severity: "error",
+    code: "ACME004",
+    message: "Top-level await in a server entry",
+    fix: "Move the call into the plugin setup",
+    file: "src/db.ts",
+    line: 3,
+    column: 1,
+    fixable: true,
+  },
+  {
+    severity: "warn",
+    code: "ACME010",
+    message: "Alias shadows a workspace package",
+    file: "vite.config.ts",
+    line: 8,
+    column: 5,
+    fixable: false,
+  },
+];
+
+export async function check(argv: string[], options: Pick<OutOptions, "io" | "detection"> = {}): Promise<number> {
+  const out = createOut<{ files: number; durationMs: number }>({
+    tool: "acme",
+    command: "check",
+    version: "1.2.0",
+    argv,
+    ...options,
+    summary: (result) =>
+      result.files === undefined
+        ? undefined
+        : `in ${result.files} files (${((result.durationMs ?? 0) / 1000).toFixed(1)}s)`,
+  });
+  const scan = out.progress("Scanning files");
+  scan.update({ done: 212, total: 212 });
+  scan.stop();
+
+  for (const { fixable: _, ...f } of findings) out.diagnostic(f);
+  out.set({ files: 212, durationMs: 840 });
+
+  const fixable = findings.filter((f) => f.fixable).length;
+  const fix =
+    fixable > 0 &&
+    (await out.confirm({
+      name: "fix",
+      flag: "--fix",
+      default: false,
+      message: `Apply ${fixable} safe fixes?`,
+      reason: `applies ${fixable} safe fixes`,
+    }));
+  if (fix) out.log(`Applied ${fixable} fixes.`);
+  out.next("acme explain <code>", "explains one code");
   return out.end();
 }
 ```
 
 ## A fake Io
 
-| Field | What it controls |
-| --- | --- |
-| `env` | Detection, color and `<TOOL>_FORMAT`. It replaces `process.env` completely. |
-| `stdout` | Where the report goes. `isTTY` decides `terminal` or `pipe`. |
-| `stderr` | Prompts, progress, annotations and `--verbose`. A prompt needs `isTTY: true`. |
-| `stdin` | Where prompt answers come from. A prompt needs `isTTY: true`. |
-| `now` | The clock for progress. A clock stuck at `0` keeps progress silent. |
-
-This helper keeps everything the command writes. On a TTY it answers each prompt with the next string from `answers`, and ends stdin when they run out, so the prompt takes its default:
+`Io.env` replaces `process.env` completely. `stdout.isTTY` selects `terminal` or `pipe`. Prompts require `isTTY: true` on `stdin` and `stderr`, keep typed-ahead lines for the next prompt, and take their default if `stdin` ends. `now: () => 0` keeps `progress.update()` silent. `createProgress` still arms a real 2-second timer that prints the latest update (or the label without one) if `stop()` is not called in time.
 
 ```ts [test/check.test.ts]
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { check } from "../src/check.ts";
+
+const golden = (name: string) => readFileSync(new URL("./golden/" + name, import.meta.url), "utf8");
+
 import { PassThrough } from "node:stream";
 import type { Env, Io } from "readerly";
 
@@ -60,15 +118,7 @@ function fakeIo(env: Env, tty: boolean, answers: string[] = []) {
   };
   return { io, stdout: () => stdout, stderr: () => stderr };
 }
-```
 
-Prompts start with `? ` on stderr, and `setImmediate` answers after the prompt is on screen, as a person would.
-
-## One test per reader
-
-Each test sets only the variables that reader would have:
-
-```ts [test/check.test.ts]
 it("prints findings, then asks, at a terminal", async () => {
   const run = fakeIo({ TERM: "xterm-256color", NO_COLOR: "1" }, true, ["n"]);
   expect(await check([], { io: run.io })).toBe(1);
@@ -90,12 +140,31 @@ it("annotates files on GitHub Actions", async () => {
 });
 ```
 
-`golden(name)` reads a file next to the test. `NO_COLOR: "1"` keeps escape codes out of the terminal golden; to test color, set `FORCE_COLOR: "1"` and keep a second golden. For `--format json`, parse stdout and match `schema`, `status` and `summary`.
+`setImmediate` sends each answer after `? ` reaches stderr. Use `NO_COLOR: "1"` for plain terminal goldens, `FORCE_COLOR: "1"` for a colored golden, and `JSON.parse` to assert `schema`, `status` and `summary` for `--format json`. Passing `detection` skips `detect()`, so `AI_AGENT` in `env` does not trigger agent detection, while `env` still sets `<TOOL>_FORMAT` and color.
 
-To test one reader without building its environment, pass `detection` too. It replaces `detect()`, so `AI_AGENT` in `env` no longer makes the reader an agent; `env` still decides `<TOOL>_FORMAT` and color.
+## Check that it worked
 
-## Golden files
+Install Vitest with `pnpm add -D vitest`. Copy `terminal.stdout.txt`, `agent.stdout.txt` and `actions.stderr.txt` from [readerly's golden files](https://github.com/words-with-agents/readerly/tree/main/test/golden) into `test/golden/`, preserving final newlines. Run Vitest (times vary; a terminal shows color):
 
-Keep one file per reader and stream, named after both: `terminal.stdout.txt`, `agent.stdout.txt`, `actions.stderr.txt`, `json.stdout.json`. Compare them with `toBe`, never a loose match, so a changed space or glyph fails the test. Write each file once from a run you read line by line, then commit it. readerly's own are in [`test/golden/`](https://github.com/words-with-agents/readerly/tree/main/test/golden).
+```sh
+npx vitest run
+```
 
-To test the order of writes, such as findings before a prompt, keep every chunk in one array tagged with its stream. For the reader and profile each environment gets, see [`test/reader-matrix.test.ts`](https://github.com/words-with-agents/readerly/blob/main/test/reader-matrix.test.ts).
+```text [Output]
+
+ RUN  v5.1.1 /home/you/my-cli
+
+ ✓ test/check.test.ts (3 tests) 8ms
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  16:00:57
+   Duration  144ms (transform 46%, import 31%, tests 15%, worker 9%)
+
+```
+
+## Next
+
+- [Ask for input](/guide/prompts), how questions resolve across readers
+- [Detection and profile](/guide/detect), build a `Detection` object directly
+- [API](/guide/api), `Io`, `Writer` and `StdinLike` types

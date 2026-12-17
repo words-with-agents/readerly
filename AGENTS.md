@@ -11,7 +11,7 @@ readerly works out who reads a CLI's output (a person, a coding agent, CI, a pip
 - Strong agent markers beat weak ones, and a declared agent wins in CI (`src/registry.ts`, `src/detect.ts`).
 - The `agent`, `json` and `jsonl` formats never contain color or GitHub annotations.
 - The package is 0.x and ships ESM only, built by `tsdown`. `isolatedDeclarations` is on, so an export needs an explicit type wherever declaration emit can't infer it.
-- `docs/` is the docs site, a separate Nuxt app on ViteHub Docs with its own style and Node 24. The root format skips `docs/` and `design/`, and the root lint skips `docs/` only, so a TS file under `design/` is linted. Vite Doctor scans the workspace in strict mode with no new warnings allowed. Document a Doctor exception at the line it covers.
+- `docs/` is the docs site, a separate Nuxt app on ViteHub Docs with its own style and Node 24. The root format skips `docs/` and `design/`, and the root lint skips `docs/` only, so a TS file under `design/` is linted. Vite Doctor scans the workspace in strict mode with no new warnings allowed. Document a Doctor exception at the line it covers. `docs/STRUCTURE.md` lists every docs page with its kind, its word budget and what it holds. Read it before you add or move a page, and keep a fact on the one page that holds it.
 
 ## Easy to break
 

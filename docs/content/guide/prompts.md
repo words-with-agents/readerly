@@ -1,121 +1,161 @@
 ---
-title: Prompts and input
-description: How out.ask and out.confirm get a value from a flag, --input, an env var, a prompt or a default, which readers get a prompt, and destructive confirms.
-navigation.order: 7
+title: Ask for input
+description: Resolve user input with out.ask and out.confirm from flags, --input JSON, env vars, prompts or defaults without hanging agents or CI.
+navigation.order: 6
+navigation.group: Build a command
 icon: i-lucide-message-circle-question
 ---
 
-`out.ask` and `out.confirm` get a value your command needs. They prompt only a person who can answer; every other reader gets a flag to pass instead of a question that waits forever.
+A **question** asks `out.ask` for a string or `out.confirm` for a boolean. Only a person who can answer sees a prompt; other readers receive a flag or [`action_required`](/guide/failures#action_required).
 
-## Who gets a prompt
+## Ask for a string
 
-Checking `process.stdin.isTTY` isn't enough: Gemini CLI and Cline run commands in a real TTY. readerly asks only when all of these hold:
-
-- the reader is `terminal` and the format is `text`,
-- stdin and stderr are TTYs,
-- neither `--no-input` nor `--non-interactive` is passed.
-
-`profile.interactive` holds the answer, and `profile.why.interactive` names the condition that failed, such as `reader is agent`. Coding agents, CI, pipes, `json` and `jsonl` never see a prompt.
-
-A tool with its own prompt library can ask the reader half of that rule with `canPrompt(profile.detection)` from `readerly/prompt`. It is true for a terminal reader with stdin and stderr on a TTY, and leaves the format (flag or env) and `--no-input` to `profile.interactive`.
-
-## Asking for a value
-
-`out.ask` resolves a string. Parse your own flags and pass what you found as `value`; readerly uses `flag` and `env` to look up the other sources and to name them when the value is missing.
+Parse your flags and pass each result as `value`. The `name` field keys `--input` and `missing`.
 
 ```ts [deploy.ts]
-const account = await out.ask({
-  name: "account",
-  message: "Account",
-  flag: "--account",
-  env: "ACME_ACCOUNT",
-  choices: ["personal", "team"],
-  value: values.account,
-});
-const region = await out.ask({ name: "region", message: "Region", flag: "--region", default: "eu", value: values.region });
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
+
+const argv = process.argv.slice(2);
+const out = createOut({ tool: "acme", command: "deploy", argv });
+try {
+  const { values } = parseArgs({ args: readerFlags(argv).rest, options: { prod: { type: "boolean" }, account: { type: "string" }, region: { type: "string" } } });
+  const account = await out.ask({
+    name: "account",
+    message: "Account",
+    flag: "--account",
+    env: "ACME_ACCOUNT",
+    choices: ["personal", "team"],
+    value: values.account,
+  });
+  const region = await out.ask({ name: "region", message: "Region", flag: "--region", default: "eu", value: values.region });
+
+  out.write("Deployed " + account + " to " + region + ".");
+  process.exitCode = out.end();
+} catch (error) {
+  process.exitCode = out.fail(error);
+}
 ```
 
-`name` is the key in `--input` and in the `missing` list. A value outside `choices` from a flag, `--input` or the env is a usage failure; a prompt asks again.
+Before writing `? ` on stderr, readerly prints prior findings to stdout so `out.end()` prints only new output. Typing `team` then Enter, then Enter at a terminal (line 1 shows in color).
 
-Each source runs only when the one before it gave nothing:
+```sh
+node deploy.ts --prod
+```
 
-| Step | Source | Example |
-| --- | --- | --- |
-| 1 | The flag, as `value` | `--account team` |
-| 2 | `--input`, by `name` | `--input '{"account":"team"}'` |
-| 3 | The env var, when not empty | `ACME_ACCOUNT=team` |
-| 4 | A prompt, when one may run | `? Account (personal/team): ` |
-| 5 | The default, plus a `next:` line naming the flag | `default: "eu"` |
-| 6 | `action_required`, exit code 2 | |
+```text [Output]
+✔ no problems
+? Account (personal/team): team
+? Region (default eu): 
 
-With `--account team` and no region, a coding agent gets the default and the way to change it:
+Deployed team to eu.
+```
 
-```text
+As an agent, `--account` uses `region`'s default and adds `next:`; omitting `--account` exits `2`.
+
+```sh
+CLAUDECODE=1 node deploy.ts --prod --account team
+```
+
+```text [Output]
 acme deploy: ok. no problems.
 Deployed team to eu.
 next: acme deploy --prod --account team --region <region>
 ```
 
-When nothing gives a value, the command stops with exit code 2 and tells the caller what to pass. A coding agent running `acme deploy --prod` gets:
+```sh
+CLAUDECODE=1 node deploy.ts --prod
+```
 
-```text
+```text [Output]
 acme deploy: action required. --account is required.
 fix: Pass it with --account, ACME_ACCOUNT, --input '{"account": …}'.
 missing: --account (ACME_ACCOUNT), one of personal, team
 rerun: acme deploy --prod --account <account>
 ```
 
-[Failures and exit codes](/guide/failures#action_required) shows it in the other formats.
+| Step | Source | Rules |
+| --- | --- | --- |
+| 1 | Flag `value` | Beats `--input`; outside `choices` exits `2` (`usage`). |
+| 2 | `--input` by `name` | `null` counts as omitted; outside `choices` exits `2`. |
+| 3 | Non-empty `env` | Outside `choices` exits `2`. |
+| 4 | `--yes` / `-y` | `out.confirm` only; skipped when `requireExact` is set. |
+| 5 | Prompt (`profile.interactive`) | Bad choice or empty reply without default asks again; Enter with default takes it. |
+| 6 | `default` | Adds `next:` only when `flag` is set (with `reason` on `out.confirm` if set; omitted when `confirm` has `default: true`). |
+| 7 | `action_required` | Exits `2` with `missing` and optional `rerun`. |
+
+## Who gets a prompt
+
+Prompting requires `reader` `terminal`, `format` `text`, TTY stdin and stderr, and neither `--no-input` nor `--non-interactive`. The `profile.why.interactive` field names the first failing condition. Agents (including Gemini CLI and Cline in a TTY), CI, pipes, `json` and `jsonl` never prompt. Use [`canPrompt`](/guide/helpers#readerlyprompt) with your own prompt library.
 
 ## Input as JSON
 
-`--input` passes several values at once, keyed by `name`: inline JSON, `@path` for a file, or `@-` for stdin.
+Pass **`--input`** with inline JSON, `@path` or `@-` (stdin) keyed by `name`.
 
 ```sh
-acme deploy --prod --input '{"account":"team","region":"us"}'
-echo '{"account":"team"}' | acme deploy --prod --input @-
+node deploy.ts --prod --input '{"account":"team","region":"us"}'
+echo '{"account":"team"}' | node deploy.ts --prod --input @-
 ```
 
-A flag beats `--input`. Nothing else reads stdin, so without `--input @-` an open, empty pipe can't hang the command. Bad input is a usage failure whose message never echoes what you passed.
+It is read at most once and only when a question lacks a flag `value`. Only `--input @-` and allowed prompts read stdin. Read and parse errors exit `2` (`usage`) and can show a file path. Parse errors hide inline JSON. Validation errors can print individual values.
 
-## Confirming
-
-`out.confirm` resolves a boolean through the same steps, with `--yes` or `-y` between the env var and the prompt:
-
-```ts [check.ts]
-const fix = await out.confirm({
-  name: "fix",
-  flag: "--fix",
-  value: values.fix,
-  default: false,
-  message: "Apply 2 safe fixes?",
-  reason: "applies 2 safe fixes",
-});
+```sh
+CLAUDECODE=1 node deploy.ts --prod --input @answers.json
 ```
 
-Declare `--fix` in your parser without a default, so `values.fix` is `undefined` when the flag is absent and the later steps still run. A person at a terminal gets `? Apply 2 safe fixes? (y/N) ` on stderr. `y`, `yes`, `true` and `1` confirm; `n`, `no`, `false` and `0` refuse; an empty answer takes the default. When no prompt may run, a default of `false` adds `next: acme check --fix   (applies 2 safe fixes)`. A default of `true` adds nothing, because the command already did what the flag would.
+<!-- prettier-ignore -->
+```text [Output]
+acme deploy: failed. --input could not read answers.json: ENOENT: no such file or directory, open 'answers.json'.
+fix: Pass --input a JSON object, @file or @- for stdin.
+```
 
-Before a prompt writes anything, readerly prints the findings collected so far to stdout, so the question appears below them. After the answer, `out.end()` prints only what is new.
+## Confirm and `requireExact`
 
-## Destructive confirms
+Declare boolean flags without a parser default so absent flags stay `undefined`.
 
-Set `requireExact` to make the person type a name. Neither `--yes` nor a default confirms it.
+| Mode | Rules |
+| --- | --- |
+| `out.confirm` | `y`/`yes`/`true`/`1` confirm, `n`/`no`/`false`/`0` refuse (any case); supplied answers accept booleans or these strings (JSON numbers fail with `usage`); Enter takes default (`false` if unset); invalid replies ask again; prompt shows `(Y/n)` for `default: true`, else `(y/N)`. |
+| `requireExact` | Typed answer must match literally without trimming (any other typed reply returns `false`); a supplied mismatch fails with `usage` unless it is `false` or a no string; neither `--yes` nor `default: true` confirms; when no prompt can run, `default: false` returns `false` and adds `next:` with `<flag> <requireExact>` (shell-quoted) when `flag` is set. |
 
 ```ts [drop.ts]
-const ok = await out.confirm({
-  name: "confirm",
-  message: "Drop prod-db?",
-  flag: "--confirm",
-  requireExact: "prod-db",
-  value: values.confirm,
-});
+import { parseArgs } from "node:util";
+import { createOut, readerFlags } from "readerly";
+
+const argv = process.argv.slice(2);
+const out = createOut({ tool: "acme", command: "db drop", argv });
+try {
+  const { values } = parseArgs({ args: readerFlags(argv).rest, options: { confirm: { type: "string" } } });
+  const ok = await out.confirm({
+    name: "confirm",
+    message: "Drop prod-db?",
+    flag: "--confirm",
+    requireExact: "prod-db",
+    value: values.confirm,
+  });
+
+  if (ok) out.write("Dropped prod-db.");
+  process.exitCode = out.end();
+} catch (error) {
+  process.exitCode = out.fail(error);
+}
 ```
 
-A person at a terminal gets `? Drop prod-db? Type prod-db to confirm: `. A coding agent that passed `--yes` gets:
+At a terminal, `node drop.ts` prompts `? Drop prod-db? Type prod-db to confirm: `. As an agent, it exits `2`.
 
-```text
+```sh
+CLAUDECODE=1 node drop.ts
+```
+
+```text [Output]
 acme db drop: action required. --confirm is required.
 fix: Pass it with --confirm, --input '{"confirm": …}'.
 missing: --confirm
 rerun: acme db drop --confirm prod-db
 ```
+
+## Next
+
+- [Stop with a failure and an exit code](/guide/failures#action_required), `action_required` formats
+- [Test each reader](/guide/testing), fake `Io` prompts
+- [Helpers](/guide/helpers#readerlyprompt), `ask`, `confirm`, `readInput` and `canPrompt`
