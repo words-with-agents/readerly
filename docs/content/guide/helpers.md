@@ -34,7 +34,7 @@ Returns `colorDecision(input).enabled`.
 function createStyle(enabled: boolean): Style
 ```
 
-Returns a browser-safe `(format, text) => string` (no Node imports). Passing `false` leaves `text` unchanged. Passing `true` emits `styleText` ANSI names (`bold`, `dim`, `red`, `bgRed`, `gray`; `"none"` is skipped) and `#rgb`/`#rrggbb` hex, throwing `TypeError` on unknown names or invalid hex.
+Returns a browser-safe `(format, text) => string` (no Node imports). Passing `false` leaves `text` unchanged. With `true`, it emits ANSI escapes for `styleText` names (`bold`, `dim`, `red`, `bgRed`, `gray`) or `#rgb`/`#rrggbb`. It skips `"none"`. Invalid names or hex throw `TypeError`.
 
 ```ts [color.ts]
 import { createOut } from "readerly";
