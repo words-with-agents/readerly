@@ -111,7 +111,8 @@
     "tsrs": "catalog:",
     "typescript": "catalog:",
     "vite-doctor": "catalog:",
-    "vite-plus": "catalog:"
+    "vite-plus": "catalog:",
+    "whohosts": "https://pkg.pr.new/words-with-agents/whohosts@abf74a0"
   },
   "engines": {
     "node": ">=22.12.0"

@@ -1,6 +1,6 @@
 ---
 title: Detection and profile
-description: Reference for readerly/detect and readerly/profile, including detect, harnesses, AI_AGENT parsing, ciName, resolveProfile and readerFlags.
+description: Reference for readerly/detect and readerly/profile, including detect, hosts, AI_AGENT parsing, ciName, resolveProfile and readerFlags.
 navigation.order: 14
 navigation.group: Reference
 icon: i-lucide-radar
@@ -57,12 +57,13 @@ CLAUDECODE=1 CLAUDE_CODE_SESSION_ID=session-1 CLAUDE_EFFORT=high T3CODE_THREAD_I
 }
 ```
 
-### harnesses
+### hosts
+
+The registry comes from [whohosts](https://github.com/words-with-agents/whohosts), inlined into readerly. Ids are the `skills` CLI ids.
 
 ```ts
-const harnesses: readonly HarnessRow[]
+const hosts: readonly Host[]
 type Marker = string | readonly [name: string, value: string]
-interface HarnessRow { id: string; prefix?: string | readonly string[]; strong?: readonly Marker[]; weak?: readonly Marker[]; session?: string; effort?: string; version?: string; verified?: boolean }
 ```
 
 Bare markers match when set and not `0`, `false`, `no`, `off` or empty (trimmed, any case); `[name, value]` tuples match the exact trimmed value.
@@ -71,20 +72,19 @@ Bare markers match when set and not `0`, `false`, `no`, `off` or empty (trimmed,
 | --- | --- | --- | --- | --- |
 | `claude-code` | `CLAUDECODE` | | `CLAUDE_CODE_SESSION_ID` | `CLAUDE_EFFORT` (`effort`) |
 | `codex` | `CODEX_THREAD_ID`, `CODEX_SANDBOX`, `CODEX_CI` | | `CODEX_THREAD_ID` | `CODEX_VERSION` (`version`) |
-| `gemini` | `GEMINI_CLI` | | | |
+| `gemini-cli` | `GEMINI_CLI` | | | |
 | `cline` | `CLINE_ACTIVE` | | | |
 | `opencode` | `OPENCODE` | | `OPENCODE_SESSION_ID` | |
 | `cursor` | `CURSOR_AGENT`, `CURSOR_EXTENSION_HOST_ROLE=agent-exec` | `CURSOR_TRACE_ID` | `CURSOR_CONVERSATION_ID` | |
 | `augment` | `AUGMENT_AGENT` | | | |
 | `amp` | `AMP_CURRENT_THREAD_ID` | | `AMP_CURRENT_THREAD_ID` | |
-| `copilot` | | | | `AI_AGENT` prefix `github_copilot` |
+| `github-copilot` | | | | `AI_AGENT` prefix `github_copilot` |
 | `grok` | | `GROK_SESSION_ID`, `GROK_AGENT_ID` | `GROK_SESSION_ID` | |
-| `kiro` | | `TERM_PROGRAM=kiro` | | |
+| `kiro-cli` | | `TERM_PROGRAM=kiro` | | |
 | `goose` | `AGENT=goose` + `GOOSE_TERMINAL=1` (`marker:GOOSE_TERMINAL`) | `GOOSE_TERMINAL` alone | | |
 | `replit` | | `REPL_ID` | | |
 | `windsurf` | | `WINDSURF_CASCADE_TERMINAL` | | |
 | `pi` | | | | `AI_AGENT=pi` or weak `AGENT=pi` |
-| `t3-code` | | `T3CODE_THREAD_ID` | `T3CODE_THREAD_ID` | `wrapper` beside another agent |
 
 Bare non-falsy `AGENT` is a weak marker (`weak:AGENT`) giving a matching lowercased `id` or `"unknown"`.
 
@@ -97,7 +97,7 @@ Values outside `^[A-Za-z0-9_.-]{1,64}$` give `id: "unknown"`. Valid values lower
 | `claude-code_2-1-332_agent` | `claude-code` | `2.1.332` | `agent` |
 | `codex` | `codex` | | |
 | `opencode_1.4.2` | `opencode` | `1.4.2` | |
-| `github_copilot_vscode_agent` | `copilot` | | `agent` |
+| `github_copilot_vscode_agent` | `github-copilot` | | `agent` |
 | `new-tool_3-0_agent` | `new-tool` | `3.0` | `agent` |
 | `1` | `unknown` | | |
 

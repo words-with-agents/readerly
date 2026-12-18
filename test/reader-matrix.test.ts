@@ -116,7 +116,7 @@ const rows: Row[] = [
     tty: terminal,
     expected: {
       reader: "agent",
-      agent: { id: "gemini", strength: "strong" },
+      agent: { id: "gemini-cli", strength: "strong" },
       format: "agent",
       color: false,
       interactive: false,
@@ -130,7 +130,7 @@ const rows: Row[] = [
     argv: ["--format", "text"],
     expected: {
       reader: "agent",
-      agent: { id: "gemini", strength: "strong" },
+      agent: { id: "gemini-cli", strength: "strong" },
       format: "text",
       interactive: false,
       budget: 8000,

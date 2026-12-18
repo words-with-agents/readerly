@@ -59,7 +59,7 @@ Calling `end` or `fail` twice throws `out.end or out.fail was already called.` (
 | --- | --- | --- |
 | `readerly` | All subpath exports below, root helpers and all shared types | This page |
 | `readerly/out` | `createOut`, `OutOptions`, `Out`, `Verdict`, `DiagnosticInput`, `ConfirmQuestion`, `AskQuestion` | This page |
-| `readerly/detect` | `detect`, `DetectInput`, `ciName`, `harnesses`, `HarnessRow`, `Marker` | [Detection and profile](/guide/detect#readerlydetect) |
+| `readerly/detect` | `detect`, `DetectInput`, `ciName`, `hosts`, `Host`, `Marker` | [Detection and profile](/guide/detect#readerlydetect) |
 | `readerly/profile` | `resolveProfile`, `ProfileInput`, `formatEnvName`, `readerFlags` | [Detection and profile](/guide/detect#readerlyprofile) |
 | `readerly/color` | `colorDecision`, `colorEnabled`, `createStyle`, `ColorInput` | [Helpers](/guide/helpers#readerlycolor) |
 | `readerly/budget` | `DEFAULT_REPORT_BUDGET`, `planBudget`, `planGroups`, `shownGroups`, `hiddenCounts`, `hasHidden`, `BudgetGroup`, `BudgetUnit`, `GroupShown`, `BudgetHidden`, `PlannedGroup` | [Helpers](/guide/helpers#readerlybudget) |

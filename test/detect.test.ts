@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vite-plus/test";
-import { ciName, detect, harnesses, type DetectInput } from "../src/detect.ts";
+import { ciName, detect, hosts, type DetectInput } from "../src/detect.ts";
 import type { Env } from "../src/types.ts";
 
 interface Fixture {
@@ -21,8 +21,8 @@ function run(env: Env, isTTY = false): ReturnType<typeof detect> {
 }
 
 describe("detect on real harness envs", () => {
-  it("Claude Code under T3: declared, with session, effort and the T3 wrapper", () => {
-    const d = detect(fixture("claude-code-t3"));
+  it("Claude Code in a wrapper app: declared, with session, effort and the wrapper", () => {
+    const d = detect(fixture("claude-code-wrapped"));
     expect(d.reader).toBe("agent");
     expect(d.reason).toBe("AI_AGENT");
     expect(d.agent).toEqual({
@@ -51,7 +51,7 @@ describe("detect on real harness envs", () => {
     const d = detect(fixture("gemini-tty"));
     expect(d.reader).toBe("agent");
     expect(d.reason).toBe("marker:GEMINI_CLI");
-    expect(d.agent).toEqual({ id: "gemini", strength: "strong" });
+    expect(d.agent).toEqual({ id: "gemini-cli", strength: "strong" });
     expect(d.stdout).toEqual({ isTTY: true, columns: 120 });
   });
 
@@ -138,22 +138,17 @@ describe("detection order", () => {
     expect(run({ ...shell, AI_AGENT: "codex" }, true).agent?.id).toBe("codex");
   });
 
-  it("T3CODE_THREAD_ID alone is a weak t3-code marker", () => {
-    expect(run({ T3CODE_THREAD_ID: "t-1" }).agent).toEqual({
-      id: "t3-code",
-      strength: "weak",
-      sessionId: "t-1",
-    });
-    expect(run({ T3CODE_THREAD_ID: "t-1" }, true).reader).toBe("terminal");
+  it("a wrapper's thread alone is not an agent", () => {
+    expect(run({ T3CODE_THREAD_ID: "t-1" }).reader).toBe("pipe");
   });
 
   it("Grok's unverified markers are weak", () => {
     expect(run({ GROK_AGENT_ID: "g" }).agent).toMatchObject({ id: "grok", strength: "weak" });
-    expect(harnesses.find((row) => row.id === "grok")?.verified).toBe(false);
+    expect(hosts.find((row) => row.id === "grok")?.verified).toBe(false);
   });
 
   it("TERM_PROGRAM=kiro is weak and needs that exact value", () => {
-    expect(run({ TERM_PROGRAM: "kiro" }).agent?.id).toBe("kiro");
+    expect(run({ TERM_PROGRAM: "kiro" }).agent?.id).toBe("kiro-cli");
     expect(run({ TERM_PROGRAM: "vscode" }).reader).toBe("pipe");
   });
 
@@ -205,7 +200,7 @@ describe("AI_AGENT parsing", () => {
     ["claude-code_2-1-332_harness", { id: "claude-code", version: "2.1.332", mode: "harness" }],
     ["codex", { id: "codex" }],
     ["codex_0-172-0_agent", { id: "codex", version: "0.172.0", mode: "agent" }],
-    ["github_copilot_vscode_agent", { id: "copilot", mode: "agent" }],
+    ["github_copilot_vscode_agent", { id: "github-copilot", mode: "agent" }],
     ["opencode_1.4.2", { id: "opencode", version: "1.4.2" }],
     ["pi", { id: "pi" }],
     ["picasso_agent", { id: "picasso", mode: "agent" }],
@@ -267,6 +262,6 @@ describe("call time", () => {
     process.env.GEMINI_CLI = "1";
     const second = detect({ stdout: { isTTY: false } });
     expect(first.agent?.id).toBe("codex");
-    expect(second.agent?.id).toBe("gemini");
+    expect(second.agent?.id).toBe("gemini-cli");
   });
 });

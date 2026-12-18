@@ -26,6 +26,8 @@ const config: UserConfig = defineConfig({
   // isolatedDeclarations in tsconfig.json selects oxc's declaration emit: fast, and no deprecated tsgo backend.
   dts: true,
   clean: true,
+  // whohosts is a devDependency inlined into dist, so readerly installs with no dependencies.
+  deps: { alwaysBundle: ["whohosts", /^whohosts\//] },
   publint: true,
 });
 

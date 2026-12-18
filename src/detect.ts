@@ -1,10 +1,11 @@
 import { ciName } from "./ci.ts";
 import { processIo } from "./io.ts";
-import { harnesses, hasMarker, isFalsy, type Marker } from "./registry.ts";
+import { detectHost, getHost, hostByPrefix, isFalsy } from "whohosts";
+import { allHosts } from "whohosts/adapters";
 import type { AgentInfo, Detection, Env, Reader } from "./types.ts";
 
 export { ciName } from "./ci.ts";
-export { harnesses, type HarnessRow, type Marker } from "./registry.ts";
+export { hosts, type Host, type Marker } from "./registry.ts";
 
 /** What `detect` reads; each missing field comes from the real process when `detect` is called. */
 export interface DetectInput {
@@ -85,22 +86,15 @@ export function detect(input: DetectInput = {}): Detection {
   return fallback();
 }
 
-function markerName(marker: Marker): string {
-  return typeof marker === "string" ? marker : marker[0];
-}
-
 function markerHit(env: Env, tier: "strong" | "weak"): Hit | undefined {
-  for (const row of harnesses) {
-    const marker = row[tier]?.find((candidate) => hasMarker(env, candidate));
-    if (marker !== undefined) return { id: row.id, name: markerName(marker) };
+  const found = detectHost(env, { weak: tier === "weak" }).agent;
+  if (found) return { id: found.host.id, name: found.marker };
+  if (tier === "strong") {
+    return env.AGENT === "goose" && env.GOOSE_TERMINAL === "1"
+      ? { id: "goose", name: "GOOSE_TERMINAL" }
+      : undefined;
   }
-  if (tier === "strong" && env.AGENT === "goose" && env.GOOSE_TERMINAL === "1") {
-    return { id: "goose", name: "GOOSE_TERMINAL" };
-  }
-  if (tier === "strong" || isFalsy(env.AGENT)) return undefined;
-  const named = env.AGENT?.trim().toLowerCase();
-  const id = harnesses.find((row) => row.id === named)?.id ?? "unknown";
-  return { id, name: "AGENT" };
+  return isFalsy(env.AGENT) ? undefined : { id: "unknown", name: "AGENT" };
 }
 
 function declared(env: Env, raw: string): AgentInfo {
@@ -117,7 +111,7 @@ function declared(env: Env, raw: string): AgentInfo {
       : undefined;
   if (version) segments.pop();
   const slug = segments.join("_");
-  const id = prefixMatch(lower) ?? (slug === "" || bareTruthy.has(slug) ? "unknown" : slug);
+  const id = hostByPrefix(lower)?.id ?? (slug === "" || bareTruthy.has(slug) ? "unknown" : slug);
   return agentInfo(env, id, {
     raw,
     ...(version ? { version } : {}),
@@ -126,34 +120,19 @@ function declared(env: Env, raw: string): AgentInfo {
   });
 }
 
-function prefixMatch(value: string): string | undefined {
-  let best: { id: string; length: number } | undefined;
-  for (const row of harnesses) {
-    const prefixes = typeof row.prefix === "string" ? [row.prefix] : (row.prefix ?? []);
-    for (const prefix of prefixes) {
-      const next = value[prefix.length];
-      const bounded = next === undefined || next === "_" || next === "-";
-      if (bounded && value.startsWith(prefix) && prefix.length > (best?.length ?? 0)) {
-        best = { id: row.id, length: prefix.length };
-      }
-    }
-  }
-  return best?.id;
-}
-
 function agentInfo(env: Env, id: string, base: Omit<AgentInfo, "id">): AgentInfo {
-  const row = harnesses.find((candidate) => candidate.id === id);
-  const version = base.version ?? read(env, row?.version);
-  const sessionId = read(env, row?.session);
-  const effort = read(env, row?.effort);
-  const threadId = id === "t3-code" ? undefined : read(env, "T3CODE_THREAD_ID");
+  const host = getHost(id);
+  const version = base.version ?? read(env, host?.env.version);
+  const sessionId = read(env, host?.env.session);
+  const effort = read(env, host?.env.effort);
+  const wrapper = detectHost(env, { hosts: allHosts }).wrapper;
   return {
     id,
     ...base,
     ...(version ? { version } : {}),
     ...(sessionId ? { sessionId } : {}),
     ...(effort ? { effort } : {}),
-    ...(threadId ? { wrapper: { id: "t3-code", threadId } } : {}),
+    ...(wrapper ? { wrapper: { id: wrapper.host.id, threadId: wrapper.threadId } } : {}),
   };
 }
 
