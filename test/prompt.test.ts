@@ -479,6 +479,15 @@ describe("prompt input edge cases", () => {
     expect(await confirm({ name: "fix", message: "Apply?", profile: terminal, io })).toBe(true);
   });
 
+  it("keeps the answers typed ahead for the next prompt when stdin ends after them", async () => {
+    const io = { env: {}, stderr, stdin: typed("first\nsecond\n", true) };
+    const answers = [
+      await ask({ name: "one", message: "One", profile: terminal, io }).catch(() => "none"),
+      await ask({ name: "two", message: "Two", profile: terminal, io }).catch(() => "none"),
+    ];
+    expect(answers).toEqual(["first", "second"]);
+  });
+
   it("ends a retry loop when stdin ends after an invalid answer", async () => {
     const io = { env: {}, stderr, stdin: typed("maybe\n", true) };
     const value = confirm({
