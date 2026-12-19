@@ -125,20 +125,23 @@ const unread = new WeakMap<object, string[]>();
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
 function session(spec: PromptSpec): Session {
   const { stdin, stderr } = resolveIo(spec.io);
+  // Lines one prompt read past its answer belong to the next prompt on the same stdin.
+  const lines: string[] = unread.get(stdin) ?? [];
+  unread.delete(stdin);
+  const keep = (): void => {
+    if (lines.length > 0) unread.set(stdin, lines);
+  };
   if (!isOpenStream(stdin)) {
     return {
       question: (text) => {
         spec.flush?.();
         stderr.write(text);
-        return Promise.resolve(undefined);
+        return Promise.resolve(lines.shift());
       },
-      close: () => {},
+      close: keep,
     };
   }
   const rl = createInterface({ input: stdin, terminal: false });
-  // Lines one prompt read past its answer belong to the next prompt on the same stdin.
-  const lines: string[] = unread.get(stdin) ?? [];
-  unread.delete(stdin);
   let ended = false;
   let waiting: ((line: string | undefined) => void) | undefined;
   rl.on("line", (line) => {
@@ -169,7 +172,7 @@ function session(spec: PromptSpec): Session {
     close: () => {
       stdin.removeListener("close", onClose);
       rl.close();
-      if (lines.length > 0) unread.set(stdin, lines);
+      keep();
     },
   };
 }
