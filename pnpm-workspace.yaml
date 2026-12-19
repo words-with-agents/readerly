@@ -30,6 +30,8 @@ minimumReleaseAgeExclude:
   - "@iconify-json/vscode-icons@1.2.102"
   # glosslint checks the words of the docs (lint:words).
   - glosslint@0.2.3
+  # words-with-agents publishes whohosts.
+  - whohosts@0.1.2
 
 allowBuilds:
   esbuild: false

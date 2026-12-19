@@ -9,7 +9,7 @@ export type Reader = "agent" | "ci" | "terminal" | "pipe";
 
 /** The coding agent detected from the environment, and how sure the detection is. */
 export interface AgentInfo {
-  /** Registry slug, such as `claude-code` or `codex`. */
+  /** The `skills` CLI id, such as `claude-code` or `codex`. */
   id: string;
   /** The raw marker value, such as `AI_AGENT`'s. */
   raw?: string;
@@ -19,7 +19,7 @@ export interface AgentInfo {
   strength: "declared" | "strong" | "weak";
   sessionId?: string;
   effort?: string;
-  /** A host that wraps the agent, such as T3 Code, and its thread. */
+  /** An app or terminal manager that started the agent, and its thread. */
   wrapper?: { id: string; threadId?: string };
 }
 

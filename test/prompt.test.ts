@@ -24,7 +24,7 @@ const terminal = profile();
 const gemini = detection({
   reader: "agent",
   reason: "marker:GEMINI_CLI",
-  agent: { id: "gemini", strength: "strong" },
+  agent: { id: "gemini-cli", strength: "strong" },
   stdout: { isTTY: true, columns: 120 },
   stderr: { isTTY: true },
   stdin: { isTTY: true },

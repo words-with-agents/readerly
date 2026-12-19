@@ -23,7 +23,7 @@ const terminal = detection("terminal", true);
 const claude = detection("agent", false, { agent: { id: "claude-code", strength: "strong" } });
 const gemini = detection("agent", true, {
   reason: "marker:GEMINI_CLI",
-  agent: { id: "gemini", strength: "strong" },
+  agent: { id: "gemini-cli", strength: "strong" },
 });
 const actions = detection("ci", false, { ci: { name: "github-actions" } });
 const pipe = detection("pipe", false);
