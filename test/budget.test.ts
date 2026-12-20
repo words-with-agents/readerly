@@ -40,6 +40,17 @@ test("a header takes its first row, then rows go round-robin across a tier", () 
   ]);
 });
 
+test("uneven groups take turns until the next row exceeds the budget", () => {
+  const groups = [group(0, [1]), group(0, [1, 2, 3, 4]), group(0, []), group(0, [1, 2, 3])];
+  const rows = planBudget(0, groups, 50).filter((unit) => unit.kind === "row");
+  expect(rows.map((unit) => unit.group)).toEqual([0, 1, 3, 1, 3, 1]);
+});
+
+test("one tier can contain more groups than a function call can take as arguments", () => {
+  const groups = Array<BudgetGroup>(150_000).fill(group(0, []));
+  expect(planBudget(0, groups, groups.length * 10)).toHaveLength(groups.length);
+});
+
 test("the first unit that doesn't fit hides every unit after it", () => {
   // The second group's long first row doesn't fit, so the third group's short one is not planned.
   const groups = [group(0, [1]), group(0, [50]), group(0, [1])];

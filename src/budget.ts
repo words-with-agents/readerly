@@ -74,9 +74,14 @@ function planUnits<Group extends BudgetGroup>(
         shown.rows = 1;
       }
     }
-    const depth = Math.max(0, ...members.map((entry) => entry.group.rows.length));
-    for (let row = 1; row < depth; row++) {
-      for (const { group, index, shown } of members) {
+    let active = members.length;
+    for (let row = 1; active > 0; row++) {
+      // Keep only groups with another turn, in the same order.
+      let remaining = 0;
+      for (let i = 0; i < active; i++) {
+        const entry = members[i]!;
+        const { group, index, shown } = entry;
+        if (row + 1 < group.rows.length) members[remaining++] = entry;
         const cost = group.rows[row];
         if (cost === undefined) continue;
         if (!fits(cost)) return { units, planned };
@@ -84,6 +89,7 @@ function planUnits<Group extends BudgetGroup>(
         units.push({ kind: "row", group: index });
         shown.rows++;
       }
+      active = remaining;
     }
   }
   for (const { group, index, shown } of planned) {
