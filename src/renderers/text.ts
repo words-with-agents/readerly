@@ -1,4 +1,4 @@
-import { githubAnnotations } from "../github.ts";
+import { createAnnotations } from "../annotations.ts";
 import { tree } from "../tree.ts";
 import type {
   Chunk,
@@ -26,8 +26,7 @@ export const textRenderer: Renderer = {
   render(run, ctx) {
     if (run.failure) return { stderr: `${failureTree(run.failure, ctx.style)}\n` };
     const rows: Record<Severity, DiagnosticRecord[]> = { error: [], warn: [], info: [] };
-    const annotations: DiagnosticRecord[] | undefined =
-      ctx.profile.annotations === "github" ? [] : undefined;
+    const annotations = ctx.profile.annotations === "github" ? createAnnotations() : undefined;
     const next: string[] = [];
     let total = 0;
     for (const entry of run.entries) {
@@ -35,7 +34,7 @@ export const textRenderer: Renderer = {
         total++;
         const group = rows[entry.diagnostic.severity];
         if (group.length < ctx.maxRows) group.push(entry.diagnostic);
-        annotations?.push(entry.diagnostic);
+        annotations?.add(entry.diagnostic);
       } else if (entry.type === "next") {
         next.push(nextLine(entry.command, entry.reason));
       }
@@ -58,10 +57,7 @@ export const textRenderer: Renderer = {
           ? sections.map((section) => `\n${section}\n`).join("")
           : `${sections.join("\n\n")}\n`;
     }
-    if (annotations) {
-      const commands = githubAnnotations(annotations);
-      if (commands) chunk.stderr = commands;
-    }
+    if (annotations?.output) chunk.stderr = annotations.output;
     return chunk;
   },
 };
