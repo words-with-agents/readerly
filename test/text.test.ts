@@ -143,6 +143,20 @@ test("the actions golden, rendered whole with GitHub annotations", () => {
   expect(chunk.stderr).toBe(golden("actions.stderr.txt"));
 });
 
+test("the row cap keeps GitHub annotations in input order, including hidden rows", () => {
+  const entries = [
+    { type: "diagnostic", diagnostic: { severity: "warn", message: "first" } },
+    explain,
+    { type: "diagnostic", diagnostic: { severity: "error", message: "second" } },
+    { type: "diagnostic", diagnostic: { severity: "error", message: "third" } },
+  ] satisfies Entry[];
+  const chunk = textRenderer.render(run(entries), context(actions, { maxRows: 1 }));
+  expect(chunk.stdout).toContain("error  second");
+  expect(chunk.stdout).toContain("… 2 more");
+  expect(chunk.stdout).toContain("next: acme explain");
+  expect(chunk.stderr).toBe("::warning::first\n::error::second\n::error::third\n");
+});
+
 test("verdict glyphs: ok, warnings only, failed", () => {
   const ctx = context(terminal);
   expect(textRenderer.render(run([], { summary: undefined }), ctx).stdout).toBe("✔ no problems\n");

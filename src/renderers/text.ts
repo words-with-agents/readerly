@@ -25,19 +25,27 @@ export const textRenderer: Renderer = {
   },
   render(run, ctx) {
     if (run.failure) return { stderr: `${failureTree(run.failure, ctx.style)}\n` };
-    const diagnostics = run.entries.flatMap((entry) =>
-      entry.type === "diagnostic" ? [entry.diagnostic] : [],
-    );
+    const rows: Record<Severity, DiagnosticRecord[]> = { error: [], warn: [], info: [] };
+    const annotations: DiagnosticRecord[] | undefined =
+      ctx.profile.annotations === "github" ? [] : undefined;
+    const next: string[] = [];
+    let total = 0;
+    for (const entry of run.entries) {
+      if (entry.type === "diagnostic") {
+        total++;
+        const group = rows[entry.diagnostic.severity];
+        if (group.length < ctx.maxRows) group.push(entry.diagnostic);
+        annotations?.push(entry.diagnostic);
+      } else if (entry.type === "next") {
+        next.push(nextLine(entry.command, entry.reason));
+      }
+    }
     const sections: string[] = [];
     const verdict = verdictLine(run, ctx.style);
     if (run.part !== "tail") sections.push(verdict);
-    const rows = rowsBlock(diagnostics, run.rerun, ctx);
-    if (rows) sections.push(rows);
+    if (total) sections.push(rowsBlock(rows, total, run.rerun, ctx));
     // A tail holds only what came after the head, so each part prints all it has.
     if (run.answer) sections.push(run.answer.replace(/\n$/, ""));
-    const next = run.entries.flatMap((entry) =>
-      entry.type === "next" ? [nextLine(entry.command, entry.reason)] : [],
-    );
     if (next.length > 0) sections.push(next.join("\n"));
     // The head's verdict went out before the prompt; repeat it when what came after changed it.
     if (run.part === "tail" && run.before && verdictLine(run.before, ctx.style) !== verdict) {
@@ -50,9 +58,9 @@ export const textRenderer: Renderer = {
           ? sections.map((section) => `\n${section}\n`).join("")
           : `${sections.join("\n\n")}\n`;
     }
-    if (ctx.profile.annotations === "github") {
-      const annotations = githubAnnotations(diagnostics);
-      if (annotations) chunk.stderr = annotations;
+    if (annotations) {
+      const commands = githubAnnotations(annotations);
+      if (commands) chunk.stderr = commands;
     }
     return chunk;
   },
@@ -72,15 +80,20 @@ function verdictLine(run: Pick<RunState, "counts" | "status" | "summary">, style
 }
 
 function rowsBlock(
-  diagnostics: readonly DiagnosticRecord[],
+  rows: Record<Severity, DiagnosticRecord[]>,
+  total: number,
   rerun: string,
   ctx: RenderContext,
-): string | undefined {
-  const sorted = ORDER.flatMap((severity) => diagnostics.filter((d) => d.severity === severity));
-  if (sorted.length === 0) return undefined;
-  const shown = sorted.slice(0, Math.max(0, ctx.maxRows));
-  const lines = shown.map((d) => rowTree(d, ctx.style, ctx.profile.full));
-  const hidden = sorted.length - shown.length;
+): string {
+  const lines: string[] = [];
+  const limit = Math.trunc(ctx.maxRows);
+  for (const severity of ORDER) {
+    for (const diagnostic of rows[severity]) {
+      if (lines.length >= limit) break;
+      lines.push(rowTree(diagnostic, ctx.style, ctx.profile.full));
+    }
+  }
+  const hidden = total - lines.length;
   if (hidden > 0)
     lines.push(ctx.style("dim", `… ${hidden} more (rerun: ${withFlag(rerun, "--full")})`));
   return lines.join("\n");
