@@ -719,21 +719,6 @@
       "fingerprint": "79f5d534fb2f28372df709a31307d64f537b136fc1be44eee7ea70cfc96a8a46"
     },
     {
-      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
-      "file": "src/github.ts",
-      "fingerprint": "50d4299ef62738a463aa1d60c6822787a016a9ab04d80ee8896db16d79a5ebe4"
-    },
-    {
-      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
-      "file": "src/github.ts",
-      "fingerprint": "59263500ccc569fdb7be19a36f7135526796d5ec26cf8bf21e103ec6d16a9a0d"
-    },
-    {
-      "ruleId": "typescript/boundaries/no-inherited-key-lookup",
-      "file": "src/github.ts",
-      "fingerprint": "90d6409a728d7ad1485fc49b4e63af434f1414d1d559b09fb82b3630dbe9e835"
-    },
-    {
       "ruleId": "typescript/evidence/no-known-value-widening",
       "file": "src/out.ts",
       "fingerprint": "a297efc6293cb0dd7fea412366e92a0e286be5f0efa58bb8e5a6f4647eafaa9c"

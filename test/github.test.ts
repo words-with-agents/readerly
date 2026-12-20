@@ -112,3 +112,16 @@ test("a record without a file drops its line and column", () => {
     ]),
   ).toBe("::warning title=DOC9999::Something is off.\n");
 });
+
+test("stops reading diagnostics once both annotation limits are full", () => {
+  const records = [finding("warn"), finding("warn"), finding("info"), finding("error")];
+  const extra: DiagnosticRecord = {
+    message: "extra",
+    get severity(): Severity {
+      throw new Error("read past the last annotation");
+    },
+  };
+  expect(githubAnnotations([...records, extra], 1)).toBe(
+    githubAnnotations([finding("warn"), finding("error")]),
+  );
+});
