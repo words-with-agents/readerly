@@ -294,10 +294,15 @@ async function readStdin(io?: Partial<Io>): Promise<string> {
   const unreadable = usage("--input @- could not read stdin.");
   if (!isReadable(stdin)) throw unreadable;
   const chunks: Buffer[] = [];
-  for await (const chunk of stdin) {
-    if (typeof chunk === "string") chunks.push(Buffer.from(chunk));
-    else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
-    else throw unreadable;
+  try {
+    for await (const chunk of stdin) {
+      if (typeof chunk === "string") chunks.push(Buffer.from(chunk));
+      else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
+      else throw unreadable;
+    }
+  } catch {
+    // A stream error can include private input.
+    throw unreadable;
   }
   return Buffer.concat(chunks).toString("utf8");
 }

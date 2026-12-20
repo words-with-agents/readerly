@@ -58,6 +58,17 @@ describe("readInput", () => {
     expect(await readInput("@-", { stdin })).toEqual({ account: "team" });
   });
 
+  it("reports a stdin read error as usage without exposing the stream error", async () => {
+    const stdin = {
+      async *[Symbol.asyncIterator]() {
+        yield '{"account":';
+        throw new Error("interrupted while reading private input");
+      },
+    };
+    const error = await usageFailure(readInput("@-", { stdin }));
+    expect(error.message).toBe("--input @- could not read stdin.");
+  });
+
   it("fails on bad inline JSON naming --input", async () => {
     const error = await usageFailure(readInput("{account:", { stdin: untouchable }));
     expect(error.message).toMatch(/^--input is not valid JSON/);
