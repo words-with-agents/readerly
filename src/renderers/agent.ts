@@ -120,19 +120,19 @@ function report(run: RunState, profile: Profile): string {
   const head = run.part === "tail" ? [] : [verdict(run)];
   const fixed = head.reduce((sum, line) => sum + line.length + 1, 0);
   const lines = bodyLines(run, profile.full);
-  let keep = plan(lines, fixed, profile.budget);
-  let hidden = hiddenOf(lines, keep);
-  if (hidden.size > 0) {
-    // Plan again with room for the footer at its longest: every line of every kind hidden.
-    const longest = footer(hiddenOf(lines, []), run.rerun).length + 1;
-    keep = plan(lines, fixed + longest, profile.budget);
-    hidden = hiddenOf(lines, keep);
-  }
+  // Every row costs its text and a newline. Only a truncated report needs a plan and a footer.
+  const size = lines.reduce((sum, line) => sum + line.text.length + 1, fixed);
+  const keep =
+    size <= profile.budget
+      ? undefined
+      : plan(lines, fixed + footer(hiddenOf(lines, []), run.rerun).length + 1, profile.budget);
   const body = printOrder.flatMap((kind) =>
-    lines.filter((line, index) => line.kind === kind && keep[index]).map((line) => line.text),
+    lines
+      .filter((line, index) => line.kind === kind && (!keep || keep[index]))
+      .map((line) => line.text),
   );
   const out = [...head, ...body];
-  if (hidden.size > 0) out.push(footer(hidden, run.rerun));
+  if (keep && lines.length > 0) out.push(footer(hiddenOf(lines, keep), run.rerun));
   return out.length > 0 ? `${out.join("\n")}\n` : "";
 }
 
