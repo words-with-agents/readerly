@@ -71,6 +71,13 @@ it("matches the agent golden byte for byte", () => {
   expect(agentRenderer.render(checkRun(), context())).toEqual({ stdout: golden });
 });
 
+it("reserves room for the footer only when the last newline exceeds the budget", () => {
+  const render = (budget: number) =>
+    agentRenderer.render(checkRun(), context(["--max-chars", String(budget)])).stdout;
+  expect(render(golden.length)).toBe(golden);
+  expect(render(golden.length - 1)).toContain("hidden:");
+});
+
 it("shows why and docs only with --full", () => {
   const entries = [
     diagnostic({
