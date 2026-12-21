@@ -1,6 +1,4 @@
 // The landing demo on the docs site runs `acme check` in the browser; each reader it shows must print the goldens.
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "vite-plus/test";
 import { colorPerson } from "../docs/app/demo/hero.ts";
@@ -11,8 +9,7 @@ import {
   type Scenario,
   type Stream,
 } from "../docs/app/demo/run.ts";
-
-const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
+import { golden } from "./fixtures/renderers.ts";
 
 const off = { stdoutTTY: false, stderrTTY: false, stdinTTY: false, more: 0, argv: [] };
 const tty = { stdoutTTY: true, stderrTTY: true, stdinTTY: true, more: 0, argv: [] };

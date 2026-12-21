@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { stripVTControlCharacters } from "node:util";
 import { expect, test } from "vite-plus/test";
 import { createStyle } from "../src/color.ts";
@@ -7,23 +6,14 @@ import { resolveProfile } from "../src/profile.ts";
 import { textRenderer } from "../src/renderers/text.ts";
 import type {
   Chunk,
-  Counts,
   Detection,
   DiagnosticRecord,
   Entry,
   RenderContext,
   RunState,
 } from "../src/types.ts";
+import { countDiagnostics, golden } from "./fixtures/renderers.ts";
 import { findings } from "./golden/check.ts";
-
-function countDiagnostics(list: readonly DiagnosticRecord[]): Counts {
-  const counts: Counts = { error: 0, warn: 0, info: 0 };
-  for (const d of list) counts[d.severity]++;
-  return counts;
-}
-
-const golden = (name: string): string =>
-  readFileSync(new URL(`golden/${name}`, import.meta.url), "utf8");
 
 const records: DiagnosticRecord[] = findings.map((finding) => {
   const record: DiagnosticRecord & { fixable?: boolean } = { ...finding };
