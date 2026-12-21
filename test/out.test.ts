@@ -684,4 +684,31 @@ describe("createOut, Sol phase 3 round 2", () => {
     out.log("hi");
     expect(events[0]).toBe("out");
   });
+
+  it("caps terminal text diagnostics per segment across prompts and keeps hidden counts exact", async () => {
+    const io = ttyIo(["n"]);
+    const out = createOut({ tool: "acme", argv: [], io, detection: terminal, maxRows: 2 });
+    out.log("scanning");
+    for (let i = 1; i <= 5; i++) out.warn(`w${i}`);
+    await out.confirm({ name: "more", flag: "--more", message: "More?" });
+    for (let i = 1; i <= 4; i++) out.error(`e${i}`);
+    expect(out.end()).toBe(1);
+    expect(io.stdout.text).toBe(
+      [
+        "scanning",
+        "⚠ 5 warnings",
+        "",
+        "warn   w1",
+        "warn   w2",
+        "… 3 more (rerun: acme --full)",
+        "",
+        "error  e1",
+        "error  e2",
+        "… 2 more (rerun: acme --full)",
+        "",
+        "✖ 4 errors, 5 warnings",
+        "",
+      ].join("\n"),
+    );
+  });
 });

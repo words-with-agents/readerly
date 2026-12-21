@@ -10,8 +10,8 @@ import { createProgress } from "./progress.ts";
 import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
 import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
-import { jsonlRenderer } from "./renderers/jsonl.ts";
-import { textRenderer } from "./renderers/text.ts";
+import { formatJsonlEntry, jsonlRenderer, renderJsonl } from "./renderers/jsonl.ts";
+import { renderText, textRenderer } from "./renderers/text.ts";
 import { quoteShellArg } from "./shell.ts";
 import { withFlag } from "./verdict.ts";
 import type {
@@ -155,13 +155,29 @@ interface OutState<Result extends object> {
   schema: string;
   verbose: boolean;
   quietText: boolean;
+  /** Built-in jsonl streams entries immediately without retaining them in `entries`. */
+  streamJsonl: boolean;
+  /** Built-in text streams logs immediately without retaining them and skips per-entry snapshots. */
+  streamText: boolean;
+  /** Whether built-in text can drop diagnostics beyond `ctx.maxRows` per severity. */
+  capTextRows: boolean;
+  jsonlVersionSent: boolean;
+  jsonlMeta: Pick<RunState, "tool" | "version" | "schema">;
+  /** Total non-muted entries accepted so far, including ones streamed without retention. */
+  seen: number;
+  /** Diagnostics kept in the current segment per severity when `capTextRows` is active. */
+  textRows: Counts;
+  /** Diagnostics dropped past `ctx.maxRows` in the current segment when `capTextRows` is active. */
+  textDropped: number;
   entries: Entry[];
   counts: Counts;
   result: Partial<Result>;
   failure: Failure | undefined;
   answer: string | undefined;
-  /** Entries already printed before a prompt; undefined until the first prompt. */
+  /** `seen` count at the last prompt flush; undefined until the first prompt. */
   head: number | undefined;
+  /** `entries.length` at the last prompt flush, for slicing the tail of retained entries. */
+  headIndex: number;
   /** Whether `write` was called since the last prompt's flush. */
   answered: boolean;
   /** What the last flush showed, so the tail can tell what changed. */
@@ -194,6 +210,16 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
     : (own(options.renderers, format) ?? own(builtins, format));
   if (!renderer) throw new Error(`No renderer for format ${format}.`);
 
+  const ctx: RenderContext = {
+    profile,
+    style: createStyle(profile.color),
+    maxRows:
+      detection.reader === "terminal" && format === "text" && !profile.full
+        ? (options.maxRows ?? 50)
+        : Infinity,
+  };
+  const streamJsonl = renderer === jsonlRenderer;
+  const streamText = renderer === textRenderer;
   const command = [options.tool, ...(options.command === undefined ? [] : [options.command])];
   return {
     options,
@@ -202,26 +228,32 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
     profile,
     rejected: resolved.failure,
     renderer,
-    ctx: {
-      profile,
-      style: createStyle(profile.color),
-      maxRows:
-        detection.reader === "terminal" && format === "text" && !profile.full
-          ? (options.maxRows ?? 50)
-          : Infinity,
-    },
+    ctx,
     rerun: [...command, ...flags.rest.map(quoteShellArg)].join(" "),
     schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
     verbose:
       profile.verbosity === "verbose" &&
       !(options.stderrOnly && (format === "json" || format === "jsonl")),
     quietText: profile.verbosity === "quiet" && format === "text",
+    streamJsonl,
+    streamText,
+    capTextRows: streamText && Number.isFinite(ctx.maxRows) && profile.annotations !== "github",
+    jsonlVersionSent: false,
+    jsonlMeta: {
+      tool: options.tool,
+      ...(options.version === undefined ? {} : { version: options.version }),
+      schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
+    },
+    seen: 0,
+    textRows: { error: 0, warn: 0, info: 0 },
+    textDropped: 0,
     entries: [],
     counts: { error: 0, warn: 0, info: 0 },
     result: {},
     failure: resolved.failure,
     answer: undefined,
     head: undefined,
+    headIndex: 0,
     answered: false,
     before: undefined,
     finished: false,
@@ -269,7 +301,7 @@ function snapshot<Result extends object>(
     ...(options.version === undefined ? {} : { version: options.version }),
     schema: state.schema,
     rerun: state.rerun,
-    entries: part === "tail" ? entries.slice(state.head) : live ? entries : entries.slice(),
+    entries: part === "tail" ? entries.slice(state.headIndex) : live ? entries : entries.slice(),
     counts: { ...counts },
     result: { ...result },
     status,
@@ -287,7 +319,42 @@ function add(state: OutState<object>, entry: Entry): void {
   const muted =
     entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
   if (state.quietText && muted) return;
+  if (state.streamJsonl) {
+    const withVersion = !state.jsonlVersionSent && state.head === undefined;
+    let chunk: Chunk;
+    try {
+      chunk = formatJsonlEntry(entry, state.jsonlMeta, withVersion);
+    } catch (error) {
+      // An entry that can't be rendered was never said: take it back so `fail` starts clean.
+      if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
+      throw error;
+    }
+    state.seen++;
+    if (withVersion) state.jsonlVersionSent = true;
+    emit(state, chunk);
+    return;
+  }
+  if (state.streamText) {
+    state.seen++;
+    if (entry.type === "log") {
+      if (state.profile.verbosity !== "quiet") emit(state, { stdout: `${entry.message}\n` });
+      return;
+    }
+    if (state.capTextRows && entry.type === "diagnostic") {
+      const severity = entry.diagnostic.severity;
+      if (state.textRows[severity] < state.ctx.maxRows) {
+        state.textRows[severity]++;
+        entries.push(entry);
+      } else {
+        state.textDropped++;
+      }
+      return;
+    }
+    entries.push(entry);
+    return;
+  }
   entries.push(entry);
+  state.seen++;
   if (!renderer.entry) return;
   let chunk: Chunk | undefined;
   try {
@@ -299,10 +366,22 @@ function add(state: OutState<object>, entry: Entry): void {
   } catch (error) {
     // An entry that can't be rendered was never said: take it back so `fail` starts clean.
     entries.pop();
+    state.seen--;
     if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
     throw error;
   }
   emit(state, chunk);
+}
+
+function renderChunk(state: OutState<object>, shown: RunState): Chunk {
+  if (state.streamJsonl) {
+    const withVersion = !state.jsonlVersionSent && shown.part !== "tail";
+    const chunk = renderJsonl(shown, withVersion);
+    if (withVersion) state.jsonlVersionSent = true;
+    return chunk;
+  }
+  if (state.streamText) return renderText(shown, state.ctx, state.textDropped);
+  return state.renderer.render(shown, state.ctx);
 }
 
 function diagnosticOf(severity: Severity, d: string | DiagnosticInput): DiagnosticRecord {
@@ -315,10 +394,15 @@ function addNext(state: OutState<object>, command: string, reason?: string): voi
 
 /** Before each prompt: prints what is new since the last one, the first time as the `head`. */
 function flush(state: OutState<object>): void {
-  if (state.head !== undefined && state.entries.length === state.head && !state.answered) return;
+  if (state.head !== undefined && state.seen === state.head && !state.answered) return;
   const shown = snapshot(state, state.head === undefined ? "head" : "tail");
-  const chunk = state.renderer.render(shown, state.ctx);
-  state.head = state.entries.length;
+  const chunk = renderChunk(state, shown);
+  state.head = state.seen;
+  state.headIndex = state.entries.length;
+  if (state.capTextRows) {
+    state.textRows = { error: 0, warn: 0, info: 0 };
+    state.textDropped = 0;
+  }
   state.answered = false;
   state.before = {
     counts: shown.counts,
@@ -331,7 +415,7 @@ function flush(state: OutState<object>): void {
 function finish(state: OutState<object>, verdict?: Verdict): number {
   if (state.finished) throw new Error("out.end or out.fail was already called.");
   const shown = snapshot(state, state.head === undefined ? "whole" : "tail", verdict);
-  const chunk = state.renderer.render(shown, state.ctx);
+  const chunk = renderChunk(state, shown);
   // Only a render that succeeded finishes the run, so a throwing `end` can still `fail`.
   state.finished = true;
   emit(state, chunk);

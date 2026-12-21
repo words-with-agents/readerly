@@ -17,6 +17,45 @@ import { locationText, missingText, nextLine } from "./wording.ts";
 const ORDER: readonly Severity[] = ["error", "warn", "info"];
 const COLORS: Record<Severity, StyleFormat> = { error: "red", warn: "yellow", info: "cyan" };
 
+/** Renders a text report, counting `dropped` diagnostics already elided past `ctx.maxRows`. */
+export function renderText(run: RunState, ctx: RenderContext, dropped = 0): Chunk {
+  if (run.failure) return { stderr: `${failureTree(run.failure, ctx.style)}\n` };
+  const rows: Record<Severity, DiagnosticRecord[]> = { error: [], warn: [], info: [] };
+  const annotations = ctx.profile.annotations === "github" ? createAnnotations() : undefined;
+  const next: string[] = [];
+  let total = dropped;
+  for (const entry of run.entries) {
+    if (entry.type === "diagnostic") {
+      total++;
+      const group = rows[entry.diagnostic.severity];
+      if (group.length < ctx.maxRows) group.push(entry.diagnostic);
+      annotations?.add(entry.diagnostic);
+    } else if (entry.type === "next") {
+      next.push(nextLine(entry.command, entry.reason));
+    }
+  }
+  const sections: string[] = [];
+  const verdict = verdictLine(run, ctx.style);
+  if (run.part !== "tail") sections.push(verdict);
+  if (total) sections.push(rowsBlock(rows, total, run.rerun, ctx));
+  // A tail holds only what came after the head, so each part prints all it has.
+  if (run.answer) sections.push(run.answer.replace(/\n$/, ""));
+  if (next.length > 0) sections.push(next.join("\n"));
+  // The head's verdict went out before the prompt; repeat it when what came after changed it.
+  if (run.part === "tail" && run.before && verdictLine(run.before, ctx.style) !== verdict) {
+    sections.push(verdict);
+  }
+  const chunk: Chunk = {};
+  if (sections.length > 0) {
+    chunk.stdout =
+      run.part === "tail"
+        ? sections.map((section) => `\n${section}\n`).join("")
+        : `${sections.join("\n\n")}\n`;
+  }
+  if (annotations?.output) chunk.stderr = annotations.output;
+  return chunk;
+}
+
 /** The `text` format. */
 export const textRenderer: Renderer = {
   entry(entry, _run, ctx) {
@@ -24,41 +63,7 @@ export const textRenderer: Renderer = {
     return { stdout: `${entry.message}\n` };
   },
   render(run, ctx) {
-    if (run.failure) return { stderr: `${failureTree(run.failure, ctx.style)}\n` };
-    const rows: Record<Severity, DiagnosticRecord[]> = { error: [], warn: [], info: [] };
-    const annotations = ctx.profile.annotations === "github" ? createAnnotations() : undefined;
-    const next: string[] = [];
-    let total = 0;
-    for (const entry of run.entries) {
-      if (entry.type === "diagnostic") {
-        total++;
-        const group = rows[entry.diagnostic.severity];
-        if (group.length < ctx.maxRows) group.push(entry.diagnostic);
-        annotations?.add(entry.diagnostic);
-      } else if (entry.type === "next") {
-        next.push(nextLine(entry.command, entry.reason));
-      }
-    }
-    const sections: string[] = [];
-    const verdict = verdictLine(run, ctx.style);
-    if (run.part !== "tail") sections.push(verdict);
-    if (total) sections.push(rowsBlock(rows, total, run.rerun, ctx));
-    // A tail holds only what came after the head, so each part prints all it has.
-    if (run.answer) sections.push(run.answer.replace(/\n$/, ""));
-    if (next.length > 0) sections.push(next.join("\n"));
-    // The head's verdict went out before the prompt; repeat it when what came after changed it.
-    if (run.part === "tail" && run.before && verdictLine(run.before, ctx.style) !== verdict) {
-      sections.push(verdict);
-    }
-    const chunk: Chunk = {};
-    if (sections.length > 0) {
-      chunk.stdout =
-        run.part === "tail"
-          ? sections.map((section) => `\n${section}\n`).join("")
-          : `${sections.join("\n\n")}\n`;
-    }
-    if (annotations?.output) chunk.stderr = annotations.output;
-    return chunk;
+    return renderText(run, ctx);
   },
 };
 
