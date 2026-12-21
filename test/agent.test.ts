@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vite-plus/test";
 import { createStyle } from "../src/color.ts";
 import { detect } from "../src/detect.ts";
@@ -6,7 +5,6 @@ import { actionRequired, failure } from "../src/envelope.ts";
 import { resolveProfile } from "../src/profile.ts";
 import { agentRenderer } from "../src/renderers/agent.ts";
 import type {
-  Counts,
   DiagnosticRecord,
   Entry,
   RenderContext,
@@ -14,15 +12,10 @@ import type {
   Severity,
   Status,
 } from "../src/types.ts";
+import { countDiagnostics, golden as readGolden } from "./fixtures/renderers.ts";
 import { findings } from "./golden/check.ts";
 
-function countDiagnostics(list: readonly DiagnosticRecord[]): Counts {
-  const counts: Counts = { error: 0, warn: 0, info: 0 };
-  for (const d of list) counts[d.severity]++;
-  return counts;
-}
-
-const golden = readFileSync(new URL("golden/agent.stdout.txt", import.meta.url), "utf8");
+const golden = readGolden("agent.stdout.txt");
 
 const agentDetection = detect({
   env: { CLAUDECODE: "1" },

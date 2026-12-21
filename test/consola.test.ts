@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { createConsola } from "consola";
 import { describe, expect, it } from "vite-plus/test";
 import {
@@ -12,8 +10,7 @@ import { detect } from "../src/detect.ts";
 import { nosticsFormatter } from "../src/nostics.ts";
 import type { Env } from "../src/types.ts";
 import { nuxtB4013 } from "./fixtures/nuxt-b4013.ts";
-
-const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
+import { golden } from "./fixtures/renderers.ts";
 
 const agentEnv = { AI_AGENT: "claude-code" };
 const actionsEnv = { CI: "true", GITHUB_ACTIONS: "true" };

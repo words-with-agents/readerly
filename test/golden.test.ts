@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { defineDiagnostics } from "nostics";
 import { describe, expect, it } from "vite-plus/test";
@@ -9,9 +7,8 @@ import { nosticsFormatter } from "../src/nostics.ts";
 import { createOut } from "../src/out.ts";
 import type { Env, Io } from "../src/types.ts";
 import { nuxtB4013 } from "./fixtures/nuxt-b4013.ts";
+import { golden } from "./fixtures/renderers.ts";
 import { check } from "./golden/check.ts";
-
-const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
 
 interface Recorded {
   io: Io;
@@ -222,7 +219,7 @@ describe("failure guidance", () => {
   it("does not repeat an error code already present in the message", () => {
     let error: unknown;
     try {
-      readFileSync(join(import.meta.dirname, "golden", "missing-config-for-enoent-test"));
+      golden("missing-config-for-enoent-test");
     } catch (caught) {
       error = caught;
     }

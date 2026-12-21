@@ -1,12 +1,9 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { actionRequired } from "../src/envelope.ts";
 import { createOut } from "../src/out.ts";
 import type { Io } from "../src/types.ts";
+import { golden } from "./fixtures/renderers.ts";
 import { check } from "./golden/check.ts";
-
-const golden = (name: string) => readFileSync(join(import.meta.dirname, "golden", name), "utf8");
 
 /** A pipe on every stream, no agent or CI markers, and what each stream got. */
 function pipeIo(): Io & { stdout: { text: string }; stderr: { text: string } } {
