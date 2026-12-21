@@ -66,26 +66,101 @@ function verdict(run: RunState): string {
   return stop(`${title(run)}: ${verdictWord(run.status)}. ${countsText(run.counts)}${summary}`);
 }
 
-function bodyLines(run: RunState, full: boolean): Line[] {
+interface CollectedBody {
+  lines: Line[];
+  totals: Map<Kind, number>;
+  formattedChars: number;
+  overflowed: boolean;
+}
+
+function collectBody(run: RunState, full: boolean, remaining: number): CollectedBody {
   const lines: Line[] = [];
+  const totals = new Map<Kind, number>();
+  const groupChars = new Map<string, number>();
+  const tierChars = [0, 0, 0, 0, 0];
+  let tierFloor = remaining <= 0 ? -1 : Number.POSITIVE_INFINITY;
+  let formattedChars = 0;
+  let overflowed = false;
+
+  const count = (kind: Kind) => {
+    totals.set(kind, (totals.get(kind) ?? 0) + 1);
+  };
+
+  const canKeep = (kind: Kind, group: string): boolean => {
+    const tier = tiers[kind];
+    if (tier > tierFloor) {
+      overflowed = true;
+      return false;
+    }
+    if ((groupChars.get(group) ?? 0) >= remaining) {
+      overflowed = true;
+      return false;
+    }
+    return true;
+  };
+
+  const record = (kind: Kind, group: string, text: string) => {
+    const cost = text.length + 1;
+    lines.push({ kind, group, text });
+    formattedChars += cost;
+    groupChars.set(group, (groupChars.get(group) ?? 0) + cost);
+    const tier = tiers[kind];
+    tierChars[tier]! += cost;
+    if (tier < tierFloor) {
+      let sum = 0;
+      for (let t = 0; t <= tier; t++) sum += tierChars[t]!;
+      if (sum > remaining) tierFloor = tier;
+    }
+  };
+
   if (run.answer !== undefined) {
     const text = run.answer.endsWith("\n") ? run.answer.slice(0, -1) : run.answer;
-    for (const line of text.split("\n"))
-      lines.push({ kind: "answer", group: "answer", text: line });
+    let pos = 0;
+    for (;;) {
+      const nl = text.indexOf("\n", pos);
+      count("answer");
+      if (canKeep("answer", "answer")) {
+        record("answer", "answer", nl === -1 ? text.slice(pos) : text.slice(pos, nl));
+      } else if (nl !== -1) {
+        // Count the rest of the answer lines without slicing strings that cannot fit the budget.
+        let extra = 0;
+        for (let cursor = nl + 1; ;) {
+          extra++;
+          const next = text.indexOf("\n", cursor);
+          if (next === -1) break;
+          cursor = next + 1;
+        }
+        totals.set("answer", (totals.get("answer") ?? 0) + extra);
+        break;
+      }
+      if (nl === -1) break;
+      pos = nl + 1;
+    }
   }
+
   for (const entry of run.entries) {
     if (entry.type === "next") {
-      lines.push({ kind: "next", group: "next", text: nextLine(entry.command, entry.reason) });
+      count("next");
+      if (canKeep("next", "next")) record("next", "next", nextLine(entry.command, entry.reason));
     } else if (run.answer !== undefined) {
       continue;
     } else if (entry.type === "log") {
-      lines.push({ kind: "log", group: "log", text: oneLine(entry.message) });
+      count("log");
+      if (canKeep("log", "log")) record("log", "log", oneLine(entry.message));
     } else {
       const d = entry.diagnostic;
-      lines.push({ kind: d.severity, group: `${d.severity}\0${d.code ?? ""}`, text: row(d, full) });
+      const kind = d.severity;
+      count(kind);
+      if (tiers[kind] > tierFloor) {
+        overflowed = true;
+        continue;
+      }
+      const group = `${kind}\0${d.code ?? ""}`;
+      if (canKeep(kind, group)) record(kind, group, row(d, full));
     }
   }
-  return lines;
+
+  return { lines, totals, formattedChars, overflowed };
 }
 
 /** Picks the lines that fit `budget` after `fixed`, whole, in planning priority. */
@@ -108,31 +183,44 @@ function plan(lines: readonly Line[], fixed: number, budget: number): boolean[] 
   return keep;
 }
 
-function hiddenOf(lines: readonly Line[], keep: readonly boolean[]): Map<Kind, number> {
-  const hidden = new Map<Kind, number>();
-  for (const [index, line] of lines.entries()) {
-    if (!keep[index]) hidden.set(line.kind, (hidden.get(line.kind) ?? 0) + 1);
-  }
-  return hidden;
-}
-
 function report(run: RunState, profile: Profile): string {
   const head = run.part === "tail" ? [] : [verdict(run)];
   const fixed = head.reduce((sum, line) => sum + line.length + 1, 0);
-  const lines = bodyLines(run, profile.full);
-  // Every row costs its text and a newline. Only a truncated report needs a plan and a footer.
-  const size = lines.reduce((sum, line) => sum + line.text.length + 1, fixed);
-  const keep =
-    size <= profile.budget
-      ? undefined
-      : plan(lines, fixed + footer(hiddenOf(lines, []), run.rerun).length + 1, profile.budget);
-  const body = printOrder.flatMap((kind) =>
-    lines
-      .filter((line, index) => line.kind === kind && (!keep || keep[index]))
-      .map((line) => line.text),
+  const { lines, totals, formattedChars, overflowed } = collectBody(
+    run,
+    profile.full,
+    profile.budget - fixed,
   );
-  const out = [...head, ...body];
-  if (keep && lines.length > 0) out.push(footer(hiddenOf(lines, keep), run.rerun));
+  // Every row costs its text and a newline. Only a truncated report needs a plan and a footer.
+  const truncated = overflowed || fixed + formattedChars > profile.budget;
+  const keep = truncated
+    ? plan(lines, fixed + footer(totals, run.rerun).length + 1, profile.budget)
+    : undefined;
+  const byKind: Record<Kind, string[]> = {
+    error: [],
+    warn: [],
+    info: [],
+    log: [],
+    answer: [],
+    next: [],
+  };
+  for (let index = 0; index < lines.length; index++) {
+    if (keep && !keep[index]) continue;
+    const line = lines[index]!;
+    byKind[line.kind].push(line.text);
+  }
+  const out = [...head];
+  for (const kind of printOrder) {
+    for (const text of byKind[kind]) out.push(text);
+  }
+  if (truncated && totals.size > 0) {
+    const hidden = new Map<Kind, number>();
+    for (const [kind, total] of totals) {
+      const missing = total - byKind[kind].length;
+      if (missing > 0) hidden.set(kind, missing);
+    }
+    if (hidden.size > 0) out.push(footer(hidden, run.rerun));
+  }
   return out.length > 0 ? `${out.join("\n")}\n` : "";
 }
 
