@@ -6,7 +6,7 @@ import { FailureError, toFailure } from "./envelope.ts";
 import { readerFlags } from "./flags.ts";
 import { resolveIo } from "./io.ts";
 import { resolveProfile } from "./profile.ts";
-import { createProgress } from "./progress.ts";
+import { createProgress, type ProgressOptions } from "./progress.ts";
 import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
 import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
@@ -43,6 +43,9 @@ export type ConfirmQuestion = Omit<ConfirmSpec, PromptContext>;
 
 /** The question part of an `ask`; `createOut` supplies the rest. */
 export type AskQuestion = Omit<AskSpec, PromptContext>;
+
+/** Display options for `out.progress`; `createOut` supplies `stderr` and `now`. */
+export type OutProgressOptions = Omit<ProgressOptions, "stderr" | "now">;
 
 export interface OutOptions<Result extends object = object> {
   tool: string;
@@ -92,7 +95,7 @@ export interface Out<Result extends object = object> {
   set(fields: Partial<Result>): void;
   next(command: string, reason?: string): void;
   /** Real progress on `text` only; a no-op elsewhere. */
-  progress(label: string): Progress;
+  progress(label: string, options?: OutProgressOptions): Progress;
   confirm(question: ConfirmQuestion): Promise<boolean>;
   ask(question: AskQuestion): Promise<string>;
   /** The answer the tool rendered itself. */
@@ -509,10 +512,10 @@ export function createOut<Result extends object = object>(
     next(command, reason) {
       addNext(state, command, reason);
     },
-    progress(label) {
+    progress(label, options) {
       if (profile.format !== "text" || profile.verbosity === "quiet") return noProgress;
       explain(state);
-      return createProgress(label, { stderr: io.stderr, now: () => io.now() });
+      return createProgress(label, { ...options, stderr: io.stderr, now: () => io.now() });
     },
     confirm: (question) => confirmFor(state, question),
     ask: (question) => askFor(state, question),
