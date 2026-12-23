@@ -77,7 +77,7 @@ try {
     message: "Apply 2 safe fixes?",
     reason: "applies 2 safe fixes",
   });
-  if (fix) await applyFixes(); // your own code
+  if (fix) out.info("Demo only. No files changed.");
   out.next("acme explain <code>", "explains one code");
   process.exitCode = out.end();
 } catch (error) {
