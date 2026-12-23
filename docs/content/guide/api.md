@@ -44,7 +44,7 @@ Resolves the profile from `argv`, `io` and detection, collects entries, and rend
 | `diagnostic(d: DiagnosticRecord): void` | Adds a full diagnostic carrying its own `severity`. |
 | `set(fields: Partial<Result>): void` | Merges `fields` into `result` with `Object.assign`. |
 | `next(command: string, reason?: string): void` | Adds a suggested next command. |
-| `progress(label: string): Progress` | Returns a real progress line on stderr in `text` unless `--quiet`; no-op elsewhere. |
+| `progress(label: string, options?: OutProgressOptions): Progress` | Returns a real progress line on stderr in `text` unless `--quiet`; no-op elsewhere. Accepts `shortLabel`, `intro` and `unit`. |
 | `confirm(question: ConfirmQuestion): Promise<boolean>` | Resolves a boolean from flag, `--input`, env, `--yes`, prompt or default. |
 | `ask(question: AskQuestion): Promise<string>` | Resolves a string from flag, `--input`, env, prompt or default. |
 | `write(answer: string): void` | Sets the command's answer; a second call replaces the first. |
@@ -58,7 +58,7 @@ Calling `end` or `fail` twice throws `out.end or out.fail was already called.` (
 | Subpath | Exports | Documented on |
 | --- | --- | --- |
 | `readerly` | All subpath exports below, root helpers and all shared types | This page |
-| `readerly/out` | `createOut`, `OutOptions`, `Out`, `Verdict`, `DiagnosticInput`, `ConfirmQuestion`, `AskQuestion` | This page |
+| `readerly/out` | `createOut`, `OutOptions`, `Out`, `Verdict`, `DiagnosticInput`, `OutProgressOptions`, `ConfirmQuestion`, `AskQuestion` | This page |
 | `readerly/detect` | `detect`, `DetectInput`, `ciName`, `hosts`, `Host`, `Marker` | [Detection and profile](/guide/detect#readerlydetect) |
 | `readerly/profile` | `resolveProfile`, `ProfileInput`, `formatEnvName`, `readerFlags` | [Detection and profile](/guide/detect#readerlyprofile) |
 | `readerly/color` | `colorDecision`, `colorEnabled`, `createStyle`, `ColorInput` | [Helpers](/guide/helpers#readerlycolor) |

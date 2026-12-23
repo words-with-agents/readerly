@@ -323,6 +323,38 @@ describe("createOut", () => {
     live.stop();
     expect(text.stderr.text).toContain("Scanning");
   });
+
+  it("forwards unit, intro and shortLabel from out.progress", () => {
+    let clock = 0;
+    const pipe = { ...pipeIo(), now: () => (clock += 3000) };
+    const custom = createOut({ tool: "acme", argv: [], io: pipe }).progress("Fetching PRs", {
+      unit: "pull requests",
+      intro: "Checking GitHub",
+    });
+    custom.update({ done: 12, total: 90 });
+    custom.stop();
+    expect(pipe.stderr.text).toBe("Checking GitHub\nFetching PRs: 12 of 90 pull requests, 13%\n");
+
+    let ttyClock = 0;
+    const tty = {
+      ...pipeIo(),
+      stderr: { ...pipeIo().stderr, isTTY: true, columns: 18 },
+      now: () => (ttyClock += 3000),
+    };
+    const narrow = createOut({ tool: "acme", argv: [], io: tty }).progress(
+      "Fetching pull requests",
+      { shortLabel: "PRs" },
+    );
+    narrow.update({ done: 1, total: 2 });
+    narrow.stop();
+    expect(tty.stderr.text).toContain("PRs: 50%");
+
+    const quiet = pipeIo();
+    createOut({ tool: "acme", argv: ["--quiet"], io: quiet })
+      .progress("Fetching PRs", { unit: "pull requests", intro: "Checking GitHub" })
+      .update({ done: 1, total: 2 });
+    expect(quiet.stderr.text).toBe("");
+  });
 });
 
 describe("createOut prompts", () => {
