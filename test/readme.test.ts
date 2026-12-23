@@ -55,7 +55,7 @@ it("the landing hero's check.ts reports findings, honors confirmation, and rende
   expect(snippet).toBeDefined();
   const check = compileFunction(
     `return (async () => {\n${snippet!.replace(/^import .*;\n/gm, "")}\n})();`,
-    ["process", "parseArgs", "createOut", "applyFixes"],
+    ["process", "parseArgs", "createOut"],
   );
   const run = async (env: Env, argv: string[] = [], answer?: string, exitCode = 1) => {
     const isTTY = answer !== undefined;
@@ -77,31 +77,24 @@ it("the landing hero's check.ts reports findings, honors confirmation, and rende
     });
     const io: Io = { env, stdin, stdout: sink("stdout"), stderr: sink("stderr"), now: () => 0 };
     const process = { argv: ["node", "check.ts", ...argv], exitCode: 0 };
-    let applied = false;
-    await check(
-      process,
-      parseArgs,
-      (options: OutOptions) => createOut({ ...options, io }),
-      () => {
-        applied = true;
-      },
-    );
+    await check(process, parseArgs, (options: OutOptions) => createOut({ ...options, io }));
     expect(process.exitCode).toBe(exitCode);
-    return { ...output, applied };
+    return output;
   };
 
+  const notice = "Demo only. No files changed.";
   const agent = { AI_AGENT: "claude-code" };
   expect((await run(agent)).stdout).toBe(read("test/golden/agent.stdout.txt"));
   expect((await run({ CI: "true", GITHUB_ACTIONS: "true" })).stderr).toBe(
     read("test/golden/actions.stderr.txt"),
   );
-  expect((await run(agent, ["--fix"])).applied).toBe(true);
-  expect((await run(agent, ["--", "--fix"])).applied).toBe(false);
+  expect((await run(agent, ["--fix"])).stdout).toContain(notice);
+  expect((await run(agent, ["--", "--fix"])).stdout).not.toContain(notice);
   const terminal = { TERM: "xterm-256color", NO_COLOR: "1" };
   const declined = await run(terminal, [], "n");
   expect(`$ acme check\n${declined.transcript}`).toBe(goldens().person);
-  expect(declined.applied).toBe(false);
-  expect((await run(terminal, [], "y")).applied).toBe(true);
+  expect(declined.stdout).not.toContain(notice);
+  expect((await run(terminal, [], "y")).stdout).toContain(notice);
 
   const usage = await run({}, ["--json", "--fix=maybe"], undefined, 2);
   expect(JSON.parse(usage.stdout)).toMatchObject({
@@ -110,5 +103,5 @@ it("the landing hero's check.ts reports findings, honors confirmation, and rende
     error: { message: expect.stringContaining("--fix must be yes or no, not maybe") },
   });
   expect(usage.stderr).toBe("");
-  expect(usage.applied).toBe(false);
+  expect(usage.stdout).not.toContain(notice);
 });
