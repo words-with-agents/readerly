@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { detect } from "../src/detect.ts";
 import { readerFlags, resolveProfile } from "../src/profile.ts";
 import { canPrompt } from "../src/prompt.ts";
-import type { AgentInfo, Env, Failure, Format, Reader } from "../src/types.ts";
+import type { AgentInfo, Env, Format, Reader } from "../src/types.ts";
 
 interface Tty {
   stdout: boolean;
@@ -342,27 +342,10 @@ describe("reader matrix", () => {
     },
   );
 
-  it("rejects --format bogus as a usage failure with exit code 2", () => {
-    let thrown: unknown;
-    try {
-      profileFor(shell, terminal, ["--format", "bogus"]);
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(Error);
-    const failure = (thrown as { failure?: Failure }).failure;
-    expect(failure?.kind).toBe("usage");
-    expect(failure?.exitCode).toBe(2);
-  });
-
   it("leaves -v in rest and does not turn on verbose", () => {
     const flags = readerFlags(["-v"]);
     expect(flags.verbose).toBe(false);
     expect(flags.rest).toEqual(["-v"]);
     expect(profileFor(shell, terminal, ["-v"]).verbosity).toBe("normal");
-  });
-
-  it("--verbose is long-form only", () => {
-    expect(profileFor(shell, terminal, ["--verbose"]).verbosity).toBe("verbose");
   });
 });

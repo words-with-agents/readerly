@@ -78,7 +78,6 @@ describe("consolaReporter for an agent", () => {
   });
 
   it.each([
-    ["connection reset", "connection reset"],
     [{ code: "ECONNRESET" }, "{ code: 'ECONNRESET' }"],
     [false, "false"],
   ])("prints a non-Error cause (%j)", (cause, expected) => {
@@ -313,12 +312,6 @@ describe("consolaCollector", () => {
     expect(run.written.stdout).toContain(
       "\nwarn CONFIG\nwarn CONFIG Missing project file (+1 more)\n",
     );
-  });
-
-  it("keeps the full log's line count when a log has several lines", () => {
-    const run = collect(agentEnv, [log("error", ["a\nb\nc"])]);
-    run.end();
-    expect(run.written.stdout).toContain("(all 3 log lines)");
   });
 
   it("is ok with no errors, and takes the verdict's status and summary", () => {

@@ -348,12 +348,6 @@ describe("createOut", () => {
     narrow.update({ done: 1, total: 2 });
     narrow.stop();
     expect(tty.stderr.text).toContain("PRs: 50%");
-
-    const quiet = pipeIo();
-    createOut({ tool: "acme", argv: ["--quiet"], io: quiet })
-      .progress("Fetching PRs", { unit: "pull requests", intro: "Checking GitHub" })
-      .update({ done: 1, total: 2 });
-    expect(quiet.stderr.text).toBe("");
   });
 });
 

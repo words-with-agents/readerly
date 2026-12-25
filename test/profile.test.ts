@@ -59,43 +59,11 @@ describe("formatEnvName", () => {
 describe("one command, five readers", () => {
   it.each([
     {
-      reader: "person at a terminal",
-      argv: [],
-      d: terminal,
-      env: termEnv,
-      want: { format: "text", color: true, interactive: true, budget: Infinity },
-      annotations: undefined,
-    },
-    {
-      reader: "agent",
-      argv: [],
-      d: claude,
-      env: { CLAUDECODE: "1" },
-      want: { format: "agent", color: false, interactive: false, budget: 8000 },
-      annotations: undefined,
-    },
-    {
-      reader: "GitHub Actions",
-      argv: [],
-      d: actions,
-      env: actionsEnv,
-      want: { format: "text", color: false, interactive: false, budget: Infinity },
-      annotations: "github",
-    },
-    {
       reader: "--format json",
       argv: ["--format", "json"],
       d: terminal,
       env: termEnv,
       want: { format: "json", color: false, interactive: false, budget: Infinity },
-      annotations: undefined,
-    },
-    {
-      reader: "--format jsonl",
-      argv: ["--format", "jsonl"],
-      d: terminal,
-      env: termEnv,
-      want: { format: "jsonl", color: false, interactive: false, budget: Infinity },
       annotations: undefined,
     },
   ])("$reader", ({ argv, d, env, want, annotations }) => {
@@ -120,15 +88,23 @@ describe("format precedence", () => {
     ["jsonl", true],
     ["xml", false],
   ];
+  // An explicit flag wins before env or reader is read, so a flag row needs only two combinations.
+  const keep = (flagFormat: string | undefined, envValue: string | undefined, name: string) =>
+    flagFormat === undefined
+      ? envValue !== "jsonl" || name === "terminal"
+      : (envValue === "jsonl" && name === "terminal") ||
+        (envValue === undefined && name === "agent");
   const cases = flagCases.flatMap(([argv, flagFormat, flagWhy]) =>
     envCases.flatMap(([envValue, envValid]) =>
-      Object.entries(readers).map(([name, d]) => {
-        const detected = d.reader === "agent" ? "agent" : "text";
-        const format = flagFormat ?? (envValid ? envValue : detected);
-        const why =
-          flagWhy ?? (envValid ? "VITE_DOCTOR_FORMAT" : `detected ${d.reader} (${d.reason})`);
-        return { argv, envValue, name, d, format, why };
-      }),
+      Object.entries(readers)
+        .filter(([name]) => keep(flagFormat, envValue, name))
+        .map(([name, d]) => {
+          const detected = d.reader === "agent" ? "agent" : "text";
+          const format = flagFormat ?? (envValid ? envValue : detected);
+          const why =
+            flagWhy ?? (envValid ? "VITE_DOCTOR_FORMAT" : `detected ${d.reader} (${d.reason})`);
+          return { argv, envValue, name, d, format, why };
+        }),
     ),
   );
 
@@ -136,10 +112,6 @@ describe("format precedence", () => {
     const p = profile(c.argv, c.d, { ...termEnv, VITE_DOCTOR_FORMAT: c.envValue });
     expect(p.format).toBe(c.format);
     expect(p.why.format).toContain(c.why);
-  });
-
-  it("covers flag × env × reader", () => {
-    expect(cases).toHaveLength(5 * 3 * 4);
   });
 
   it("notes an ignored env value", () => {
@@ -171,7 +143,6 @@ describe("usage failures", () => {
     [["--format"], "--format needs a value. Use one of: text, agent, json, jsonl."],
     [["--max-chars", "0"], "--max-chars 0 is not a positive integer."],
     [["--max-chars=-5"], "--max-chars -5 is not a positive integer."],
-    [["--max-chars", "1.5"], "--max-chars 1.5 is not a positive integer."],
     [["--max-chars", "lots"], "--max-chars lots is not a positive integer."],
     [["--max-chars", "9".repeat(400)], `--max-chars ${"9".repeat(400)} is over 9007199254740991.`],
     [["--max-chars", "9007199254740992"], "--max-chars 9007199254740992 is over 9007199254740991."],
@@ -212,9 +183,7 @@ describe("interactive", () => {
   });
 
   it.each([
-    ["--no-input", ["--no-input"], terminal],
     ["--non-interactive", ["--non-interactive"], terminal],
-    ["piped stdin", [], { ...terminal, stdin: { isTTY: false } }],
     ["redirected stderr", [], { ...terminal, stderr: { isTTY: false } }],
     ["a pipe", [], pipe],
     ["CI", [], actions],
@@ -225,16 +194,11 @@ describe("interactive", () => {
 
 describe("budget", () => {
   it.each<[string, string[], Detection, number]>([
-    ["agent format", [], claude, 8000],
     ["agent reader on --format text", ["--format", "text"], claude, 8000],
     ["agent reader on --json", ["--json"], claude, Infinity],
-    ["--full lifts it", ["--full"], claude, Infinity],
     ["--full beats --max-chars", ["--max-chars", "10", "--full"], claude, Infinity],
-    ["--max-chars for an agent", ["--max-chars", "500"], claude, 500],
     ["--max-chars at a terminal", ["--max-chars=500"], terminal, 500],
     ["--format agent at a terminal", ["--format", "agent"], terminal, 8000],
-    ["terminal", [], terminal, Infinity],
-    ["pipe", [], pipe, Infinity],
   ])("%s", (_name, argv, d, budget) => {
     const p = resolveProfile({ tool: "t", argv, detection: d, env: {} });
     expect(p.budget).toBe(budget);

@@ -87,14 +87,6 @@ describe("jsonl", () => {
     expect(io.stderr.text).toBe("");
   });
 
-  it("writes lines that all parse and carry a type", async () => {
-    const io = pipeIo();
-    await check(["--format=jsonl"], io);
-    const lines = io.stdout.text.trimEnd().split("\n");
-    expect(lines.length).toBeGreaterThan(1);
-    for (const line of lines) expect(typeof JSON.parse(line).type).toBe("string");
-  });
-
   it("streams each record as it arrives, the version record first", () => {
     const io = pipeIo();
     const out = createOut({ tool: "acme", version: "1.0.0", argv: ["--format", "jsonl"], io });

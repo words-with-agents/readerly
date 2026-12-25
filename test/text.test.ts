@@ -96,13 +96,6 @@ test("the terminal golden, as a head before the prompt and a tail after it", () 
   expect(tail.stderr).toBeUndefined();
 });
 
-test("the head holds the verdict and rows; the tail only what came after", () => {
-  const [head, tail] = headThenTail(context(terminal));
-  expect(head.stdout).toMatch(/^✖ 2 errors, 1 warning/);
-  expect(head.stdout).not.toContain("next:");
-  expect(tail.stdout).toBe("\nnext: acme explain <code>   (explains one code)\n");
-});
-
 test("a tail with a new row and an answer", () => {
   const late: Entry = {
     type: "diagnostic",

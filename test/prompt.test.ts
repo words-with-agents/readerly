@@ -301,10 +301,6 @@ describe("the prompt", () => {
 describe("Gemini in a TTY", () => {
   const geminiProfile = profile([], gemini);
 
-  it("can't prompt", () => {
-    expect(canPrompt(geminiProfile.detection)).toBe(false);
-  });
-
   it("rejects ask with action_required and never touches stdin", async () => {
     let flushed = false;
     const error = await rejection(

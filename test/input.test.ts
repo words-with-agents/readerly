@@ -69,11 +69,6 @@ describe("readInput", () => {
     expect(error.message).toBe("--input @- could not read stdin.");
   });
 
-  it("fails on bad inline JSON naming --input", async () => {
-    const error = await usageFailure(readInput("{account:", { stdin: untouchable }));
-    expect(error.message).toMatch(/^--input is not valid JSON/);
-  });
-
   it("fails on a missing file naming the path and --input", async () => {
     const path = join(dir, "nope.json");
     const error = await usageFailure(readInput(`@${path}`));

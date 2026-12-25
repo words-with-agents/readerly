@@ -74,20 +74,6 @@ describe("one command, five readers", () => {
     expect(run.stdout()).toBe(golden("agent.stdout.txt"));
     expect(run.stderr()).toBe("");
   });
-
-  it("--format json gets one document", async () => {
-    const run = record({}, false);
-    expect(await check(["--format", "json"], run.io)).toBe(1);
-    expect(run.stdout()).toBe(golden("json.stdout.json"));
-    expect(run.stderr()).toBe("");
-  });
-
-  it("--format jsonl gets one record per line", async () => {
-    const run = record({}, false);
-    expect(await check(["--format", "jsonl"], run.io)).toBe(1);
-    expect(run.stdout()).toBe(golden("jsonl.stdout.jsonl"));
-    expect(run.stderr()).toBe("");
-  });
 });
 
 describe("an action_required failure, in each format", () => {

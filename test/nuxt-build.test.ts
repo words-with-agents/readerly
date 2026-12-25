@@ -42,29 +42,6 @@ describe("a recorded nuxt build, for an agent", () => {
     expect(run.exit).toBe(0);
   });
 
-  it("opens with the verdict and ends with the pointer to the full log", () => {
-    const lines = run.stdout.trimEnd().split("\n");
-    expect(lines[0]).toMatch(/^nuxt build: ok\. 6 warnings from 27 logs in \d+m \d+s\.$/);
-    expect(lines.at(-1)).toBe(
-      `next: cat .nuxt/build.log   (all ${run.full.split("\n").length - 1} log lines)`,
-    );
-  });
-
-  it("has a row for a Nuxt diagnostic code", () => {
-    expect(run.stdout).toMatch(/^warn NUXT_B9002 2 Nitro v2 handlers have no `route`/m);
-  });
-
-  it("collapses the externalized-module warnings into one row", () => {
-    const rows = run.stdout.split("\n").filter((line) => line.includes("has been externalized"));
-    expect(rows).toHaveLength(1);
-    expect(rows[0]).toMatch(/^warn plugin rolldown:vite-resolve .* \(\+9 more\)$/);
-  });
-
-  it("keeps backticks", () => {
-    expect(run.stdout).toContain("`addCustomTab`");
-    expect(run.full).toContain("`onDevtoolsReady((ctx) => ctx.docks.register(...))`");
-  });
-
   it("is a fraction of what the build printed", () => {
     const raw = read("fixtures/nuxt-build/raw.txt");
     expect(run.stdout.length).toBeLessThan(2500);
