@@ -1,5 +1,5 @@
 import { countsText } from "../verdict.ts";
-import type { Chunk, Entry, Renderer, RunState } from "../types.ts";
+import type { Chunk, Entry, RunState } from "../types.ts";
 
 const line = (record: Record<string, unknown>): string => `${JSON.stringify(record)}\n`;
 
@@ -59,13 +59,3 @@ export function renderJsonl(run: RunState, withVersion: boolean): Chunk {
   out += resultRecord(run, { type: "result", status: failure?.status ?? run.status, message });
   return { stdout: out };
 }
-
-/** The `jsonl` format: a `version` record, each entry as it arrives, then the `result` record. */
-export const jsonlRenderer: Renderer = {
-  entry(entry, run): Chunk {
-    return formatJsonlEntry(entry, run, run.part !== "tail" && run.entries[0] === entry);
-  },
-  render(run): Chunk {
-    return renderJsonl(run, run.part !== "tail" && run.entries.length === 0);
-  },
-};

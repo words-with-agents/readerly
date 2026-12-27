@@ -225,6 +225,19 @@ describe("createOut", () => {
     expect(calls[0]?.run.summary).toBe("4 files, 1 warn");
   });
 
+  it("streams text logs once unless quiet and holds diagnostics until the end", () => {
+    for (const quiet of [false, true]) {
+      const io = pipeIo();
+      const out = createOut({ tool: "acme", argv: quiet ? ["--quiet"] : [], io });
+      out.log("Applied 2 fixes.");
+      out.warn("skipped");
+      expect(io.stdout.text).toBe(quiet ? "" : "Applied 2 fixes.\n");
+      out.end();
+      expect(io.stdout.text).toContain("skipped");
+      expect(io.stdout.text.match(/Applied/g) ?? []).toHaveLength(quiet ? 0 : 1);
+    }
+  });
+
   it("drops logs and infos from text with --quiet, and keeps counting them", () => {
     const { calls, render } = recorder();
     const out = createOut({ tool: "acme", argv: ["--quiet"], io: pipeIo(), render });
