@@ -59,9 +59,18 @@ function planUnits<Group extends BudgetGroup>(
   }));
   let used = fixed;
   const fits = (cost: number) => used + cost <= maxChars;
-  const tiers = [...new Set(groups.map((group) => group.tier))].sort((a, b) => a - b);
+  const byTier = new Map<number, typeof planned>();
+  for (const entry of planned) {
+    let members = byTier.get(entry.group.tier);
+    if (!members) {
+      members = [];
+      byTier.set(entry.group.tier, members);
+    }
+    members.push(entry);
+  }
+  const tiers = [...byTier.keys()].sort((a, b) => a - b);
   for (const tier of tiers) {
-    const members = planned.filter((entry) => entry.group.tier === tier);
+    const members = byTier.get(tier)!;
     // A header alone says what is wrong but not where, so it takes its first row along.
     for (const { group, index, shown } of members) {
       const first = group.rows[0];

@@ -89,6 +89,26 @@ describe("createStyle nesting", () => {
 
   it("writes hex colors as 24-bit escapes", () => {
     expect(style("#f80", "x")).toBe("\u001b[38;2;255;136;0mx\u001b[39m");
+    expect(style("#00ff88", "x")).toBe("\u001b[38;2;0;255;136mx\u001b[39m");
+    expect(style("#F80", "a\u001b[34mb\u001b[39mc")).toBe(
+      "\u001b[38;2;255;136;0ma\u001b[34mb\u001b[38;2;255;136;0mc\u001b[39m",
+    );
+  });
+
+  it("caches styles across repeated calls, evicts past 256 hex entries, and rejects invalid inputs", () => {
+    for (let i = 0; i < 300; i++) {
+      const hex = `#${i.toString(16).padStart(6, "0")}` as StyleFormat;
+      const r = (i >> 16) & 0xff;
+      const g = (i >> 8) & 0xff;
+      const b = i & 0xff;
+      expect(style(hex, "v")).toBe(`\u001b[38;2;${r};${g};${b}mv\u001b[39m`);
+    }
+    expect(style("red", "a\u001b[34mb\u001b[39m\u001b[34mc\u001b[39m")).toBe(
+      "\u001b[31ma\u001b[34mb\u001b[31m\u001b[34mc\u001b[39m\u001b[39m",
+    );
+    expect(style("none" as StyleFormat, "plain")).toBe("plain");
+    expect(() => style("#12345" as StyleFormat, "x")).toThrow(TypeError);
+    expect(() => style("toString" as StyleFormat, "x")).toThrow(TypeError);
   });
 });
 

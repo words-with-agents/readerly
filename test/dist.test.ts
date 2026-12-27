@@ -2,7 +2,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { it } from "vite-plus/test";
+import { expect, it } from "vite-plus/test";
 
 const root = join(import.meta.dirname, "..");
 const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
@@ -17,6 +17,27 @@ it("loads every export by self-reference", () => {
   // Node does the loading: Vite may not resolve a package's reference to itself.
   const code = `for (const s of ${JSON.stringify(specifiers)}) await import(s);`;
   execFileSync("node", ["--input-type=module", "-e", code], { cwd: root, stdio: "pipe" });
+});
+
+it("keeps node:readline and node:fs/promises out of readerly/out static imports", () => {
+  const distDir = join(root, "dist");
+  const visited = new Set<string>();
+  const queue = ["out.mjs"];
+  while (queue.length > 0) {
+    const file = queue.pop()!;
+    if (visited.has(file)) continue;
+    visited.add(file);
+    const source = readFileSync(join(distDir, file), "utf8");
+    for (const match of source.matchAll(
+      /^\s*(?:import|export)\b[^;]*?\bfrom\s*["']([^"']+)["']/gm,
+    )) {
+      const target = match[1]!;
+      expect(target).not.toBe("node:readline");
+      expect(target).not.toBe("node:fs/promises");
+      if (target.startsWith("./")) queue.push(target.slice(2));
+    }
+  }
+  expect(visited.size).toBeGreaterThan(1);
 });
 
 it("resolves the types of every export", () => {

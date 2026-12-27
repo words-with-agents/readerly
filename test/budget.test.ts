@@ -102,3 +102,16 @@ test("planGroups pairs each group with what planBudget shows of it", () => {
     );
   }
 });
+
+test("plans many interleaved tiers in ascending tier order while preserving input order", () => {
+  const groups: BudgetGroup[] = [];
+  for (let i = 0; i < 500; i++) {
+    groups.push(group(499 - i, [2, 3], 4));
+    groups.push(group(i, [1, 2], 4));
+  }
+  const units = planBudget(0, groups, 200);
+  const headers = units.filter((u) => u.kind === "header").map((u) => u.group);
+  expect(headers.slice(0, 4)).toEqual([1, 998, 3, 996]);
+  const planned = planGroups(0, groups, 200);
+  expect(planned.map((entry) => entry.shown)).toEqual(shownGroups(groups, units));
+});
