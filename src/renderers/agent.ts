@@ -18,30 +18,46 @@ interface Line {
   text: string;
 }
 
+const LINE_BREAK = /\s*[\r\n\u2028\u2029]\s*/g;
+
 function oneLine(text: string): string {
-  return text.replace(/\s*[\r\n\u2028\u2029]\s*/g, " ");
+  if (
+    !text.includes("\n") &&
+    !text.includes("\r") &&
+    !text.includes("\u2028") &&
+    !text.includes("\u2029")
+  ) {
+    return text;
+  }
+  return text.replace(LINE_BREAK, " ");
+}
+
+function hasStop(text: string): boolean {
+  const last = text.charCodeAt(text.length - 1);
+  return last === 46 || last === 33 || last === 63;
 }
 
 /** Joins sentences with `. `, without doubling the stop a sentence already has. */
-function sentences(parts: readonly string[]): string {
-  return parts.reduce((joined, part) =>
-    /[.!?]$/.test(joined) ? `${joined} ${part}` : `${joined}. ${part}`,
-  );
+function appendSentence(joined: string, part: string): string {
+  return hasStop(joined) ? `${joined} ${part}` : `${joined}. ${part}`;
 }
 
 function stop(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+  return hasStop(text) ? text : `${text}.`;
 }
 
 /** One line: `severity CODE location message. fix: …`, with `why` and `docs` when `full`. */
 export function row(d: Row, full: boolean): string {
-  const head = [d.severity, d.code, locationText(d), oneLine(d.message)].filter(Boolean).join(" ");
-  const tail = [
-    full && d.why !== undefined ? `why: ${oneLine(d.why)}` : undefined,
-    d.fix === undefined ? undefined : `fix: ${oneLine(d.fix)}`,
-    full && d.docs !== undefined ? `docs: ${oneLine(d.docs).trim()}` : undefined,
-  ].filter((part) => part !== undefined);
-  return sentences([head, ...tail]);
+  let text = d.severity ?? "";
+  if (d.code) text = text ? `${text} ${d.code}` : d.code;
+  const location = locationText(d);
+  if (location) text = text ? `${text} ${location}` : location;
+  const message = oneLine(d.message);
+  if (message) text = text ? `${text} ${message}` : message;
+  if (full && d.why !== undefined) text = appendSentence(text, `why: ${oneLine(d.why)}`);
+  if (d.fix !== undefined) text = appendSentence(text, `fix: ${oneLine(d.fix)}`);
+  if (full && d.docs !== undefined) text = appendSentence(text, `docs: ${oneLine(d.docs).trim()}`);
+  return text;
 }
 
 function label(kind: Kind, n: number): string {

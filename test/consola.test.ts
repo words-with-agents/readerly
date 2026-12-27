@@ -341,4 +341,43 @@ describe("consolaCollector", () => {
     expect(collect(agentEnv, [log("success", ["done"])]).end()).toBe(0);
     expect(collect({ CI: "true", GITLAB_CI: "true" }, []).end()).toBe(0);
   });
+
+  it("formats each error and warning log once while keeping first-paragraph grouping", () => {
+    let inspectCalls = 0;
+    const inspectSymbol = Symbol.for("nodejs.util.inspect.custom");
+    const customArg = {
+      [inspectSymbol]() {
+        inspectCalls++;
+        return "\u001B[31m[E_ONCE] first paragraph\n\nsecond paragraph\u001B[39m";
+      },
+    };
+    const run = collect(agentEnv, [
+      {
+        type: "error",
+        level: 0,
+        tag: "",
+        args: [customArg],
+        date: new Date(Date.UTC(2026, 11, 6, 10, 0, 0)),
+      },
+      {
+        type: "warn",
+        level: 1,
+        tag: "cfg",
+        args: ["   "],
+        date: new Date(Date.UTC(2026, 11, 6, 10, 0, 1)),
+      },
+    ]);
+    expect(inspectCalls).toBe(1);
+    expect(run.end()).toBe(1);
+    expect(run.written.stdout).toBe(
+      [
+        "nuxt build: failed. 1 error, 1 warning from 2 logs in 1s.",
+        "error E_ONCE first paragraph",
+        "warn cfg",
+        "next: cat .nuxt/build.log   (all 3 log lines)",
+        "",
+      ].join("\n"),
+    );
+    expect(run.file).toEqual(["error [E_ONCE] first paragraph\nsecond paragraph\n", "warn cfg\n"]);
+  });
 });

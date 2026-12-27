@@ -3,7 +3,7 @@ import { createStyle } from "../src/color.ts";
 import { detect } from "../src/detect.ts";
 import { actionRequired, failure } from "../src/envelope.ts";
 import { resolveProfile } from "../src/profile.ts";
-import { agentRenderer } from "../src/renderers/agent.ts";
+import { agentRenderer, row } from "../src/renderers/agent.ts";
 import type {
   DiagnosticRecord,
   Entry,
@@ -373,4 +373,28 @@ it("words empty fields like the text renderer: no `()` reason, no bare location"
   expect(agentRenderer.render(run([], { failure: missing.failure }), context()).stdout).toContain(
     "\nmissing: name\n",
   );
+});
+
+it("formats row multiline breaks, punctuation stops, and empty fields identically", () => {
+  expect(
+    row(
+      {
+        severity: "error",
+        code: "E1",
+        file: "src/a.ts",
+        line: 4,
+        column: 2,
+        message: "Line one\r\n  line two\u2028line three\u2029line four!",
+        why: "Because\n  reasons?",
+        fix: "Fix it.",
+        docs: "  https://acme.dev/e1\n",
+      },
+      true,
+    ),
+  ).toBe(
+    "error E1 src/a.ts:4:2 Line one line two line three line four! why: Because reasons? fix: Fix it. docs: https://acme.dev/e1",
+  );
+  expect(row({ message: "" }, false)).toBe("");
+  expect(row({ message: "", fix: "Retry" }, false)).toBe(". fix: Retry");
+  expect(row({ severity: "info", message: "Done." }, false)).toBe("info Done.");
 });

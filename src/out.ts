@@ -7,7 +7,7 @@ import { readerFlags } from "./flags.ts";
 import { resolveIo } from "./io.ts";
 import { resolveProfile } from "./profile.ts";
 import { createProgress, type ProgressOptions } from "./progress.ts";
-import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
+import type { AskSpec, ConfirmSpec } from "./prompt.ts";
 import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
 import { formatJsonlEntry, renderJsonl } from "./renderers/jsonl.ts";
@@ -116,6 +116,10 @@ const builtins: Record<string, OutputRenderer> = {
 };
 
 const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 };
+
+let promptModule: Promise<typeof import("./prompt.ts")> | undefined;
+const loadPrompt = (): Promise<typeof import("./prompt.ts")> =>
+  (promptModule ??= import("./prompt.ts"));
 
 /** A table's own entry for `format`, so a format named `toString` finds no inherited method. */
 function own<T>(table: Partial<Record<string, T>> | undefined, format: string): T | undefined {
@@ -427,7 +431,9 @@ async function prompted(
   if (state.rejected) throw new FailureError(state.rejected);
   const given =
     question.value === undefined
-      ? await (state.input ??= readInput(state.flags.input, io))
+      ? await (state.input ??= loadPrompt().then(({ readInput }) =>
+          readInput(state.flags.input, io),
+        ))
       : undefined;
   return {
     profile,
@@ -446,10 +452,12 @@ async function confirmFor(state: OutState<object>, question: ConfirmQuestion): P
           state.rerun,
           requireExact === undefined ? flag : `${flag} ${quoteShellArg(requireExact)}`,
         );
+  const context = await prompted(state, question);
+  const { confirm } = await loadPrompt();
   return confirm({
     ...(step === undefined ? {} : { rerun: step }),
     ...question,
-    ...(await prompted(state, question)),
+    ...context,
     onDefault: () => {
       // A default of yes already did what the flag would; only a default of no leaves a step.
       if (step !== undefined && question.default !== true) addNext(state, step, question.reason);
@@ -462,10 +470,12 @@ async function askFor(state: OutState<object>, question: AskQuestion): Promise<s
     question.flag === undefined
       ? undefined
       : withFlag(state.rerun, `${question.flag} <${question.name}>`);
+  const context = await prompted(state, question);
+  const { ask } = await loadPrompt();
   return ask({
     ...(step === undefined ? {} : { rerun: step }),
     ...question,
-    ...(await prompted(state, question)),
+    ...context,
     onDefault: () => {
       if (step !== undefined) addNext(state, step);
     },

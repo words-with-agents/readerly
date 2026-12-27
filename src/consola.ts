@@ -135,18 +135,15 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
         const severity = severities.get(logObj.type);
         if (severity === "error") errors++;
         if (!collecting) return live.log(logObj, ctx);
-        const { text, message, tag } = plainLine(logObj);
+        const { text, message, raw, tag } = plainLine(logObj);
         full?.write(`${text}\n`);
         logs++;
-        lines += text.split("\n").length;
+        lines += text.includes("\n") ? text.split("\n").length : 1;
         const time = logObj.date.getTime();
         first = Math.min(first, time);
         last = Math.max(last, time);
         if (severity === undefined) return;
-        const paragraph =
-          formatArgs(logObj.args, true)
-            .trim()
-            .split(/\n\s*\n/)[0] ?? "";
+        const paragraph = raw.trim().split(/\n\s*\n/)[0] ?? "";
         const token = /^\[([^\]]+)\]\s*/.exec(paragraph);
         const code = token?.[1] ?? (tag || undefined);
         const key = `${severity}\0${code === undefined ? `message\0${message}` : `code\0${code}`}`;
@@ -191,29 +188,36 @@ export function consolaCollector(options: ConsolaCollectorOptions): ConsolaColle
 }
 
 /** The plain line a log prints as, `type tag message`, and its parts. */
-function plainLine(logObj: ConsolaLogLike): { text: string; message: string; tag: string } {
-  const message = formatArgs(logObj.args);
+function plainLine(logObj: ConsolaLogLike): {
+  text: string;
+  message: string;
+  raw: string;
+  tag: string;
+} {
+  const raw = formatArgs(logObj.args);
+  const message = raw.includes("\n")
+    ? raw
+        .split("\n")
+        .filter((line) => line.trim())
+        .join("\n")
+    : raw.trim()
+      ? raw
+      : "";
   const tag = stripVTControlCharacters(logObj.tag);
   const text =
     logObj.type === "box"
       ? [tag, stripVTControlCharacters(logObj.title ?? ""), message].filter(Boolean).join("\n")
       : [stripVTControlCharacters(logObj.type), tag, message].filter(Boolean).join(" ");
-  return { text, message, tag };
+  return { text, message, raw, tag };
 }
 
-/** consola's basic formatting without color, and with no blank lines unless `blank`. */
-function formatArgs(args: readonly unknown[], blank = false): string {
+/** consola's basic formatting without color, keeping blank lines. */
+function formatArgs(args: readonly unknown[]): string {
   const text = formatWithOptions(
     { colors: false },
     ...args.map((arg) => (arg instanceof Error ? formatError(arg, 0) : arg)),
   );
-  const stripped = stripVTControlCharacters(text);
-  return blank
-    ? stripped
-    : stripped
-        .split("\n")
-        .filter((line) => line.trim())
-        .join("\n");
+  return stripVTControlCharacters(text);
 }
 
 /** An error as consola's basic reporter prints it: message, the stack frames indented, then its cause. */
