@@ -3,7 +3,7 @@ import { expect, test } from "vite-plus/test";
 import { createStyle } from "../src/color.ts";
 import { failure } from "../src/envelope.ts";
 import { resolveProfile } from "../src/profile.ts";
-import { textRenderer } from "../src/renderers/text.ts";
+import { renderText } from "../src/renderers/text.ts";
 import type {
   Chunk,
   Detection,
@@ -81,11 +81,8 @@ function run(entries: readonly Entry[], overrides: Partial<RunState> = {}): RunS
 
 function headThenTail(ctx: RenderContext): [Chunk, Chunk] {
   const counts = countDiagnostics(records);
-  const head = textRenderer.render(
-    run(diagnosticEntries, { part: "head", status: "failed", counts }),
-    ctx,
-  );
-  const tail = textRenderer.render(run([explain], { part: "tail", status: "failed", counts }), ctx);
+  const head = renderText(run(diagnosticEntries, { part: "head", status: "failed", counts }), ctx);
+  const tail = renderText(run([explain], { part: "tail", status: "failed", counts }), ctx);
   return [head, tail];
 }
 
@@ -109,7 +106,7 @@ test("a tail with a new row and an answer", () => {
     diagnostic: { severity: "info", code: "ACME020", message: "Cache was cold" },
   };
   const counts = countDiagnostics([...records, late.diagnostic]);
-  const tail = textRenderer.render(
+  const tail = renderText(
     run([late, explain], { part: "tail", counts, answer: "Done.\n" }),
     context(terminal),
   );
@@ -121,7 +118,7 @@ test("a tail with a new row and an answer", () => {
 test("the actions golden, rendered whole with GitHub annotations", () => {
   const ctx = context(actions);
   expect(ctx.profile.annotations).toBe("github");
-  const chunk = textRenderer.render(
+  const chunk = renderText(
     run([
       ...diagnosticEntries,
       { type: "next", command: "acme check --fix", reason: "applies 2 safe fixes" },
@@ -140,7 +137,7 @@ test("the row cap keeps GitHub annotations in input order, including hidden rows
     { type: "diagnostic", diagnostic: { severity: "error", message: "second" } },
     { type: "diagnostic", diagnostic: { severity: "error", message: "third" } },
   ] satisfies Entry[];
-  const chunk = textRenderer.render(run(entries), context(actions, { maxRows: 1 }));
+  const chunk = renderText(run(entries), context(actions, { maxRows: 1 }));
   expect(chunk.stdout).toContain("error  second");
   expect(chunk.stdout).toContain("… 2 more");
   expect(chunk.stdout).toContain("next: acme explain");
@@ -149,14 +146,12 @@ test("the row cap keeps GitHub annotations in input order, including hidden rows
 
 test("verdict glyphs: ok, warnings only, failed", () => {
   const ctx = context(terminal);
-  expect(textRenderer.render(run([], { summary: undefined }), ctx).stdout).toBe("✔ no problems\n");
+  expect(renderText(run([], { summary: undefined }), ctx).stdout).toBe("✔ no problems\n");
   const warn = diagnosticEntries.filter(
     (e) => e.type === "diagnostic" && e.diagnostic.severity === "warn",
   );
-  expect(textRenderer.render(run(warn), ctx).stdout).toMatch(
-    /^⚠ 1 warning in 212 files \(0\.8s\)\n/,
-  );
-  expect(textRenderer.render(run(diagnosticEntries), ctx).stdout).toMatch(/^✖ /);
+  expect(renderText(run(warn), ctx).stdout).toMatch(/^⚠ 1 warning in 212 files \(0\.8s\)\n/);
+  expect(renderText(run(diagnosticEntries), ctx).stdout).toMatch(/^✖ /);
 });
 
 test("the row cap cuts whole rows, keeps errors first and names the rerun", () => {
@@ -168,7 +163,7 @@ test("the row cap cuts whole rows, keeps errors first and names the rerun", () =
     type: "diagnostic",
     diagnostic: { severity: "error", code: `E${i}`, message: `error ${i}`, fix: `fix ${i}` },
   }));
-  const chunk = textRenderer.render(
+  const chunk = renderText(
     run([...warnings, ...errors], { summary: undefined }),
     context(terminal, { maxRows: 3 }),
   );
@@ -200,11 +195,11 @@ test("--full lifts the cap and adds docs as a see branch", () => {
     },
     ...diagnosticEntries,
   ];
-  const capped = textRenderer.render(run(entries), context(terminal, { maxRows: 1 })).stdout;
+  const capped = renderText(run(entries), context(terminal, { maxRows: 1 })).stdout;
   expect(capped).not.toContain("see:");
   expect(capped).toContain("… 3 more (rerun: acme check --full)");
 
-  const full = textRenderer.render(run(entries), context(terminal, { argv: ["--full"] })).stdout;
+  const full = renderText(run(entries), context(terminal, { argv: ["--full"] })).stdout;
   expect(full).not.toContain("more (rerun");
   expect(full).toContain(
     "warn  ACME010  Alias shadows a workspace package\n╰▶ see: https://acme.dev/ACME010\n",
@@ -222,7 +217,7 @@ test("a failure renders as a tree on stderr", () => {
     rerun: "acme check --root .",
     docs: "https://acme.dev/check",
   });
-  const chunk = textRenderer.render(
+  const chunk = renderText(
     run(diagnosticEntries, { failure: f, status: f.status }),
     context(terminal),
   );
@@ -241,7 +236,7 @@ test("a failure renders as a tree on stderr", () => {
 });
 
 test("a colored run contains ANSI and strips back to the golden", () => {
-  const chunk = textRenderer.render(
+  const chunk = renderText(
     run([
       ...diagnosticEntries,
       { type: "next", command: "acme check --fix", reason: "applies 2 safe fixes" },
@@ -251,17 +246,4 @@ test("a colored run contains ANSI and strips back to the golden", () => {
   );
   expect(chunk.stdout).toContain("\u001B[");
   expect(stripVTControlCharacters(chunk.stdout ?? "")).toBe(golden("actions.stdout.txt"));
-});
-
-test("logs stream through entry unless --quiet; diagnostics never do", () => {
-  const log: Entry = { type: "log", message: "Applied 2 fixes." };
-  const state = run([]);
-  expect(textRenderer.entry?.(log, state, context(terminal))).toEqual({
-    stdout: "Applied 2 fixes.\n",
-  });
-  expect(
-    textRenderer.entry?.(log, state, context(terminal, { argv: ["--quiet"] })),
-  ).toBeUndefined();
-  expect(textRenderer.entry?.(diagnosticEntries[0]!, state, context(terminal))).toBeUndefined();
-  expect(textRenderer.render(run([log]), context(terminal)).stdout).not.toContain("Applied");
 });

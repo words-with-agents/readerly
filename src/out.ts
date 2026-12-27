@@ -10,8 +10,8 @@ import { createProgress, type ProgressOptions } from "./progress.ts";
 import { ask, confirm, readInput, type AskSpec, type ConfirmSpec } from "./prompt.ts";
 import { agentRenderer } from "./renderers/agent.ts";
 import { jsonRenderer } from "./renderers/json.ts";
-import { formatJsonlEntry, jsonlRenderer, renderJsonl } from "./renderers/jsonl.ts";
-import { renderText, textRenderer } from "./renderers/text.ts";
+import { formatJsonlEntry, renderJsonl } from "./renderers/jsonl.ts";
+import { renderText } from "./renderers/text.ts";
 import { quoteShellArg } from "./shell.ts";
 import { withFlag } from "./verdict.ts";
 import type {
@@ -106,11 +106,13 @@ export interface Out<Result extends object = object> {
   end(verdict?: Verdict): number;
 }
 
-const builtins: Record<string, Renderer> = {
-  text: textRenderer,
+type OutputRenderer<Result extends object = object> = Renderer<Result> | "text" | "jsonl";
+
+const builtins: Record<string, OutputRenderer> = {
+  text: "text",
   agent: agentRenderer,
   json: jsonRenderer,
-  jsonl: jsonlRenderer,
+  jsonl: "jsonl",
 };
 
 const exitFor: Record<Status, number> = { ok: 0, failed: 1, action_required: 2 };
@@ -152,20 +154,15 @@ interface OutState<Result extends object> {
   profile: Profile;
   /** The reader flag `resolveProfile` rejected; prompts refuse to run after one. */
   rejected: Failure | undefined;
-  renderer: Renderer<Result>;
+  renderer: OutputRenderer<Result>;
   ctx: RenderContext;
   rerun: string;
-  schema: string;
   verbose: boolean;
   quietText: boolean;
-  /** Built-in jsonl streams entries immediately without retaining them in `entries`. */
-  streamJsonl: boolean;
-  /** Built-in text streams logs immediately without retaining them and skips per-entry snapshots. */
-  streamText: boolean;
   /** Whether built-in text can drop diagnostics beyond `ctx.maxRows` per severity. */
   capTextRows: boolean;
   jsonlVersionSent: boolean;
-  jsonlMeta: Pick<RunState, "tool" | "version" | "schema">;
+  meta: Pick<RunState, "tool" | "version" | "schema">;
   /** Total non-muted entries accepted so far, including ones streamed without retention. */
   seen: number;
   /** Diagnostics kept in the current segment per severity when `capTextRows` is active. */
@@ -208,7 +205,7 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
   );
   const { profile } = resolved;
   const { format } = profile;
-  const renderer: Renderer<Result> | undefined = options.render
+  const renderer: OutputRenderer<Result> | undefined = options.render
     ? { render: options.render }
     : (own(options.renderers, format) ?? own(builtins, format));
   if (!renderer) throw new Error(`No renderer for format ${format}.`);
@@ -221,8 +218,6 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
         ? (options.maxRows ?? 50)
         : Infinity,
   };
-  const streamJsonl = renderer === jsonlRenderer;
-  const streamText = renderer === textRenderer;
   const command = [options.tool, ...(options.command === undefined ? [] : [options.command])];
   return {
     options,
@@ -233,16 +228,13 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
     renderer,
     ctx,
     rerun: [...command, ...flags.rest.map(quoteShellArg)].join(" "),
-    schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
     verbose:
       profile.verbosity === "verbose" &&
       !(options.stderrOnly && (format === "json" || format === "jsonl")),
     quietText: profile.verbosity === "quiet" && format === "text",
-    streamJsonl,
-    streamText,
-    capTextRows: streamText && Number.isFinite(ctx.maxRows) && profile.annotations !== "github",
+    capTextRows: renderer === "text" && Number.isFinite(ctx.maxRows),
     jsonlVersionSent: false,
-    jsonlMeta: {
+    meta: {
       tool: options.tool,
       ...(options.version === undefined ? {} : { version: options.version }),
       schema: options.schema ?? `${options.tool}.${options.command ?? "run"}/v1`,
@@ -302,7 +294,7 @@ function snapshot<Result extends object>(
     tool: options.tool,
     ...(options.command === undefined ? {} : { command: options.command }),
     ...(options.version === undefined ? {} : { version: options.version }),
-    schema: state.schema,
+    schema: state.meta.schema,
     rerun: state.rerun,
     entries: part === "tail" ? entries.slice(state.headIndex) : live ? entries : entries.slice(),
     counts: { ...counts },
@@ -322,11 +314,11 @@ function add(state: OutState<object>, entry: Entry): void {
   const muted =
     entry.type === "log" || (entry.type === "diagnostic" && entry.diagnostic.severity === "info");
   if (state.quietText && muted) return;
-  if (state.streamJsonl) {
+  if (renderer === "jsonl") {
     const withVersion = !state.jsonlVersionSent && state.head === undefined;
     let chunk: Chunk;
     try {
-      chunk = formatJsonlEntry(entry, state.jsonlMeta, withVersion);
+      chunk = formatJsonlEntry(entry, state.meta, withVersion);
     } catch (error) {
       // An entry that can't be rendered was never said: take it back so `fail` starts clean.
       if (entry.type === "diagnostic") counts[entry.diagnostic.severity]--;
@@ -337,10 +329,10 @@ function add(state: OutState<object>, entry: Entry): void {
     emit(state, chunk);
     return;
   }
-  if (state.streamText) {
+  if (renderer === "text") {
     state.seen++;
     if (entry.type === "log") {
-      if (state.profile.verbosity !== "quiet") emit(state, { stdout: `${entry.message}\n` });
+      emit(state, { stdout: `${entry.message}\n` });
       return;
     }
     if (state.capTextRows && entry.type === "diagnostic") {
@@ -377,13 +369,13 @@ function add(state: OutState<object>, entry: Entry): void {
 }
 
 function renderChunk(state: OutState<object>, shown: RunState): Chunk {
-  if (state.streamJsonl) {
+  if (state.renderer === "jsonl") {
     const withVersion = !state.jsonlVersionSent && shown.part !== "tail";
     const chunk = renderJsonl(shown, withVersion);
     if (withVersion) state.jsonlVersionSent = true;
     return chunk;
   }
-  if (state.streamText) return renderText(shown, state.ctx, state.textDropped);
+  if (state.renderer === "text") return renderText(shown, state.ctx, state.textDropped);
   return state.renderer.render(shown, state.ctx);
 }
 

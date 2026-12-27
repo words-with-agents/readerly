@@ -5,7 +5,6 @@ import type {
   DiagnosticRecord,
   Failure,
   RenderContext,
-  Renderer,
   RunState,
   Severity,
   Style,
@@ -55,17 +54,6 @@ export function renderText(run: RunState, ctx: RenderContext, dropped = 0): Chun
   if (annotations?.output) chunk.stderr = annotations.output;
   return chunk;
 }
-
-/** The `text` format. */
-export const textRenderer: Renderer = {
-  entry(entry, _run, ctx) {
-    if (entry.type !== "log" || ctx.profile.verbosity === "quiet") return undefined;
-    return { stdout: `${entry.message}\n` };
-  },
-  render(run, ctx) {
-    return renderText(run, ctx);
-  },
-};
 
 function verdictLine(run: Pick<RunState, "counts" | "status" | "summary">, style: Style): string {
   const { counts, status, summary } = run;
