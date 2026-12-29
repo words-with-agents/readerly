@@ -1,4 +1,4 @@
-import { countsText } from "../verdict.ts";
+import { outcomeText } from "../verdict.ts";
 import type { Chunk, Entry, RunState } from "../types.ts";
 
 const line = (record: Record<string, unknown>): string => `${JSON.stringify(record)}\n`;
@@ -55,7 +55,7 @@ export function renderJsonl(run: RunState, withVersion: boolean): Chunk {
   if (run.answer !== undefined) out += line({ type: "answer", message: run.answer });
   const message = failure
     ? failure.error.message
-    : `${countsText(run.counts)}${run.summary ? ` ${run.summary}` : ""}`;
+    : outcomeText(run.counts, run.status, run.summary) || "failed";
   out += resultRecord(run, { type: "result", status: failure?.status ?? run.status, message });
   return { stdout: out };
 }

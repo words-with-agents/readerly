@@ -1,7 +1,7 @@
 // The `agent` format: compact text under a character budget, verdict on line 1, footer last.
 import { planGroups, type BudgetGroup } from "../budget.ts";
 import type { Chunk, Failure, Profile, Renderer, RunState, Severity } from "../types.ts";
-import { countsText, failureCode, verdictWord, withFlag } from "../verdict.ts";
+import { failureCode, outcomeText, verdictWord, withFlag } from "../verdict.ts";
 import type { Row } from "./text.ts";
 import { locationText, missingText, nextLine } from "./wording.ts";
 
@@ -78,8 +78,8 @@ function title(run: RunState): string {
 }
 
 function verdict(run: RunState): string {
-  const summary = run.summary === undefined || run.summary === "" ? "" : ` ${run.summary}`;
-  return stop(`${title(run)}: ${verdictWord(run.status)}. ${countsText(run.counts)}${summary}`);
+  const outcome = outcomeText(run.counts, run.status, run.summary);
+  return stop(`${title(run)}: ${verdictWord(run.status)}.${outcome && ` ${outcome}`}`);
 }
 
 interface CollectedBody {

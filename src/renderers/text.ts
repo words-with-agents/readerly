@@ -10,7 +10,7 @@ import type {
   Style,
   StyleFormat,
 } from "../types.ts";
-import { countsText, failureCode, withFlag } from "../verdict.ts";
+import { failureCode, outcomeText, withFlag } from "../verdict.ts";
 import { locationText, missingText, nextLine } from "./wording.ts";
 
 const ORDER: readonly Severity[] = ["error", "warn", "info"];
@@ -64,7 +64,7 @@ function verdictLine(run: Pick<RunState, "counts" | "status" | "summary">, style
       : status === "action_required" || counts.error > 0 || counts.warn > 0
         ? ["⚠", "yellow"]
         : ["✔", "green"];
-  const text = summary ? `${countsText(counts)} ${summary}` : countsText(counts);
+  const text = outcomeText(counts, status, summary) || "failed";
   return `${style(color, glyph)} ${style("bold", text)}`;
 }
 

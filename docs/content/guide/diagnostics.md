@@ -137,7 +137,7 @@ warn  ACME010  packages/p2/vite.config.ts:8:5  Alias shadows a workspace package
 
 ## Set your own verdict
 
-Counts omit zero severities and read `no problems` when none exist. Pass `summary` to `createOut`, or override it for one run with `out.end({ summary })`. Status defaults to `failed` when any error exists and `ok` otherwise, unless `out.end({ status })` sets it.
+Counts omit zero severities and read `no problems` when none exist, except in a `failed` run, which leaves them out. Pass `summary` to `createOut`, or override it for one run with `out.end({ summary })`. Status defaults to `failed` when any error exists and `ok` otherwise, unless `out.end({ status })` sets it.
 
 ```ts [lint.ts]
 import { createOut } from "readerly";

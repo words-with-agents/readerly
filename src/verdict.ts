@@ -17,6 +17,15 @@ export function countsText(counts: Counts): string {
   return parts.length > 0 ? parts.join(", ") : "no problems";
 }
 
+/**
+ * The counts, then the summary. A run can fail with no diagnostics, and `failed. no problems`
+ * would contradict itself, so the counts are left out there.
+ */
+export function outcomeText(counts: Counts, status: Status, summary: string | undefined): string {
+  const unexplained = status === "failed" && !counts.error && !counts.warn && !counts.info;
+  return [unexplained ? "" : countsText(counts), summary].filter(Boolean).join(" ");
+}
+
 /** The word after `acme check:` on the agent verdict line. */
 export function verdictWord(status: Status): string {
   return status === "ok" ? "ok" : status === "failed" ? "failed" : "action required";
