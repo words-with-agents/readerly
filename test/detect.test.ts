@@ -131,6 +131,8 @@ describe("detection order", () => {
 
   it("recognizes the Goose shell on a terminal only with both markers", () => {
     const shell = { AGENT: "goose", GOOSE_TERMINAL: "1" };
+    expect(run({ ...shell, CURSOR_TRACE_ID: "x" }).reason).toBe("marker:GOOSE_TERMINAL");
+    expect(run({ ...shell, CLAUDECODE: "1" }).reason).toBe("marker:CLAUDECODE");
     expect(run(shell, true).agent).toEqual({ id: "goose", strength: "strong" });
     expect(run({ AGENT: "goose" }, true).reader).toBe("terminal");
     expect(run({ GOOSE_TERMINAL: "1" }, true).reader).toBe("terminal");
