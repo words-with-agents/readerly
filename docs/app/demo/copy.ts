@@ -13,7 +13,7 @@ export const copy = {
   promptLabel: 'Terminal controls',
   promptYes: 'Yes (y)',
   promptNo: 'No (n)',
-  promptHint: 'In the terminal, Enter means No. No files change.',
+  promptHint: 'This demo changes no files. Enter defaults to No.',
   replay: 'Run again',
   running: 'Running…',
   whyTitle: 'Why this output',

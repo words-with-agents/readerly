@@ -147,7 +147,7 @@ const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: '
 </script>
 
 <template>
-  <section id="run-it-as-each-reader" class="rl-demo" :aria-label="copy.label">
+  <section class="rl-demo" :aria-label="copy.label">
     <!-- doctor-disable-next-line design-system/no-unknown-classes -- ViteHub Docs styles the Markdown heading and lead. -->
     <div class="docs-content">
       <slot />
@@ -162,12 +162,12 @@ const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: '
 
     <div class="rl-demo-body">
       <!-- A coding agent: Claude Code runs the command as a Bash tool call and shows its output under it. -->
-      <div v-if="reader === 'agent'" class="rl-demo-panel rl-demo-term" role="group" :aria-label="copy.agent.label">
+      <div v-if="reader === 'agent'" class="rl-demo-panel rl-demo-term">
         <div class="rl-demo-bar">
           <span class="rl-demo-title"><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> {{ copy.agent.title }}</span>
           <code class="rl-demo-env">{{ envLine }}</code>
         </div>
-        <div ref="pane" class="rl-demo-scroll rl-cc" tabindex="0" aria-live="polite">
+        <div ref="pane" class="rl-demo-scroll rl-cc" tabindex="0" role="region" :aria-label="copy.agent.label" aria-live="polite">
           <p class="rl-cc-user">
             &gt; <span>{{ copy.agent.ask }}</span>
           </p>
@@ -184,7 +184,7 @@ const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: '
       </div>
 
       <!-- GitHub Actions: the job's log, as GitHub draws it, and the annotations it made from the log. -->
-      <div v-else-if="reader === 'actions'" class="rl-demo-panel rl-gh" role="group" :aria-label="copy.actions.label">
+      <div v-else-if="reader === 'actions'" class="rl-demo-panel rl-gh">
         <div class="rl-gh-head">
           <UIcon :name="statusIcon[status]" class="rl-gh-status" :class="`is-${status}`" aria-hidden="true" />
           <span class="rl-gh-job">
@@ -199,7 +199,7 @@ const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: '
           <span>{{ copy.actions.step }}</span>
           <span class="rl-gh-time">{{ done ? '1s' : '' }}</span>
         </div>
-        <div ref="pane" class="rl-demo-scroll rl-gh-log" tabindex="0" aria-live="polite">
+        <div ref="pane" class="rl-demo-scroll rl-gh-log" tabindex="0" role="region" :aria-label="copy.actions.label" aria-live="polite">
           <div v-for="(line, i) in github.lines" :key="i" class="rl-gh-line" :class="`is-${line.kind}`">
             <span class="rl-gh-n" aria-hidden="true">{{ i + 1 }}</span>
             <span><b v-if="logPrefix[line.kind]">{{ logPrefix[line.kind] }}</b>{{ line.text }}</span>
@@ -231,18 +231,19 @@ const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: '
           ref="pane"
           class="rl-demo-scroll rl-demo-out"
           tabindex="0"
+          role="region"
           :aria-label="copy.readers[reader].label"
           aria-live="polite"
           @keydown="onKey"
         ><!-- doctor-disable-next-line vue/security/restrict-v-html -- ansiToHtml escapes the text and adds only its own spans. --><template
           v-for="(chunk, i) in chunks" :key="i"><span :class="`rl-s-${chunk.stream}`" v-html="chunk.html" /></template><span v-if="!run" class="rl-dim">{{ copy.running }}</span><span v-if="prompting" class="rl-demo-caret" aria-hidden="true" /></pre>
-        <div v-if="reader === 'terminal'" class="rl-demo-prompt" role="group" :aria-label="copy.promptLabel">
+        <div v-if="reader === 'terminal' && (prompting || done)" class="rl-demo-prompt" role="group" :aria-label="copy.promptLabel">
           <template v-if="prompting">
             <span>{{ copy.promptHint }}</span>
             <UButton color="neutral" variant="ghost" @click="answer('y')">{{ copy.promptYes }}</UButton>
             <UButton color="neutral" variant="ghost" @click="answer('n')">{{ copy.promptNo }}</UButton>
           </template>
-          <UButton v-else-if="done" color="neutral" variant="ghost" @click="replay">{{ copy.replay }}</UButton>
+          <UButton v-else color="neutral" variant="ghost" @click="replay">{{ copy.replay }}</UButton>
         </div>
       </div>
 

@@ -191,7 +191,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
               <input v-model="draft" type="text" aria-label="Message the demo agent" autocomplete="off" spellcheck="false" maxlength="80">
             </form>
             <div class="rl-cc-hint">
-              <span>Enter for a demo reply</span>
+              <span>Type a message, then press Enter</span>
               <span><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> Claude Code</span>
             </div>
           </div>

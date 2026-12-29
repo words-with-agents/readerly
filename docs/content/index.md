@@ -119,5 +119,5 @@ next: acme explain <code>   (explains one code)
 ::readerly-demo
 ## Run it live
 
-Run `acme check` in your browser. Compare the terminal prompt with the coding agent’s next step.
+Run `acme check` in your browser. Compare the terminal prompt with the coding agent's next step.
 ::
