@@ -117,7 +117,7 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
 
       <div class="rl-hero-links">
         <UButton to="/guide/installation" color="primary" size="lg" trailing-icon="i-lucide-arrow-right">
-          Get started
+          Quick start
         </UButton>
         <UButton to="https://github.com/words-with-agents/readerly" target="_blank" color="neutral" variant="outline" size="lg" icon="i-simple-icons-github">
           GitHub
@@ -188,10 +188,10 @@ onBeforeUnmount(() => clearTimeout(replyTimer))
             </div>
             <form class="rl-cc-box" @submit.prevent="ask">
               <span aria-hidden="true">&gt;</span>
-              <input v-model="draft" type="text" aria-label="Message the coding agent" autocomplete="off" spellcheck="false" maxlength="80">
+              <input v-model="draft" type="text" aria-label="Message the demo agent" autocomplete="off" spellcheck="false" maxlength="80">
             </form>
             <div class="rl-cc-hint">
-              <span>? for shortcuts</span>
+              <span>Enter for a demo reply</span>
               <span><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> Claude Code</span>
             </div>
           </div>

@@ -8,7 +8,7 @@ seo.title: readerly · One output, shaped for each reader
 ::readerly-hero
 # One output, shaped for each reader
 
-A command reports its findings once. readerly works out who runs it and prints color and prompts for a person, short lines for a coding agent, annotations for CI, and JSON for a program.
+Your CLI reports each finding once. readerly prints a tree in the terminal, short lines for coding agents and annotations for GitHub Actions. Programs can request JSON.
 
 :::code-group{sync="pm"}
 ```text [Agent] icon=pm:agent
@@ -116,9 +116,8 @@ next: acme explain <code>   (explains one code)
 ```
 ::
 
+::readerly-demo
 ## Run it live
 
-The three outputs above are saved runs. This is `acme check` running readerly's source in your browser: six readers, a prompt that waits for your answer, and the reason readerly chose each format.
-
-::readerly-demo
+Run `acme check` in your browser. Compare the terminal prompt with the coding agent’s next step.
 ::

@@ -13,6 +13,7 @@ const readerIds = Object.keys(copy.readers) as ReaderId[] // copy.readers has ex
 const agentEnv = { CLAUDECODE: '1' }
 const reader = ref<ReaderId>('terminal')
 
+const readerGroup = useId()
 const terminalEnv = { TERM: 'xterm-256color' }
 
 const scenario = computed<Scenario & { shown: Record<string, string>, pipe?: boolean }>(() => {
@@ -68,21 +69,28 @@ const prompting = computed(() => run.value?.prompting === true)
 const pane = ref<HTMLElement>()
 
 function answer(line: string) {
+  pane.value?.focus({ preventScroll: true })
   handle?.answer(line)
 }
 
 function onKey(event: KeyboardEvent) {
-  if (!prompting.value) return
+  if (!prompting.value || event.repeat || event.altKey || event.ctrlKey || event.metaKey) return
   const line = { y: 'y', Y: 'y', n: 'n', N: 'n', Enter: '' }[event.key]
   if (line === undefined) return
   event.preventDefault()
   answer(line)
 }
 
-// Keep the newest line in view, as a terminal does. GitHub opens a log at its first line.
-watch(chunks, () => nextTick(() => {
-  if (pane.value && reader.value !== 'actions') pane.value.scrollTop = pane.value.scrollHeight
-}))
+// Keep the prompt and answer in view. Other readers start at the verdict or schema.
+watch(chunks, () => {
+  const output = pane.value
+  if (output) output.scrollTo(0, reader.value === 'terminal' ? output.scrollHeight : 0)
+}, { flush: 'post' })
+
+function replay() {
+  start()
+  pane.value?.focus({ preventScroll: true })
+}
 
 const profile = computed(() => run.value?.profile)
 const whyRows = computed(() => {
@@ -136,32 +144,20 @@ const github = computed(() => {
 const status = computed(() => !done.value ? 'running' : exitCode.value === 0 ? 'passed' : 'failed')
 const statusIcon = { running: 'i-lucide-loader-circle', passed: 'i-lucide-circle-check', failed: 'i-lucide-circle-x' } as const
 const logPrefix = { plain: '', error: 'Error: ', warning: 'Warning: ', notice: 'Notice: ' } as const
-
-/** How the side panel colors a value: green for on or exit 0, red for a failure, yellow for a usage error. */
-function tone(key: string, value: string): string {
-  if (key === 'reader') return 'signal'
-  if (value === 'on' || (key === 'exit' && value === '0')) return 'green'
-  if (key === 'exit') return value === '2' ? 'yellow' : 'red'
-  return 'neutral'
-}
 </script>
 
 <template>
-  <!-- The heading above this demo was `Run it as each reader`; the id keeps links to its old anchor working. -->
   <section id="run-it-as-each-reader" class="rl-demo" :aria-label="copy.label">
+    <!-- doctor-disable-next-line design-system/no-unknown-classes -- ViteHub Docs styles the Markdown heading and lead. -->
+    <div class="docs-content">
+      <slot />
+    </div>
     <div class="rl-demo-readers" role="radiogroup" data-motion="none" :aria-label="copy.readersLabel">
-      <button
-        v-for="id in readerIds"
-        :key="id"
-        type="button"
-        role="radio"
-        class="rl-demo-reader"
-        :aria-checked="reader === id"
-        @click="reader = id"
-      >
+      <label v-for="id in readerIds" :key="id" class="rl-demo-reader">
+        <input v-model="reader" type="radio" :name="readerGroup" :value="id">
         <span class="rl-demo-reader-label">{{ copy.readers[id].label }}</span>
         <span class="rl-demo-reader-hint">{{ copy.readers[id].hint }}</span>
-      </button>
+      </label>
     </div>
 
     <div class="rl-demo-body">
@@ -171,7 +167,7 @@ function tone(key: string, value: string): string {
           <span class="rl-demo-title"><UIcon name="i-simple-icons-claude" class="rl-cc-spark" aria-hidden="true" /> {{ copy.agent.title }}</span>
           <code class="rl-demo-env">{{ envLine }}</code>
         </div>
-        <div ref="pane" class="rl-demo-scroll rl-cc" aria-live="polite">
+        <div ref="pane" class="rl-demo-scroll rl-cc" tabindex="0" aria-live="polite">
           <p class="rl-cc-user">
             &gt; <span>{{ copy.agent.ask }}</span>
           </p>
@@ -203,7 +199,7 @@ function tone(key: string, value: string): string {
           <span>{{ copy.actions.step }}</span>
           <span class="rl-gh-time">{{ done ? '1s' : '' }}</span>
         </div>
-        <div ref="pane" class="rl-demo-scroll rl-gh-log" aria-live="polite">
+        <div ref="pane" class="rl-demo-scroll rl-gh-log" tabindex="0" aria-live="polite">
           <div v-for="(line, i) in github.lines" :key="i" class="rl-gh-line" :class="`is-${line.kind}`">
             <span class="rl-gh-n" aria-hidden="true">{{ i + 1 }}</span>
             <span><b v-if="logPrefix[line.kind]">{{ logPrefix[line.kind] }}</b>{{ line.text }}</span>
@@ -234,22 +230,19 @@ function tone(key: string, value: string): string {
         <pre
           ref="pane"
           class="rl-demo-scroll rl-demo-out"
-          :tabindex="prompting ? 0 : -1"
+          tabindex="0"
+          :aria-label="copy.readers[reader].label"
           aria-live="polite"
           @keydown="onKey"
         ><!-- doctor-disable-next-line vue/security/restrict-v-html -- ansiToHtml escapes the text and adds only its own spans. --><template
           v-for="(chunk, i) in chunks" :key="i"><span :class="`rl-s-${chunk.stream}`" v-html="chunk.html" /></template><span v-if="!run" class="rl-dim">{{ copy.running }}</span><span v-if="prompting" class="rl-demo-caret" aria-hidden="true" /></pre>
-        <div v-if="prompting" class="rl-demo-prompt" role="group" :aria-label="copy.promptLabel">
-          <span>{{ copy.promptDone }}</span>
-          <UButton size="xs" color="primary" @click="answer('y')">
-            {{ copy.promptYes }}
-          </UButton>
-          <UButton size="xs" color="neutral" variant="soft" @click="answer('n')">
-            {{ copy.promptNo }}
-          </UButton>
-          <UButton size="xs" color="neutral" variant="outline" @click="answer('')">
-            {{ copy.promptEnter }}
-          </UButton>
+        <div v-if="reader === 'terminal'" class="rl-demo-prompt" role="group" :aria-label="copy.promptLabel">
+          <template v-if="prompting">
+            <span>{{ copy.promptHint }}</span>
+            <UButton color="neutral" variant="ghost" @click="answer('y')">{{ copy.promptYes }}</UButton>
+            <UButton color="neutral" variant="ghost" @click="answer('n')">{{ copy.promptNo }}</UButton>
+          </template>
+          <UButton v-else-if="done" color="neutral" variant="ghost" @click="replay">{{ copy.replay }}</UButton>
         </div>
       </div>
 
@@ -260,7 +253,7 @@ function tone(key: string, value: string): string {
         <dl class="rl-demo-why">
           <div v-for="row in whyRows" :key="row.key" class="rl-why-row">
             <dt>{{ copy.why[row.key] }}</dt>
-            <dd class="rl-why-value" :data-tone="tone(row.key, row.value)">
+            <dd class="rl-why-value">
               {{ row.value }}
             </dd>
             <dd class="rl-why-reason">
@@ -269,7 +262,7 @@ function tone(key: string, value: string): string {
           </div>
           <div v-if="exitCode !== undefined" class="rl-why-row">
             <dt>{{ copy.why.exit }}</dt>
-            <dd class="rl-why-value" :data-tone="tone('exit', String(exitCode))">
+            <dd class="rl-why-value">
               {{ exitCode }}
             </dd>
             <dd class="rl-why-reason">
