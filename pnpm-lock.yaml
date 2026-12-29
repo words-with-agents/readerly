@@ -262,6 +262,9 @@ importers:
       '@nuxt/ui':
         specifier: ^4.13.1
         version: 4.13.1(1a7eea6e255a4f9c914ec3cb1da4887b)
+      '@vite-hub/comments':
+        specifier: ^0.7.0
+        version: 0.7.0(750247ea18f0815977b788adce5a29ba)
       '@vite-hub/content':
         specifier: ^0.7.0
         version: 0.7.0(a9d794369398b9030b1f0b3b8c14c1d9)

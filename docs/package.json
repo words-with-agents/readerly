@@ -20,6 +20,7 @@
     "@iconify-json/simple-icons": "^1.2.105",
     "@iconify-json/vscode-icons": "^1.2.102",
     "@nuxt/ui": "^4.13.1",
+    "@vite-hub/comments": "^0.7.0",
     "@vite-hub/content": "^0.7.0",
     "@vite-hub/database": "^0.7.0",
     "@vite-hub/docs": "^0.7.0",
