@@ -756,4 +756,15 @@ describe("createOut, Sol phase 3 round 2", () => {
       ].join("\n"),
     );
   });
+
+  it.each(["text", "agent", "jsonl"])(
+    "does not say `no problems` in a failed %s verdict",
+    (format) => {
+      const io = pipeIo();
+      const out = createOut({ tool: "acme", command: "check", argv: ["--format", format], io });
+      expect(out.end({ status: "failed", summary: "Port 3000 is live." })).toBe(1);
+      expect(io.stdout.text).toContain("Port 3000 is live.");
+      expect(io.stdout.text).not.toContain("no problems");
+    },
+  );
 });
