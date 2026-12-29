@@ -32,12 +32,21 @@ describe("json", () => {
     expect(io.stdout.text).toBe(golden("json.stdout.json"));
   });
 
-  it("writes one failure document on stdout", () => {
+  it("checks strong agent markers once when writing JSON to a pipe", () => {
     const io = pipeIo();
+    let reads = 0;
+    io.env = {
+      FORCE_COLOR: "3",
+      get CLAUDECODE() {
+        reads++;
+        return undefined;
+      },
+    };
     const out = createOut({ tool: "acme", command: "check", argv: ["--json"], io });
     out.error("left behind");
     out.log("narration");
     expect(out.fail(new Error("x"))).toBe(1);
+    expect(reads).toBe(1);
     expect(io.stderr.text).toBe("");
     expect(JSON.parse(io.stdout.text)).toEqual({
       schema: "acme.check/v1",

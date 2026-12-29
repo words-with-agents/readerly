@@ -17,11 +17,6 @@ export interface DetectInput {
   agent?: boolean;
 }
 
-interface Hit {
-  id: string;
-  name: string;
-}
-
 const declaredPattern = /^[A-Za-z0-9_.-]{1,64}$/;
 const versionPattern = /^\d+(?:[-.]\d+)*$/;
 const bareTruthy = new Set(["1", "true", "yes", "on"]);
@@ -53,48 +48,32 @@ export function detect(input: DetectInput = {}): Detection {
     return done("pipe", reason ?? "stdout not a TTY");
   };
 
-  const declaredRaw = isFalsy(env.AI_AGENT) ? undefined : env.AI_AGENT?.trim();
-  if (input.agent === true) {
-    const markers = env.AI_AGENT === undefined;
-    const strong = markers ? markerHit(env, "strong") : undefined;
-    const weakAllowed = markers && !ci && !streams.stdout.isTTY;
-    const hit = strong ?? (weakAllowed ? markerHit(env, "weak") : undefined);
-    const agent = declaredRaw
-      ? declared(env, declaredRaw)
-      : hit && agentInfo(env, hit.id, { strength: strong ? "strong" : "weak" });
-    return done("agent", "override", agent);
-  }
   if (input.agent === false) return fallback("override");
-  if (env.AI_AGENT !== undefined) {
-    if (declaredRaw === undefined) return fallback();
-    return done("agent", "AI_AGENT", declared(env, declaredRaw));
-  }
+  const noAgent = () => (input.agent ? done("agent", "override") : fallback());
+  const raw = env.AI_AGENT;
+  if (raw !== undefined && isFalsy(raw)) return noAgent();
 
-  const strong = markerHit(env, "strong");
-  if (strong)
-    return done(
+  const weak = !ci && !streams.stdout.isTTY;
+  const { agent, wrapper } = detectHost(env, { hosts: allHosts, weak });
+  const detected = (reason: string, info: AgentInfo) =>
+    done(
       "agent",
-      `marker:${strong.name}`,
-      agentInfo(env, strong.id, { strength: "strong" }),
+      input.agent ? "override" : reason,
+      wrapper ? { ...info, wrapper: { id: wrapper.host.id, threadId: wrapper.threadId } } : info,
     );
-  if (ci) return fallback();
-  if (!streams.stdout.isTTY) {
-    const weak = markerHit(env, "weak");
-    if (weak)
-      return done("agent", `weak:${weak.name}`, agentInfo(env, weak.id, { strength: "weak" }));
-  }
-  return fallback();
-}
-
-function markerHit(env: Env, tier: "strong" | "weak"): Hit | undefined {
-  const found = detectHost(env, { weak: tier === "weak" }).agent;
-  if (found) return { id: found.host.id, name: found.marker };
-  if (tier === "strong") {
-    return env.AGENT === "goose" && env.GOOSE_TERMINAL === "1"
-      ? { id: "goose", name: "GOOSE_TERMINAL" }
-      : undefined;
-  }
-  return isFalsy(env.AGENT) ? undefined : { id: "unknown", name: "AGENT" };
+  if (raw !== undefined) return detected("AI_AGENT", declared(env, raw.trim()));
+  if (agent?.via === "strong")
+    return detected(
+      `marker:${agent.marker}`,
+      agentInfo(env, agent.host.id, { strength: "strong" }),
+    );
+  if (env.AGENT === "goose" && env.GOOSE_TERMINAL === "1")
+    return detected("marker:GOOSE_TERMINAL", agentInfo(env, "goose", { strength: "strong" }));
+  if (agent)
+    return detected(`weak:${agent.marker}`, agentInfo(env, agent.host.id, { strength: "weak" }));
+  if (weak && !isFalsy(env.AGENT))
+    return detected("weak:AGENT", agentInfo(env, "unknown", { strength: "weak" }));
+  return noAgent();
 }
 
 function declared(env: Env, raw: string): AgentInfo {
@@ -125,14 +104,12 @@ function agentInfo(env: Env, id: string, base: Omit<AgentInfo, "id">): AgentInfo
   const version = base.version ?? read(env, host?.env.version);
   const sessionId = read(env, host?.env.session);
   const effort = read(env, host?.env.effort);
-  const wrapper = detectHost(env, { hosts: allHosts }).wrapper;
   return {
     id,
     ...base,
     ...(version ? { version } : {}),
     ...(sessionId ? { sessionId } : {}),
     ...(effort ? { effort } : {}),
-    ...(wrapper ? { wrapper: { id: wrapper.host.id, threadId: wrapper.threadId } } : {}),
   };
 }
 
