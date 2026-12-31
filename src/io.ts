@@ -40,3 +40,9 @@ export function resolveIo(partial: Partial<Io> = {}): Io {
     now: () => partial.now?.() ?? real.now(),
   };
 }
+
+let util: typeof import("node:util") | undefined;
+
+export function nodeUtil(): typeof import("node:util") {
+  return (util ??= process.getBuiltinModule("node:util"));
+}

@@ -1,5 +1,3 @@
-import { readFile } from "node:fs/promises";
-import { createInterface } from "node:readline";
 import { FailureError, actionRequired, failure } from "./envelope.ts";
 import { resolveIo } from "./io.ts";
 import type { Detection, Env, Io, Missing, Profile, StdinLike } from "./types.ts";
@@ -123,7 +121,8 @@ function isOpenStream(stdin: StdinLike): stdin is StdinLike & OpenStream {
 const unread = new WeakMap<object, string[]>();
 
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
-function session(spec: PromptSpec): Session {
+async function session(spec: PromptSpec): Promise<Session> {
+  const { createInterface } = await import("node:readline");
   const { stdin, stderr } = resolveIo(spec.io);
   // Lines one prompt read past its answer belong to the next prompt on the same stdin.
   const lines: string[] = unread.get(stdin) ?? [];
@@ -205,7 +204,7 @@ export async function ask(spec: AskSpec): Promise<string> {
       spec.default === undefined ? undefined : `default ${spec.default}`,
     ].filter(Boolean);
     const text = `? ${spec.message}${hint.length ? ` (${hint.join(", ")})` : ""}: `;
-    const prompt = session(spec);
+    const prompt = await session(spec);
     try {
       for (;;) {
         const answer = (await prompt.question(text))?.trim();
@@ -251,7 +250,7 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   const exact = spec.requireExact;
   if (exact === undefined && spec.profile.yes) return true;
   if (canPromptWithProfile(spec.profile)) {
-    const prompt = session(spec);
+    const prompt = await session(spec);
     try {
       if (exact !== undefined) {
         const answer = await prompt.question(`? ${spec.message} Type ${exact} to confirm: `);
@@ -325,6 +324,7 @@ export async function readInput(
     const path = source.slice(1);
     from = `--input ${source}`;
     try {
+      const { readFile } = await import("node:fs/promises");
       text = await readFile(path, "utf8");
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);
