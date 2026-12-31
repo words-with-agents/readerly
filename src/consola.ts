@@ -1,7 +1,6 @@
-import { formatWithOptions, stripVTControlCharacters } from "node:util";
 import { detect } from "./detect.ts";
 import { githubAnnotations } from "./github.ts";
-import { resolveIo } from "./io.ts";
+import { nodeUtil, resolveIo } from "./io.ts";
 import { createOut, type Verdict } from "./out.ts";
 import { quoteShellArg } from "./shell.ts";
 import type { Detection, Io, Severity, Status, Writer } from "./types.ts";
@@ -194,6 +193,7 @@ function plainLine(logObj: ConsolaLogLike): {
   raw: string;
   tag: string;
 } {
+  const { stripVTControlCharacters } = nodeUtil();
   const raw = formatArgs(logObj.args);
   const message = raw.includes("\n")
     ? raw
@@ -213,6 +213,7 @@ function plainLine(logObj: ConsolaLogLike): {
 
 /** consola's basic formatting without color, keeping blank lines. */
 function formatArgs(args: readonly unknown[]): string {
+  const { formatWithOptions, stripVTControlCharacters } = nodeUtil();
   const text = formatWithOptions(
     { colors: false },
     ...args.map((arg) => (arg instanceof Error ? formatError(arg, 0) : arg)),
@@ -234,6 +235,6 @@ function formatError(error: Error, depth: number): string {
   const formattedCause =
     cause instanceof Error
       ? formatError(cause, depth + 1)
-      : `${indent}[cause]: ${formatWithOptions({ colors: false }, cause)}`;
+      : `${indent}[cause]: ${nodeUtil().formatWithOptions({ colors: false }, cause)}`;
   return `${text}\n${formattedCause}`;
 }

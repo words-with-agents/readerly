@@ -1,7 +1,5 @@
-import { readFile } from "node:fs/promises";
-import { createInterface } from "node:readline";
 import { FailureError, actionRequired, failure } from "./envelope.ts";
-import { resolveIo } from "./io.ts";
+import { nodeReadline, resolveIo } from "./io.ts";
 import type { Detection, Env, Io, Missing, Profile, StdinLike } from "./types.ts";
 
 /** What `ask` and `confirm` share: where a value can come from and what to say when none does. */
@@ -141,7 +139,7 @@ function session(spec: PromptSpec): Session {
       close: keep,
     };
   }
-  const rl = createInterface({ input: stdin, terminal: false });
+  const rl = nodeReadline().createInterface({ input: stdin, terminal: false });
   let ended = false;
   let waiting: ((line: string | undefined) => void) | undefined;
   rl.on("line", (line) => {
@@ -325,6 +323,7 @@ export async function readInput(
     const path = source.slice(1);
     from = `--input ${source}`;
     try {
+      const { readFile } = await import("node:fs/promises");
       text = await readFile(path, "utf8");
     } catch (error) {
       const reason = error instanceof Error ? error.message : String(error);

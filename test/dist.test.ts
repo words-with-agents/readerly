@@ -19,10 +19,10 @@ it("loads every export by self-reference", () => {
   execFileSync("node", ["--input-type=module", "-e", code], { cwd: root, stdio: "pipe" });
 });
 
-it("keeps node:readline and node:fs/promises out of readerly/out static imports", () => {
+it("loads prompt and consola built-ins only when used", () => {
   const distDir = join(root, "dist");
   const visited = new Set<string>();
-  const queue = ["out.mjs"];
+  const queue = ["index.mjs", "out.mjs", "prompt.mjs", "consola.mjs"];
   while (queue.length > 0) {
     const file = queue.pop()!;
     if (visited.has(file)) continue;
@@ -33,6 +33,7 @@ it("keeps node:readline and node:fs/promises out of readerly/out static imports"
     )) {
       const target = match[1]!;
       expect(target).not.toBe("node:readline");
+      expect(target).not.toBe("node:util");
       expect(target).not.toBe("node:fs/promises");
       if (target.startsWith("./")) queue.push(target.slice(2));
     }
