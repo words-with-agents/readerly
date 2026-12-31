@@ -46,3 +46,8 @@ let util: typeof import("node:util") | undefined;
 export function nodeUtil(): typeof import("node:util") {
   return (util ??= process.getBuiltinModule("node:util"));
 }
+
+// A flowing stdin can emit data or errors before a dynamic import resolves.
+export function nodeReadline(): typeof import("node:readline") {
+  return process.getBuiltinModule("node:readline");
+}

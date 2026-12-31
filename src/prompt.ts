@@ -1,5 +1,5 @@
 import { FailureError, actionRequired, failure } from "./envelope.ts";
-import { resolveIo } from "./io.ts";
+import { nodeReadline, resolveIo } from "./io.ts";
 import type { Detection, Env, Io, Missing, Profile, StdinLike } from "./types.ts";
 
 /** What `ask` and `confirm` share: where a value can come from and what to say when none does. */
@@ -121,8 +121,7 @@ function isOpenStream(stdin: StdinLike): stdin is StdinLike & OpenStream {
 const unread = new WeakMap<object, string[]>();
 
 /** One readline session for a whole `ask` or `confirm`, so lines typed ahead survive a retry. */
-async function session(spec: PromptSpec): Promise<Session> {
-  const { createInterface } = await import("node:readline");
+function session(spec: PromptSpec): Session {
   const { stdin, stderr } = resolveIo(spec.io);
   // Lines one prompt read past its answer belong to the next prompt on the same stdin.
   const lines: string[] = unread.get(stdin) ?? [];
@@ -140,7 +139,7 @@ async function session(spec: PromptSpec): Promise<Session> {
       close: keep,
     };
   }
-  const rl = createInterface({ input: stdin, terminal: false });
+  const rl = nodeReadline().createInterface({ input: stdin, terminal: false });
   let ended = false;
   let waiting: ((line: string | undefined) => void) | undefined;
   rl.on("line", (line) => {
@@ -204,7 +203,7 @@ export async function ask(spec: AskSpec): Promise<string> {
       spec.default === undefined ? undefined : `default ${spec.default}`,
     ].filter(Boolean);
     const text = `? ${spec.message}${hint.length ? ` (${hint.join(", ")})` : ""}: `;
-    const prompt = await session(spec);
+    const prompt = session(spec);
     try {
       for (;;) {
         const answer = (await prompt.question(text))?.trim();
@@ -250,7 +249,7 @@ export async function confirm(spec: ConfirmSpec): Promise<boolean> {
   const exact = spec.requireExact;
   if (exact === undefined && spec.profile.yes) return true;
   if (canPromptWithProfile(spec.profile)) {
-    const prompt = await session(spec);
+    const prompt = session(spec);
     try {
       if (exact !== undefined) {
         const answer = await prompt.question(`? ${spec.message} Type ${exact} to confirm: `);

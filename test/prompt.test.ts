@@ -474,6 +474,29 @@ describe("prompt input edge cases", () => {
     return stdin;
   };
 
+  it("captures an immediate answer on flowing stdin", async () => {
+    const stdin = typed("");
+    stdin.resume();
+    const io = { env: {}, stderr, stdin };
+    const answer = ask({ name: "account", message: "Account", profile: terminal, io });
+    stdin.end("team\n");
+    expect(await answer).toBe("team");
+  });
+
+  it("handles a stdin error immediately after asking", async () => {
+    const stdin = typed("");
+    const io = { env: {}, stderr, stdin };
+    const answer = ask({
+      name: "account",
+      message: "Account",
+      profile: terminal,
+      io,
+      default: "a",
+    });
+    stdin.destroy(new Error("stdin read failed"));
+    expect(await answer).toBe("a");
+  });
+
   it("keeps lines typed ahead across a retry", async () => {
     const io = { env: {}, stderr, stdin: typed("maybe\ny\n") };
     expect(await confirm({ name: "fix", message: "Apply?", profile: terminal, io })).toBe(true);
