@@ -333,7 +333,7 @@ These rules hold in every tool; the arguments behind each are in its fold.
 | Agent in CI | declared and strong agents win; weak never do |
 | `--full` / `--verbose` | whole answer / more about the tool on stderr, except in `stderrOnly` JSON and JSONL |
 | GitHub annotations | stderr :badge[changes Doctor]{color="warning"} |
-| Exit codes | 0 ok, 1 failed, 2 change the invocation, 3+ the tool's |
+| Exit codes | 0 ok, 1 failed, 2 change the invocation, 3+ the tool's, except 141. On an unhandled `EPIPE` from real stdout or stderr, `createOut` exits immediately with 141 and no stack trace. |
 | Cross-tool env var | none; `AI_AGENT` already says who |
 
 ::accordion

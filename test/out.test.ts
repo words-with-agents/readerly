@@ -1,3 +1,4 @@
+import { spawn, spawnSync } from "node:child_process";
 import { PassThrough } from "node:stream";
 import { describe, expect, it } from "vite-plus/test";
 import { createOut } from "../src/out.ts";
@@ -765,6 +766,65 @@ describe("createOut, Sol phase 3 round 2", () => {
       expect(out.end({ status: "failed", summary: "Port 3000 is live." })).toBe(1);
       expect(io.stdout.text).toContain("Port 3000 is live.");
       expect(io.stdout.text).not.toContain("no problems");
+    },
+  );
+});
+
+describe("createOut broken pipes", () => {
+  const outUrl = new URL("../src/out.ts", import.meta.url).href;
+
+  it("defers to a one-shot error listener", () => {
+    const script = `
+      import { createOut } from ${JSON.stringify(outUrl)};
+      process.stdout.once("error", () => { process.exitCode = 42; });
+      createOut({ tool: "acme", argv: [], render: () => ({ stdout: "ok" }) }).end();
+      process.stdout.emit("error", Object.assign(new Error(), { code: "EPIPE" }));
+    `;
+    expect(spawnSync(process.execPath, ["--input-type=module", "-e", script]).status).toBe(42);
+  });
+
+  it.each(["stdout", "stderr", "progress"] as const)(
+    "handles a closed pipe for %s",
+    async (mode) => {
+      const stream = mode === "stdout" ? "stdout" : "stderr";
+      const script = `
+      import { createOut } from ${JSON.stringify(outUrl)};
+      let time = 0;
+      const out = createOut({
+        tool: "acme", argv: ["--format", "text"], io: { env: {}, now: () => time },
+        stderrOnly: ${stream === "stderr"},
+        render: () => ({ stdout: "answer" }),
+      });
+      process.stdin.once("end", () => {
+        if (${mode === "progress"}) {
+          const progress = out.progress("work");
+          time = 6000;
+          progress.update({ done: 1, total: 2 });
+          progress.stop();
+        } else out.end();
+      });
+      process.stdin.resume();
+    `;
+      const result = await new Promise<{ code: number | null; output: string }>(
+        (resolve, reject) => {
+          const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
+            stdio: ["pipe", "pipe", "pipe"],
+          });
+          let output = "";
+          const other = stream === "stdout" ? child.stderr : child.stdout;
+          other.setEncoding("utf8");
+          other.on("data", (chunk: string) => {
+            output += chunk;
+          });
+          // Release the writer only once the reader has closed.
+          child[stream].once("close", () => child.stdin.end());
+          child[stream].destroy();
+          child.on("error", reject);
+          child.on("close", (code) => resolve({ code, output }));
+        },
+      );
+      expect(result.output).toBe("");
+      expect(result.code).toBe(141);
     },
   );
 });
