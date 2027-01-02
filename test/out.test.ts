@@ -1,6 +1,5 @@
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { PassThrough } from "node:stream";
-import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { createOut } from "../src/out.ts";
 import type { Chunk, Detection, Io, RenderContext, RunState, StdinLike } from "../src/types.ts";
@@ -769,33 +768,49 @@ describe("createOut, Sol phase 3 round 2", () => {
       expect(io.stdout.text).not.toContain("no problems");
     },
   );
+});
 
-  it("exits quietly without a stack trace when stdout closes early on a pipe", async () => {
-    const outUrl = pathToFileURL(new URL("../src/out.ts", import.meta.url).pathname).href;
+describe("createOut broken pipes", () => {
+  const outUrl = new URL("../src/out.ts", import.meta.url).href;
+
+  it("defers to a one-shot error listener", () => {
     const script = `
       import { createOut } from ${JSON.stringify(outUrl)};
-      const out = createOut({ tool: "acme", command: "check", argv: [] });
-      for (let i = 0; i < 4000; i++) {
-        out.warn({ code: "W001", file: "src/file-" + i + ".ts", line: i + 1, message: "warning " + "x".repeat(60) });
-      }
-      out.end();
+      process.stdout.once("error", () => { process.exitCode = 42; });
+      createOut({ tool: "acme", argv: [], render: () => ({ stdout: "ok" }) }).end();
+      process.stdout.emit("error", Object.assign(new Error(), { code: "EPIPE" }));
     `;
-    const result = await new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
+    expect(spawnSync(process.execPath, ["--input-type=module", "-e", script]).status).toBe(42);
+  });
+
+  it.each(["stdout", "stderr"] as const)("exits quietly when %s closes early", async (stream) => {
+    const script = `
+      import { createOut } from ${JSON.stringify(outUrl)};
+      const out = createOut({
+        tool: "acme", argv: [], io: { env: {} },
+        stderrOnly: ${stream === "stderr"},
+        render: () => ({ stdout: "answer" }),
+      });
+      process.stdin.once("end", () => out.end());
+      process.stdin.resume();
+    `;
+    const result = await new Promise<{ code: number | null; output: string }>((resolve, reject) => {
       const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
-        stdio: ["ignore", "pipe", "pipe"],
+        stdio: ["pipe", "pipe", "pipe"],
       });
-      let stderr = "";
-      child.stderr.setEncoding("utf8");
-      child.stderr.on("data", (chunk: string) => {
-        stderr += chunk;
+      let output = "";
+      const other = stream === "stdout" ? child.stderr : child.stdout;
+      other.setEncoding("utf8");
+      other.on("data", (chunk: string) => {
+        output += chunk;
       });
-      child.stdout.once("data", () => {
-        child.stdout.destroy();
-      });
+      // Release the writer only once the reader has closed.
+      child[stream].once("close", () => child.stdin.end());
+      child[stream].destroy();
       child.on("error", reject);
-      child.on("close", (code) => resolve({ code, stderr }));
+      child.on("close", (code) => resolve({ code, output }));
     });
-    expect(result.stderr).toBe("");
+    expect(result.output).toBe("");
     expect(result.code).toBe(141);
   });
 });

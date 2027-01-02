@@ -9,6 +9,7 @@ const guarded = new WeakSet<object>();
  * streams untouched and defers when the caller already attached its own error listener.
  */
 export function guardBrokenPipe(stream: Writer): void {
+  if (typeof process === "undefined") return;
   const real =
     stream === process.stdout
       ? process.stdout
@@ -17,12 +18,11 @@ export function guardBrokenPipe(stream: Writer): void {
         : undefined;
   if (!real || guarded.has(real)) return;
   guarded.add(real);
-  real.on("error", (error: NodeJS.ErrnoException) => {
-    if (error.code === "EPIPE") {
-      if (real.listenerCount("error") === 1) process.exit(141);
-      return;
-    }
-    if (real.listenerCount("error") === 1) throw error;
+  // Count one-shot listeners before Node removes them during dispatch.
+  real.prependListener("error", (error: NodeJS.ErrnoException) => {
+    if (real.listenerCount("error") > 1) return;
+    if (error.code === "EPIPE") process.exit(141);
+    throw error;
   });
 }
 
