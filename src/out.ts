@@ -4,7 +4,7 @@ import { createStyle } from "./color.ts";
 import { detect } from "./detect.ts";
 import { FailureError, toFailure } from "./envelope.ts";
 import { readerFlags } from "./flags.ts";
-import { resolveIo } from "./io.ts";
+import { guardBrokenPipe, resolveIo } from "./io.ts";
 import { resolveProfile } from "./profile.ts";
 import { createProgress, type ProgressOptions } from "./progress.ts";
 import type { AskSpec, ConfirmSpec } from "./prompt.ts";
@@ -30,6 +30,7 @@ import type {
   RunState,
   Severity,
   Status,
+  Writer,
 } from "./types.ts";
 
 /** A diagnostic without its severity, for `out.error`, `out.warn` and `out.info`. */
@@ -261,6 +262,11 @@ function setup<Result extends object>(options: OutOptions<Result>): OutState<Res
   };
 }
 
+function writeStream(stream: Writer, text: string): void {
+  guardBrokenPipe(stream);
+  stream.write(text);
+}
+
 function explain(state: OutState<object>): void {
   const { profile } = state;
   if (!state.verbose || state.explained) return;
@@ -268,15 +274,15 @@ function explain(state: OutState<object>): void {
   const lines = (["format", "color", "interactive", "budget"] as const).map(
     (key) => `${key}: ${String(profile[key])} (${profile.why[key]})\n`,
   );
-  state.io.stderr.write(lines.join(""));
+  writeStream(state.io.stderr, lines.join(""));
 }
 
 function emit(state: OutState<object>, chunk: Chunk | undefined): void {
   if (!chunk || (!chunk.stdout && !chunk.stderr)) return;
   if (chunk.stdout)
-    (state.options.stderrOnly ? state.io.stderr : state.io.stdout).write(chunk.stdout);
+    writeStream(state.options.stderrOnly ? state.io.stderr : state.io.stdout, chunk.stdout);
   explain(state);
-  if (chunk.stderr) state.io.stderr.write(chunk.stderr);
+  if (chunk.stderr) writeStream(state.io.stderr, chunk.stderr);
 }
 
 /** `live` is for `renderer.entry`: the entries uncopied and no summary, so collecting stays linear. */
@@ -500,7 +506,7 @@ export function createOut<Result extends object = object>(
     debug(text) {
       if (!state.verbose) return;
       explain(state);
-      io.stderr.write(`${text}\n`);
+      writeStream(io.stderr, `${text}\n`);
     },
     error: say("error"),
     warn: say("warn"),

@@ -1,4 +1,6 @@
+import { spawn } from "node:child_process";
 import { PassThrough } from "node:stream";
+import { pathToFileURL } from "node:url";
 import { describe, expect, it } from "vite-plus/test";
 import { createOut } from "../src/out.ts";
 import type { Chunk, Detection, Io, RenderContext, RunState, StdinLike } from "../src/types.ts";
@@ -767,4 +769,33 @@ describe("createOut, Sol phase 3 round 2", () => {
       expect(io.stdout.text).not.toContain("no problems");
     },
   );
+
+  it("exits quietly without a stack trace when stdout closes early on a pipe", async () => {
+    const outUrl = pathToFileURL(new URL("../src/out.ts", import.meta.url).pathname).href;
+    const script = `
+      import { createOut } from ${JSON.stringify(outUrl)};
+      const out = createOut({ tool: "acme", command: "check", argv: [] });
+      for (let i = 0; i < 4000; i++) {
+        out.warn({ code: "W001", file: "src/file-" + i + ".ts", line: i + 1, message: "warning " + "x".repeat(60) });
+      }
+      out.end();
+    `;
+    const result = await new Promise<{ code: number | null; stderr: string }>((resolve, reject) => {
+      const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let stderr = "";
+      child.stderr.setEncoding("utf8");
+      child.stderr.on("data", (chunk: string) => {
+        stderr += chunk;
+      });
+      child.stdout.once("data", () => {
+        child.stdout.destroy();
+      });
+      child.on("error", reject);
+      child.on("close", (code) => resolve({ code, stderr }));
+    });
+    expect(result.stderr).toBe("");
+    expect(result.code).toBe(141);
+  });
 });
