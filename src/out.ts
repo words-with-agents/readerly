@@ -523,7 +523,9 @@ export function createOut<Result extends object = object>(
     progress(label, options) {
       if (profile.format !== "text" || profile.verbosity === "quiet") return noProgress;
       explain(state);
-      return createProgress(label, { ...options, stderr: io.stderr, now: () => io.now() });
+      const stderr = io.stderr;
+      guardBrokenPipe(stderr);
+      return createProgress(label, { ...options, stderr, now: () => io.now() });
     },
     confirm: (question) => confirmFor(state, question),
     ask: (question) => askFor(state, question),

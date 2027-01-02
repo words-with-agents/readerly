@@ -783,34 +783,48 @@ describe("createOut broken pipes", () => {
     expect(spawnSync(process.execPath, ["--input-type=module", "-e", script]).status).toBe(42);
   });
 
-  it.each(["stdout", "stderr"] as const)("exits quietly when %s closes early", async (stream) => {
-    const script = `
+  it.each(["stdout", "stderr", "progress"] as const)(
+    "handles a closed pipe for %s",
+    async (mode) => {
+      const stream = mode === "stdout" ? "stdout" : "stderr";
+      const script = `
       import { createOut } from ${JSON.stringify(outUrl)};
+      let time = 0;
       const out = createOut({
-        tool: "acme", argv: [], io: { env: {} },
+        tool: "acme", argv: ["--format", "text"], io: { env: {}, now: () => time },
         stderrOnly: ${stream === "stderr"},
         render: () => ({ stdout: "answer" }),
       });
-      process.stdin.once("end", () => out.end());
+      process.stdin.once("end", () => {
+        if (${mode === "progress"}) {
+          const progress = out.progress("work");
+          time = 6000;
+          progress.update({ done: 1, total: 2 });
+          progress.stop();
+        } else out.end();
+      });
       process.stdin.resume();
     `;
-    const result = await new Promise<{ code: number | null; output: string }>((resolve, reject) => {
-      const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
-        stdio: ["pipe", "pipe", "pipe"],
-      });
-      let output = "";
-      const other = stream === "stdout" ? child.stderr : child.stdout;
-      other.setEncoding("utf8");
-      other.on("data", (chunk: string) => {
-        output += chunk;
-      });
-      // Release the writer only once the reader has closed.
-      child[stream].once("close", () => child.stdin.end());
-      child[stream].destroy();
-      child.on("error", reject);
-      child.on("close", (code) => resolve({ code, output }));
-    });
-    expect(result.output).toBe("");
-    expect(result.code).toBe(141);
-  });
+      const result = await new Promise<{ code: number | null; output: string }>(
+        (resolve, reject) => {
+          const child = spawn(process.execPath, ["--input-type=module", "-e", script], {
+            stdio: ["pipe", "pipe", "pipe"],
+          });
+          let output = "";
+          const other = stream === "stdout" ? child.stderr : child.stdout;
+          other.setEncoding("utf8");
+          other.on("data", (chunk: string) => {
+            output += chunk;
+          });
+          // Release the writer only once the reader has closed.
+          child[stream].once("close", () => child.stdin.end());
+          child[stream].destroy();
+          child.on("error", reject);
+          child.on("close", (code) => resolve({ code, output }));
+        },
+      );
+      expect(result.output).toBe("");
+      expect(result.code).toBe(141);
+    },
+  );
 });
